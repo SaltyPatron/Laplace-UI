@@ -66,17 +66,62 @@ export class AdminApi {
   }
 }
 
+export interface AuthProviderInfo {
+  id: string;
+  displayName?: string;
+  label?: string;
+  loginUrl: string;
+}
+
+export interface AuthUserInfo {
+  id: string;
+  email?: string;
+  displayName?: string;
+  name?: string;
+  provider?: string;
+  tenantId?: string;
+}
+
+export interface AuthMeResponse {
+  authenticated: boolean;
+  user?: AuthUserInfo | null;
+  providers?: AuthProviderInfo[];
+  devPrincipal?: string | null;
+  principal?: { kind: string; tenantId: string; label?: string | null } | null;
+}
+
+export interface AccountWorkspace {
+  tenantId: string;
+  displayName: string;
+  role: string;
+}
+
+export interface AccountInfo {
+  tenantId: string;
+  workspaces: AccountWorkspace[];
+}
+
 export class WorkspaceApi {
   constructor(private readonly client: LaplaceClient = defaultClient) {}
 
   me(opts?: RequestOptions) {
-    return this.client.getJson<{
-      authenticated: boolean;
-      user?: { id: string; email?: string; name?: string; tenantId: string } | null;
-      providers?: { id: string; label: string; loginUrl?: string }[];
-      devPrincipal?: string | null;
-      principal?: { kind: string; tenantId: string; label?: string | null } | null;
-    }>('/v1/auth/me', opts);
+    return this.client.getJson<AuthMeResponse>('/v1/auth/me', opts);
+  }
+
+  account(opts?: RequestOptions) {
+    return this.client.getJson<AccountInfo>('/v1/account', opts);
+  }
+
+  selectWorkspace(tenantId: string, opts?: RequestOptions) {
+    return this.client.postJson<Record<string, unknown>>(
+      `/v1/account/workspaces/${encodeURIComponent(tenantId)}/select`,
+      {},
+      opts,
+    );
+  }
+
+  logout(opts?: RequestOptions) {
+    return this.client.postJson<Record<string, unknown>>('/v1/auth/logout', {}, opts);
   }
 
   contentList(limit = 50, opts?: RequestOptions) {

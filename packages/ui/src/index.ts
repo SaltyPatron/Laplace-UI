@@ -6,6 +6,7 @@ export * from './primitives/Input.js';
 export * from './primitives/FormControls.js';
 export * from './primitives/NumericSlider.js';
 export * from './layout/BentoGrid.js';
+export * from './layout/AccountMenu.js';
 export * from './layout/AppChrome.js';
 export * from './composites/SheetCard.js';
 export * from './composites/StateFrame.js';

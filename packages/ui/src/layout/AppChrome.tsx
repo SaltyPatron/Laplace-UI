@@ -5,6 +5,7 @@ import { useTrailStore, type TrailEntry } from '@laplace/sdk';
 import type { LaplaceThemeV1 } from '@laplace/tokens';
 import { Button } from '../primitives/Button.js';
 import { ThemeStudio } from '../theme/ThemeStudio.js';
+import { AccountMenu } from './AccountMenu.js';
 import styles from './AppChrome.module.css';
 
 export interface ProductAppEntry {
@@ -168,7 +169,7 @@ export function AppChrome({
           </button>
           <div className={styles.topRight}>
             <Button variant="ghost" size="sm" aria-label="Open Theme Studio" icon={<Palette size={15} />} onClick={() => setThemeOpen(true)} />
-            {accountSlot}
+            {accountSlot ?? <AccountMenu />}
           </div>
         </header>
 

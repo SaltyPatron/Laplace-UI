@@ -1,0 +1,37 @@
+@layer layouts {
+  .wrap {
+    display: flex;
+    align-items: center;
+    gap: var(--lp-space-2);
+    flex-wrap: wrap;
+  }
+  .userLink {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--lp-space-1);
+    color: var(--lp-ink-primary);
+    text-decoration: none;
+    font-size: var(--lp-text-xs);
+    font-weight: var(--lp-weight-semibold);
+  }
+  .userLink:hover {
+    color: var(--lp-accent);
+  }
+  .workspace {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--lp-space-1);
+    font-size: var(--lp-text-xs);
+    color: var(--lp-ink-muted);
+  }
+  .select {
+    max-width: 14rem;
+    min-height: 1.75rem;
+    padding: 0 var(--lp-space-2);
+    font-size: var(--lp-text-xs);
+  }
+  .error {
+    font-size: var(--lp-text-xs);
+    color: var(--lp-epistemic-refuted);
+  }
+}

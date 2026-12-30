@@ -78,13 +78,36 @@ export function StateFrame({
   }
 
   if (status === 'gated') {
+    const isUnauthorized = error instanceof LaplaceApiError && error.status === 401;
+    const isForbidden = error instanceof LaplaceApiError && error.status === 403;
+    const returnUrl =
+      typeof window !== 'undefined' ? encodeURIComponent(window.location.pathname + window.location.search) : '%2F';
+    const message = isUnauthorized
+      ? 'Sign in to inspect the live Laplace substrate.'
+      : isForbidden
+        ? error.message || 'Your current workspace role does not include permission for this view.'
+        : 'Authorization or metered quote required for this read.';
     return (
       <div className={clsx(styles.frame, styles.gated)} data-state="gated" role="status">
         <div className={styles.row}>
           <span className={styles.lead}>
-            <Lock size={15} aria-hidden="true" /> Authorization or metered quote required for this read.
+            <Lock size={15} aria-hidden="true" /> {message}
           </span>
-          {gatedAction}
+          {gatedAction ??
+            (isUnauthorized && (
+              <div className={styles.row}>
+                <a href={`/v1/auth/login/microsoft?returnUrl=${returnUrl}`} referrerPolicy="no-referrer">
+                  <Button variant="primary" size="sm">
+                    Sign in with Microsoft
+                  </Button>
+                </a>
+                <a href={`/v1/auth/login/google?returnUrl=${returnUrl}`} referrerPolicy="no-referrer">
+                  <Button variant="secondary" size="sm">
+                    Sign in with Google
+                  </Button>
+                </a>
+              </div>
+            ))}
         </div>
       </div>
     );

@@ -22,10 +22,14 @@ export interface BrowseResult {
 export interface SourceCatalogItem {
   id_hex?: string;
   source_id?: string;
-  name: string;
+  key?: string;
+  source_slug?: string;
+  name?: string;
   category?: string;
+  layer?: string;
   stage?: string;
   evidence_count?: number;
+  evidence?: number;
   ingested?: boolean;
 }
 

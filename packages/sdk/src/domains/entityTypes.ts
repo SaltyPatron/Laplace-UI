@@ -1,0 +1,156 @@
+import type { EntityRef } from '../types.js';
+
+export interface RawEntityPreview {
+  id_hex: string;
+  label: string;
+  type?: string | null;
+  category?: string | null;
+  tier?: number | null;
+  exists?: boolean;
+  evidence_count?: number;
+}
+
+export interface RawConsensusRow {
+  direction: 'in' | 'out';
+  type: string;
+  entity_id_hex: string;
+  entity_label: string;
+  eff_mu?: number | null;
+  witnesses?: number;
+  claim_id_hex?: string | null;
+  spiders?: {
+    witness_id_hex: string;
+    witness_label: string;
+    trust: number;
+    games: number;
+    lineage_id_hex?: string | null;
+    score?: number;
+    position?: number | null;
+  }[];
+}
+
+export interface RawEntityDetail {
+  id_hex: string;
+  label: string;
+  type?: string | null;
+  category?: string | null;
+  tier?: number | null;
+  exists: boolean;
+  hilbert?: string | null;
+  banks?: Record<string, string> | null;
+  highway_list?: string | null;
+  highway_say?: string | null;
+  physicalities?: {
+    tier?: number | null;
+    type?: number | null;
+    n_constituents: number;
+    x: number;
+    y: number;
+    z: number;
+    m: number;
+    vertices?: {
+      ordinal: number;
+      child_id_hex: string;
+      child_label?: string;
+      run_length: number;
+      flags?: number;
+    }[];
+  }[];
+  constituents?: {
+    ordinal: number;
+    child_id_hex: string;
+    child_label?: string;
+    run_length: number;
+    flags?: number;
+  }[];
+  consensus_out?: RawConsensusRow[];
+  consensus_in?: RawConsensusRow[];
+  scan?: {
+    consensus_out_truncated?: boolean;
+    consensus_in_truncated?: boolean;
+    evidence_truncated?: boolean;
+  };
+  statement?: {
+    parts: { id: string; label: string; role: string; gloss?: string }[];
+    confidence: number | null;
+    rating: number | null;
+    deviation: number | null;
+    witnesses: number;
+    matches: number;
+  } | null;
+}
+
+export interface RawMediaMeta {
+  id_hex: string;
+  media_kind: 'image' | 'audio' | 'video' | 'pdf' | 'binary';
+  mime_type: string;
+  codec: string;
+  width: number;
+  height: number;
+  channels: number;
+  sample_rate: number;
+  frame_count: number;
+}
+
+export interface RawEntityRecord {
+  id_hex: string;
+  confirmed: number;
+  contested: number;
+  refuted: number;
+  thin: number;
+  evidence_count?: number;
+  witness_count?: number;
+  rating?: number | null;
+  deviation?: number | null;
+}
+
+export interface GraphResponse {
+  center_id_hex?: string;
+  nodes: { id_hex: string; label: string; tier?: number; kind?: string; depth?: number }[];
+  edges: { source: string; target: string; relation: string; eff_mu?: number | null; witnesses?: number }[];
+  truncated?: boolean;
+  elapsed_ms?: number;
+}
+
+export interface ContainersResponse {
+  containers: {
+    container_id_hex: string;
+    container_label: string;
+    source_id_hex?: string | null;
+    source_label?: string | null;
+    tier?: number;
+    occurrences?: number;
+  }[];
+  total?: number | null;
+  offset?: number;
+  limit?: number;
+  has_more?: boolean;
+}
+
+export interface NeighborsResponse {
+  neighbors: {
+    id_hex: string;
+    structural: {
+      neighbor_id_hex?: string | null;
+      neighbor: string;
+      geodesic?: number | null;
+      frechet?: number | null;
+      radius?: number | null;
+      x?: number | null;
+      y?: number | null;
+      z?: number | null;
+      m?: number | null;
+    }[];
+  };
+}
+
+export interface TaxonomyResponse {
+  entity?: EntityRef;
+  broader?: { id_hex: string; label: string; relation?: string; witnesses?: number; eff_mu?: number }[];
+  narrower?: { id_hex: string; label: string; relation?: string; witnesses?: number; eff_mu?: number }[];
+}
+
+export interface LexiconResponse {
+  readings?: { text: string; witnesses?: number; claim_ids: string[] }[];
+  connections?: { from: string; from_id?: string; relation: string; to: string; to_id?: string; claim_id: string }[];
+}

@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Compass, FolderKanban, GitCompare, MessageSquare, Settings } from 'lucide-react';
-import { defaultClient, useResource, workspaceApi } from '@laplace/sdk';
-import { AppChrome, Badge, CommandBar } from '@laplace/ui';
+import { defaultClient } from '@laplace/sdk';
+import { AppChrome, CommandBar } from '@laplace/ui';
 import { AccountPage } from './pages/AccountPage.js';
 import { AskPage } from './pages/AskPage.js';
 import { ComparePage } from './pages/ComparePage.js';
@@ -29,7 +29,6 @@ export function CoreApp() {
   const location = useLocation();
   const navigate = useNavigate();
   const [cmdOpen, setCmdOpen] = useState(false);
-  const me = useResource({ key: 'shell:me', read: (s) => workspaceApi.me({ signal: s }) });
 
   const path = location.pathname;
   const navItems = [
@@ -48,18 +47,11 @@ export function CoreApp() {
     navigate(href);
   };
 
-  const accountBadge = me.data?.user?.email
-    ? me.data.user.email
-    : me.data?.devPrincipal
-      ? `dev · ${me.data.devPrincipal}`
-      : me.data?.principal?.label ?? 'Guest';
-
   return (
     <>
       <AppChrome
         currentAppId="laplace"
         navItems={navItems}
-        accountSlot={<Badge tone={me.data?.authenticated ? 'confirmed' : 'neutral'}>{accountBadge}</Badge>}
         onOpenCommandBar={() => setCmdOpen(true)}
         onNavigate={handleNav}
         onSaveThemeToSubstrate={async (theme) => {

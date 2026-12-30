@@ -10,161 +10,18 @@ import type {
   Strand,
   StrandState,
 } from '../types.js';
+import type {
+  ContainersResponse,
+  GraphResponse,
+  LexiconResponse,
+  NeighborsResponse,
+  RawEntityDetail,
+  RawEntityRecord,
+  RawMediaMeta,
+  TaxonomyResponse,
+} from './entityTypes.js';
 
-export interface RawEntityPreview {
-  id_hex: string;
-  label: string;
-  type?: string | null;
-  category?: string | null;
-  tier?: number | null;
-  exists?: boolean;
-  evidence_count?: number;
-}
-
-export interface RawConsensusRow {
-  direction: 'in' | 'out';
-  type: string;
-  entity_id_hex: string;
-  entity_label: string;
-  eff_mu?: number | null;
-  witnesses?: number;
-  claim_id_hex?: string | null;
-  spiders?: {
-    witness_id_hex: string;
-    witness_label: string;
-    trust: number;
-    games: number;
-    lineage_id_hex?: string | null;
-    score?: number;
-    position?: number | null;
-  }[];
-}
-
-export interface RawEntityDetail {
-  id_hex: string;
-  label: string;
-  type?: string | null;
-  category?: string | null;
-  tier?: number | null;
-  exists: boolean;
-  hilbert?: string | null;
-  banks?: Record<string, string> | null;
-  highway_list?: string | null;
-  highway_say?: string | null;
-  physicalities?: {
-    tier?: number | null;
-    type?: number | null;
-    n_constituents: number;
-    x: number;
-    y: number;
-    z: number;
-    m: number;
-    vertices?: {
-      ordinal: number;
-      child_id_hex: string;
-      child_label?: string;
-      run_length: number;
-      flags?: number;
-    }[];
-  }[];
-  constituents?: {
-    ordinal: number;
-    child_id_hex: string;
-    child_label?: string;
-    run_length: number;
-    flags?: number;
-  }[];
-  consensus_out?: RawConsensusRow[];
-  consensus_in?: RawConsensusRow[];
-  scan?: {
-    consensus_out_truncated?: boolean;
-    consensus_in_truncated?: boolean;
-    evidence_truncated?: boolean;
-  };
-  statement?: {
-    parts: { id: string; label: string; role: string; gloss?: string }[];
-    confidence: number | null;
-    rating: number | null;
-    deviation: number | null;
-    witnesses: number;
-    matches: number;
-  } | null;
-}
-
-export interface RawMediaMeta {
-  id_hex: string;
-  media_kind: 'image' | 'audio' | 'video' | 'pdf' | 'binary';
-  mime_type: string;
-  codec: string;
-  width: number;
-  height: number;
-  channels: number;
-  sample_rate: number;
-  frame_count: number;
-}
-
-export interface RawEntityRecord {
-  id_hex: string;
-  confirmed: number;
-  contested: number;
-  refuted: number;
-  thin: number;
-  evidence_count?: number;
-  witness_count?: number;
-  rating?: number | null;
-  deviation?: number | null;
-}
-
-export interface GraphResponse {
-  center_id_hex?: string;
-  nodes: { id_hex: string; label: string; tier?: number; kind?: string; depth?: number }[];
-  edges: { source: string; target: string; relation: string; eff_mu?: number | null; witnesses?: number }[];
-  truncated?: boolean;
-  elapsed_ms?: number;
-}
-
-export interface ContainersResponse {
-  containers: {
-    container_id_hex: string;
-    container_label: string;
-    source_id_hex?: string | null;
-    source_label?: string | null;
-    tier?: number;
-    occurrences?: number;
-  }[];
-  total?: number | null;
-  offset?: number;
-  limit?: number;
-  has_more?: boolean;
-}
-
-export interface NeighborsResponse {
-  neighbors: {
-    id_hex: string;
-    structural: {
-      neighbor_id_hex?: string | null;
-      neighbor: string;
-      geodesic?: number | null;
-      frechet?: number | null;
-      radius?: number | null;
-      x?: number | null;
-      y?: number | null;
-      z?: number | null;
-      m?: number | null;
-    }[];
-  };
-}
-
-export interface TaxonomyResponse {
-  entity?: EntityRef;
-  broader?: { id_hex: string; label: string; relation?: string; witnesses?: number; eff_mu?: number }[];
-  narrower?: { id_hex: string; label: string; relation?: string; witnesses?: number; eff_mu?: number }[];
-}
-
-export interface LexiconResponse {
-  readings?: { text: string; witnesses?: number; claim_ids: string[] }[];
-  connections?: { from: string; from_id?: string; relation: string; to: string; to_id?: string; claim_id: string }[];
-}
+export * from './entityTypes.js';
 
 function strandState(mu?: number | null, witnesses?: number): StrandState {
   if (!witnesses) return 'prior';
@@ -291,17 +148,103 @@ export class EntityApi {
     return { bootstrap, raw };
   }
 
-  fetchGraph(idHex: EntityId, params: { hops?: number; fanout?: number; maxNodes?: number } = {}, opts?: RequestOptions) {
+  async fetchGraph(idHex: EntityId, params: { hops?: number; fanout?: number; maxNodes?: number } = {}, opts?: RequestOptions): Promise<GraphResponse> {
     const qs = new URLSearchParams();
     if (params.hops != null) qs.set('hops', String(params.hops));
     if (params.fanout != null) qs.set('fanout', String(params.fanout));
     if (params.maxNodes != null) qs.set('max_nodes', String(params.maxNodes));
-    return this.client.getJson<GraphResponse>(`/v1/explore/entities/${idHex.toLowerCase()}/graph?${qs}`, opts);
+    const raw = await this.client.getJson<{
+      graph?: {
+        id_hex?: string;
+        nodes?: GraphResponse['nodes'];
+        edges?: {
+          source?: string;
+          source_id_hex?: string;
+          target?: string;
+          target_id_hex?: string;
+          relation?: string;
+          type?: string;
+          eff_mu?: number | null;
+          witnesses?: number;
+        }[];
+        truncated?: boolean;
+      };
+      nodes?: GraphResponse['nodes'];
+      edges?: {
+        source?: string;
+        source_id_hex?: string;
+        target?: string;
+        target_id_hex?: string;
+        relation?: string;
+        type?: string;
+        eff_mu?: number | null;
+        witnesses?: number;
+      }[];
+      truncated?: boolean;
+    }>(`/v1/explore/entities/${idHex.toLowerCase()}/graph?${qs}`, opts);
+    const g = raw.graph ?? raw;
+    return {
+      center_id_hex: raw.graph?.id_hex ?? idHex.toLowerCase(),
+      nodes: g.nodes ?? [],
+      edges: (g.edges ?? []).map((e) => ({
+        source: (e.source ?? e.source_id_hex ?? '').toLowerCase(),
+        target: (e.target ?? e.target_id_hex ?? '').toLowerCase(),
+        relation: e.relation ?? e.type ?? 'related',
+        eff_mu: e.eff_mu ?? null,
+        witnesses: e.witnesses,
+      })),
+      truncated: g.truncated,
+    };
   }
 
-  fetchContainers(idHex: EntityId, params: { offset?: number; limit?: number } = {}, opts?: RequestOptions) {
+  async fetchContainers(idHex: EntityId, params: { offset?: number; limit?: number } = {}, opts?: RequestOptions): Promise<ContainersResponse> {
     const qs = new URLSearchParams({ limit: String(params.limit ?? 50), offset: String(params.offset ?? 0) });
-    return this.client.getJson<ContainersResponse>(`/v1/explore/entities/${idHex.toLowerCase()}/containers?${qs}`, opts);
+    const raw = await this.client.getJson<{
+      containers?:
+        | {
+            containers?: {
+              container_id_hex?: string;
+              entity_id_hex?: string;
+              container_label?: string;
+              entity_label?: string;
+              source_id_hex?: string | null;
+              source_label?: string | null;
+              tier?: number;
+              occurrences?: number;
+            }[];
+            total?: number | null;
+            total_count?: number | null;
+            offset?: number;
+            limit?: number;
+            has_more?: boolean;
+          }
+        | ContainersResponse['containers'];
+      total?: number | null;
+      total_count?: number | null;
+      offset?: number;
+      limit?: number;
+      has_more?: boolean;
+    }>(`/v1/explore/entities/${idHex.toLowerCase()}/containers?${qs}`, opts);
+
+    const wrapped = !Array.isArray(raw.containers) ? raw.containers : undefined;
+    const list = Array.isArray(raw.containers) ? raw.containers : (wrapped?.containers ?? []);
+    const total = wrapped?.total_count ?? wrapped?.total ?? raw.total_count ?? raw.total ?? null;
+    const offset = wrapped?.offset ?? raw.offset ?? params.offset ?? 0;
+    const limit = wrapped?.limit ?? raw.limit ?? params.limit ?? 50;
+    return {
+      containers: list.map((c) => ({
+        container_id_hex: ('container_id_hex' in c && c.container_id_hex ? c.container_id_hex : 'entity_id_hex' in c && c.entity_id_hex ? c.entity_id_hex : '').toLowerCase(),
+        container_label: 'container_label' in c && c.container_label ? c.container_label : 'entity_label' in c && c.entity_label ? c.entity_label : '',
+        source_id_hex: c.source_id_hex ?? null,
+        source_label: c.source_label ?? null,
+        tier: c.tier,
+        occurrences: c.occurrences,
+      })),
+      total,
+      offset,
+      limit,
+      has_more: wrapped?.has_more ?? raw.has_more ?? (total != null ? offset + list.length < total : list.length >= limit),
+    };
   }
 
   fetchNeighbors(idHex: EntityId, limit = 12, opts?: RequestOptions) {

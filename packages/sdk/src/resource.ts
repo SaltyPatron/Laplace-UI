@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { PaymentRequiredError } from './client.js';
+import { LaplaceApiError, PaymentRequiredError } from './client.js';
 import { sharedCache, type SubstrateCache } from './cache.js';
 import type { ResourceStatus } from './types.js';
 
@@ -95,7 +95,10 @@ export function useResource<T>(opts: UseResourceOptions<T>): ResourceState<T> {
           setState((prev) => ({ status: 'cancelled', data: prev.data, error: null }));
           return;
         }
-        if (error instanceof PaymentRequiredError) {
+        if (
+          error instanceof PaymentRequiredError ||
+          (error instanceof LaplaceApiError && (error.status === 401 || error.status === 403))
+        ) {
           setState((prev) => ({ status: 'gated', data: prev.data, error }));
           return;
         }

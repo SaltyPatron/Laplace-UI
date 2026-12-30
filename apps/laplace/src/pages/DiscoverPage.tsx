@@ -7,7 +7,8 @@ import { EntityChip } from '@laplace/substrate-controls';
 import styles from './Pages.module.css';
 
 const QUICK_LAUNCHERS = [
-  { label: 'Laplace Logo (Image)', query: 'Laplace_Logo.png' },
+  { label: 'Laplace Logo (Image)', query: 'ee271cb501f16551f05a6a2a74c19f5b' },
+  { label: 'Laplace Assets (Witness)', query: '033403f3f29f5952b41380ce6af71242' },
   { label: 'dog (Lexical · CILI)', query: 'dog' },
   { label: 'cumulonimbus', query: 'cumulonimbus' },
   { label: 'photosynthesis', query: 'photosynthesis' },
@@ -192,21 +193,23 @@ export function DiscoverPage() {
             <SheetCard title="Witnessed Sources & Media" subtitle="Ingested corpora powering this substrate" icon={<Image size={16} />}>
               <StateFrame status={sources.status} error={sources.error} onRetry={() => sources.reload()}>
                 <div className={styles.rowBar}>
-                  {(sources.data?.sources ?? []).slice(0, 28).map((src, idx) =>
-                    src.id_hex || src.source_id ? (
+                  {(sources.data?.sources ?? []).slice(0, 28).map((src, idx) => {
+                    const label = src.name || src.key || src.source_slug || 'Source';
+                    const kind = src.category || src.layer || src.stage;
+                    return src.id_hex || src.source_id ? (
                       <EntityChip
                         key={src.id_hex ?? src.source_id ?? idx}
                         entity={{
                           id: (src.id_hex ?? src.source_id)!,
-                          label: src.name,
-                          kind: src.category,
+                          label,
+                          kind,
                         }}
                         onSelect={(e) => navigate(`/entity/${e.id}`)}
                       />
                     ) : (
-                      <Badge key={idx}>{src.name}</Badge>
-                    ),
-                  )}
+                      <Badge key={idx}>{label}</Badge>
+                    );
+                  })}
                 </div>
               </StateFrame>
             </SheetCard>

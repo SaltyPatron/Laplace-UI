@@ -1,0 +1,52 @@
+@layer composites {
+  .frame {
+    display: grid;
+    gap: var(--lp-space-3);
+    padding: var(--lp-space-4);
+    border-radius: var(--lp-radius-sm);
+    border: 1px solid var(--lp-border-subtle);
+    background: var(--lp-bg-elevated);
+    font-size: var(--lp-text-sm);
+    color: var(--lp-ink-secondary);
+  }
+  .error {
+    border-color: var(--lp-epistemic-refuted);
+    background: var(--lp-epistemic-refuted-bg);
+    color: var(--lp-ink-primary);
+  }
+  .gated {
+    border-color: var(--lp-epistemic-contested);
+    background: var(--lp-epistemic-contested-bg);
+    color: var(--lp-ink-primary);
+  }
+  .row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--lp-space-3);
+    flex-wrap: wrap;
+  }
+  .lead {
+    display: flex;
+    align-items: center;
+    gap: var(--lp-space-2);
+    font-weight: var(--lp-weight-medium);
+  }
+  .skeleton {
+    display: grid;
+    gap: var(--lp-space-2);
+  }
+  .bar {
+    height: 0.875rem;
+    border-radius: var(--lp-radius-xs);
+    background: var(--lp-bg-subtle);
+  }
+  .short {
+    width: 62%;
+  }
+  .details {
+    font-size: var(--lp-text-xs);
+    color: var(--lp-ink-muted);
+    font-family: var(--lp-font-mono);
+  }
+}

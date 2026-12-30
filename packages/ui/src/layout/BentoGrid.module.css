@@ -1,0 +1,33 @@
+@layer layouts {
+  .grid {
+    container: bento / inline-size;
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: var(--lp-grid-gap);
+    align-items: start;
+    width: 100%;
+    max-width: var(--lp-max-dossier);
+  }
+  .item {
+    min-width: 0;
+    grid-column: span 12;
+  }
+  @container bento (min-width: 48rem) {
+    .span-3 { grid-column: span 6; }
+    .span-4 { grid-column: span 6; }
+    .span-5 { grid-column: span 6; }
+    .span-6 { grid-column: span 6; }
+    .span-7 { grid-column: span 6; }
+    .span-8 { grid-column: span 12; }
+    .span-12 { grid-column: span 12; }
+  }
+  @container bento (min-width: 68rem) {
+    .span-3 { grid-column: span 3; }
+    .span-4 { grid-column: span 4; }
+    .span-5 { grid-column: span 5; }
+    .span-6 { grid-column: span 6; }
+    .span-7 { grid-column: span 7; }
+    .span-8 { grid-column: span 8; }
+    .span-12 { grid-column: span 12; }
+  }
+}

@@ -1,0 +1,25 @@
+@layer composites {
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--lp-space-1);
+    padding: var(--lp-space-half) var(--lp-space-2);
+    border-radius: var(--lp-radius-sm);
+    border: 1px solid var(--lp-border-default);
+    background: var(--lp-bg-elevated);
+    color: var(--lp-ink-primary);
+    font-size: var(--lp-text-sm);
+    text-decoration: none;
+    cursor: pointer;
+    transition: border-color var(--lp-duration-fast) var(--lp-ease-standard);
+  }
+  .chip:hover {
+    border-color: var(--lp-accent);
+    color: var(--lp-accent);
+  }
+  .meta {
+    font-size: var(--lp-text-2xs);
+    color: var(--lp-ink-muted);
+    font-family: var(--lp-font-mono);
+  }
+}

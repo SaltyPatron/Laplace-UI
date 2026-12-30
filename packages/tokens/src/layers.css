@@ -1,0 +1,3 @@
+/* Canonical CSS cascade order across every Laplace-UI package and app.
+   Import this once at each app entry before tokens.css. */
+@layer reset, tokens, base, primitives, composites, layouts, overrides;

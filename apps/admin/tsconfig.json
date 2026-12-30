@@ -1,0 +1,15 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "dist",
+    "noEmit": true,
+    "composite": false
+  },
+  "references": [
+    { "path": "../../packages/tokens" },
+    { "path": "../../packages/sdk" },
+    { "path": "../../packages/ui" }
+  ],
+  "include": ["src"]
+}

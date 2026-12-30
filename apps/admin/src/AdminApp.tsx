@@ -1,0 +1,303 @@
+import { useMemo, useState } from 'react';
+import { Navigate, Route, Routes, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { Activity, Database, LayoutDashboard, Shield, Wrench } from 'lucide-react';
+import { adminApi, defaultClient, useResource, useTrailStore } from '@laplace/sdk';
+import {
+  ActionConfirmDialog,
+  AppChrome,
+  Badge,
+  BentoCell,
+  BentoGrid,
+  Button,
+  DataGrid,
+  Input,
+  JsonInspector,
+  SheetCard,
+  StateFrame,
+  type DataGridColumn,
+} from '@laplace/ui';
+
+function AdminOverview() {
+  const access = useResource({ key: 'admin:access', read: (s) => adminApi.access({ signal: s }) });
+  const pools = useResource({ key: 'admin:pools', read: (s) => adminApi.pools({ signal: s }) });
+  return (
+    <BentoGrid>
+      <BentoCell span={6}>
+        <SheetCard title="Operator Access & Permissions" subtitle="Active platform role and authorized capabilities">
+          <StateFrame status={access.status} error={access.error} onRetry={() => access.reload()}>
+            <Badge tone="accent">{access.data?.platform?.role ?? 'no platform role'}</Badge>
+            <JsonInspector data={access.data} label="Access details" />
+          </StateFrame>
+        </SheetCard>
+      </BentoCell>
+      <BentoCell span={6}>
+        <SheetCard title="Runtime Pools & DB Health" subtitle="Live connection pools and active backend telemetry">
+          <StateFrame status={pools.status} error={pools.error} onRetry={() => pools.reload()}>
+            <JsonInspector data={pools.data} label="Pool telemetry" />
+          </StateFrame>
+        </SheetCard>
+      </BentoCell>
+    </BentoGrid>
+  );
+}
+
+/**
+ * Ingestion Runs & Controls (#2153, #2154, #2175):
+ * Deep links with ?source_id= land directly on the filtered Runs DataGrid,
+ * keeping write controls (Start New Run) cleanly separated below or in its own tab.
+ */
+function AdminIngestion() {
+  const [params, setParams] = useSearchParams();
+  const sourceId = params.get('source_id') ?? '';
+  const [showWriter, setShowWriter] = useState(false);
+  const [selectedSource, setSelectedSource] = useState('');
+  const [confirmStart, setConfirmStart] = useState(false);
+  const [startStatus, setStartStatus] = useState<string | null>(null);
+
+  const runs = useResource({
+    key: `admin:runs:${sourceId}`,
+    read: (s) => adminApi.ingestRuns({ sourceId: sourceId || undefined, limit: 100 }, { signal: s }),
+    isEmpty: (d) => (d.runs?.length ?? 0) === 0,
+  });
+  const sources = useResource({
+    key: 'admin:sources',
+    enabled: showWriter,
+    read: (s) => adminApi.ingestSources({ signal: s }),
+  });
+
+  const rows = runs.data?.runs ?? [];
+  const columns = useMemo<DataGridColumn<Record<string, unknown>>[]>(() => {
+    const first = rows[0];
+    if (!first) return [];
+    const primary = new Set(['run_id', 'id', 'source', 'source_name', 'status', 'stage', 'started_at', 'finished_at']);
+    return Object.keys(first).map((key) => ({
+      key,
+      label: key.replaceAll('_', ' '),
+      defaultVisible: primary.has(key),
+      sortable: true,
+      sortValue: (r) => {
+        const v = r[key];
+        return typeof v === 'number' || typeof v === 'string' ? v : null;
+      },
+      render: (r) => {
+        const v = r[key];
+        return v == null ? '—' : typeof v === 'object' ? JSON.stringify(v) : String(v);
+      },
+    }));
+  }, [rows]);
+
+  return (
+    <BentoGrid>
+      <BentoCell span={12}>
+        <SheetCard
+          title={sourceId ? `Ingestion Runs · Filtered by ${sourceId.slice(0, 12)}…` : 'Ingestion Runs'}
+          subtitle="Read-only run history lands first; floating searchable Column Picker keeps table in view (#2153, #2154)"
+          actions={
+            <>
+              {sourceId && (
+                <Button size="sm" variant="ghost" onClick={() => setParams({})}>
+                  Clear source filter
+                </Button>
+              )}
+              <Button size="sm" variant={showWriter ? 'primary' : 'secondary'} onClick={() => setShowWriter((v) => !v)}>
+                {showWriter ? 'Hide Run Launcher' : 'Start New Run (Write)'}
+              </Button>
+            </>
+          }
+          coverage={
+            runs.data
+              ? {
+                  loaded: rows.length,
+                  total: runs.data.total ?? null,
+                  truncated: Boolean(runs.data.truncated),
+                  scope: sourceId ? `source ${sourceId.slice(0, 12)}` : 'all sources',
+                }
+              : null
+          }
+        >
+          <StateFrame status={runs.status} error={runs.error} emptyMessage="No ingestion runs matched this filter." onRetry={() => runs.reload()}>
+            {columns.length > 0 && (
+              <DataGrid
+                label="Ingestion runs"
+                rows={rows}
+                rowKey={(r, i) => String(r.run_id ?? r.id ?? i)}
+                columns={columns}
+                searchableText={(r) => JSON.stringify(r)}
+                coverage={{
+                  loaded: rows.length,
+                  total: runs.data?.total ?? null,
+                  truncated: Boolean(runs.data?.truncated),
+                }}
+              />
+            )}
+          </StateFrame>
+        </SheetCard>
+      </BentoCell>
+
+      {showWriter && (
+        <BentoCell span={12}>
+          <SheetCard title="Start Ingestion Run (Write Operation)" subtitle="Explicitly mutates the shared substrate">
+            <Input
+              placeholder="Declared source name (e.g. laplace-assets, open-english-wordnet)…"
+              value={selectedSource}
+              onChange={(e) => setSelectedSource(e.target.value)}
+            />
+            <Button variant="primary" disabled={!selectedSource.trim()} onClick={() => setConfirmStart(true)}>
+              Queue Ingest Run
+            </Button>
+            {startStatus && <p>{startStatus}</p>}
+            <StateFrame status={sources.status} error={sources.error}>
+              {sources.data && <JsonInspector data={sources.data} label="Declared source catalog" initialDepth={1} />}
+            </StateFrame>
+            <ActionConfirmDialog
+              open={confirmStart}
+              title={`Start ingestion for "${selectedSource}"?`}
+              summary="This writes new entities, physicalities, and attestations into the shared substrate."
+              effects={[`Source: ${selectedSource}`, 'Requires ingestion.manage permission']}
+              confirmLabel="Start ingest"
+              onCancel={() => setConfirmStart(false)}
+              onConfirm={() => {
+                setConfirmStart(false);
+                void adminApi
+                  .startIngest({ sources: [selectedSource.trim()] })
+                  .then((r) => {
+                    setStartStatus(`Started: ${JSON.stringify(r)}`);
+                    runs.reload();
+                  })
+                  .catch((e) => setStartStatus(e instanceof Error ? e.message : String(e)));
+              }}
+            />
+          </SheetCard>
+        </BentoCell>
+      )}
+    </BentoGrid>
+  );
+}
+
+function AdminSystem() {
+  const pools = useResource({ key: 'admin:sys:pools', read: (s) => adminApi.pools({ signal: s }) });
+  const mcp = useResource({ key: 'admin:svc:mcp', read: (s) => adminApi.serviceStatus('mcp', { signal: s }) });
+  const lichess = useResource({ key: 'admin:svc:lichess', read: (s) => adminApi.serviceStatus('lichess', { signal: s }) });
+  return (
+    <BentoGrid>
+      <BentoCell span={7}>
+        <SheetCard title="Database Activity & Pools" subtitle="Bounded read explicitly disclosed (#2180)">
+          <StateFrame status={pools.status} error={pools.error} onRetry={() => pools.reload()}>
+            <JsonInspector data={pools.data} label="DB pools & activity" />
+          </StateFrame>
+        </SheetCard>
+      </BentoCell>
+      <BentoCell span={5}>
+        <SheetCard title="Host Services" subtitle="MCP & Lichess runtime status">
+          <JsonInspector data={{ mcp: mcp.data, lichess: lichess.data }} label="Services" />
+        </SheetCard>
+      </BentoCell>
+    </BentoGrid>
+  );
+}
+
+function AdminAccess() {
+  const people = useResource({ key: 'admin:people', read: (s) => adminApi.people({ signal: s }) });
+  const workspaces = useResource({ key: 'admin:workspaces', read: (s) => adminApi.workspaces({ signal: s }) });
+  return (
+    <BentoGrid>
+      <BentoCell span={6}>
+        <SheetCard title="People & Platform Roles">
+          <StateFrame status={people.status} error={people.error} onRetry={() => people.reload()}>
+            <JsonInspector data={people.data} label="People directory" />
+          </StateFrame>
+        </SheetCard>
+      </BentoCell>
+      <BentoCell span={6}>
+        <SheetCard title="Workspaces">
+          <StateFrame status={workspaces.status} error={workspaces.error} onRetry={() => workspaces.reload()}>
+            <JsonInspector data={workspaces.data} label="Workspace directory" />
+          </StateFrame>
+        </SheetCard>
+      </BentoCell>
+    </BentoGrid>
+  );
+}
+
+function AdminMaintenance() {
+  const saved = useTrailStore((s) => s.getDraft('admin:ops'));
+  const saveDraft = useTrailStore((s) => s.saveDraft);
+  const [filter, setFilter] = useState(String(saved?.filter ?? ''));
+  const catalog = useResource({ key: 'admin:ops-catalog', read: (s) => adminApi.opsCatalog({ signal: s }) });
+  const agents = useResource({ key: 'admin:agents', read: (s) => adminApi.agents({ signal: s }) });
+
+  const ops = (catalog.data?.operations ?? []).filter((o) =>
+    !filter.trim() || JSON.stringify(o).toLowerCase().includes(filter.trim().toLowerCase()),
+  );
+
+  return (
+    <BentoGrid>
+      <BentoCell span={7}>
+        <SheetCard title="Operation Console" subtitle="Search state preserved across Admin sections (#2153)">
+          <Input
+            type="search"
+            placeholder="Filter installed operations (e.g. laplace_salience)…"
+            value={filter}
+            onChange={(e) => {
+              setFilter(e.target.value);
+              saveDraft('admin:ops', { filter: e.target.value });
+            }}
+          />
+          <StateFrame status={catalog.status} error={catalog.error} onRetry={() => catalog.reload()}>
+            <JsonInspector data={ops} label="Filtered operations" initialDepth={1} />
+          </StateFrame>
+        </SheetCard>
+      </BentoCell>
+      <BentoCell span={5}>
+        <SheetCard title="Connected Agents">
+          <StateFrame status={agents.status} error={agents.error} onRetry={() => agents.reload()}>
+            <JsonInspector data={agents.data} label="Connected agents" />
+          </StateFrame>
+        </SheetCard>
+      </BentoCell>
+    </BentoGrid>
+  );
+}
+
+export function AdminApp() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const p = location.pathname;
+
+  const navItems = [
+    { id: 'overview', label: 'Overview', href: '/admin/', icon: <LayoutDashboard size={16} />, active: p === '/' || p === '' },
+    { id: 'ingestion', label: 'Ingestion', href: '/admin/ingestion', icon: <Database size={16} />, active: p.startsWith('/ingestion') },
+    { id: 'system', label: 'System & Pools', href: '/admin/system', icon: <Activity size={16} />, active: p.startsWith('/system') },
+    { id: 'access', label: 'People & Access', href: '/admin/access', icon: <Shield size={16} />, active: p.startsWith('/access') },
+    { id: 'maintenance', label: 'Ops & Agents', href: '/admin/maintenance', icon: <Wrench size={16} />, active: p.startsWith('/maintenance') },
+  ];
+
+  const handleNav = (href: string) => {
+    if (href.startsWith('/admin')) {
+      navigate(href.slice(6) || '/');
+    } else {
+      window.location.href = href;
+    }
+  };
+
+  return (
+    <AppChrome
+      currentAppId="admin"
+      navItems={navItems}
+      onNavigate={handleNav}
+      onSaveThemeToSubstrate={async (theme) => {
+        const res = await defaultClient.admitTheme(theme);
+        return { contentId: res.content_id || res.file_id };
+      }}
+    >
+      <Routes>
+        <Route path="/" element={<AdminOverview />} />
+        <Route path="/ingestion" element={<AdminIngestion />} />
+        <Route path="/system" element={<AdminSystem />} />
+        <Route path="/access" element={<AdminAccess />} />
+        <Route path="/maintenance" element={<AdminMaintenance />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </AppChrome>
+  );
+}

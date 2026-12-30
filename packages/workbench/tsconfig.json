@@ -1,0 +1,16 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "dist",
+    "noEmit": true,
+    "composite": false
+  },
+  "references": [
+    { "path": "../tokens" },
+    { "path": "../sdk" },
+    { "path": "../ui" },
+    { "path": "../substrate-controls" }
+  ],
+  "include": ["src"]
+}

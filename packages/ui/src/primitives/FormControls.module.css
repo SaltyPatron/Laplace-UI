@@ -1,0 +1,31 @@
+@layer primitives {
+  .select {
+    width: 100%;
+    min-height: var(--lp-control-height);
+    padding: 0 var(--lp-space-3);
+    border-radius: var(--lp-radius-sm);
+    border: 1px solid var(--lp-border-default);
+    background: var(--lp-bg-surface);
+    color: var(--lp-ink-primary);
+    font-family: var(--lp-font-sans);
+    font-size: var(--lp-text-sm);
+    cursor: pointer;
+  }
+  .textarea {
+    width: 100%;
+    min-height: 5.5rem;
+    padding: var(--lp-space-2) var(--lp-space-3);
+    border-radius: var(--lp-radius-sm);
+    border: 1px solid var(--lp-border-default);
+    background: var(--lp-bg-surface);
+    color: var(--lp-ink-primary);
+    font-family: var(--lp-font-sans);
+    font-size: var(--lp-text-sm);
+    line-height: var(--lp-leading-normal);
+    resize: vertical;
+  }
+  .mono {
+    font-family: var(--lp-font-mono);
+    font-size: var(--lp-text-xs);
+  }
+}

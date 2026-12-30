@@ -1,0 +1,46 @@
+@layer primitives {
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--lp-space-1);
+    padding: var(--lp-space-half) var(--lp-space-2);
+    border-radius: var(--lp-radius-pill);
+    border: 1px solid var(--lp-border-subtle);
+    background: var(--lp-bg-subtle);
+    color: var(--lp-ink-secondary);
+    font-size: var(--lp-text-xs);
+    font-weight: var(--lp-weight-medium);
+    line-height: var(--lp-leading-tight);
+    white-space: nowrap;
+  }
+  .accent {
+    background: var(--lp-accent-subtle);
+    color: var(--lp-accent);
+    border-color: transparent;
+  }
+  .confirmed {
+    background: var(--lp-epistemic-confirmed-bg);
+    color: var(--lp-epistemic-confirmed);
+    border-color: transparent;
+  }
+  .contested {
+    background: var(--lp-epistemic-contested-bg);
+    color: var(--lp-epistemic-contested);
+    border-color: transparent;
+  }
+  .refuted {
+    background: var(--lp-epistemic-refuted-bg);
+    color: var(--lp-epistemic-refuted);
+    border-color: transparent;
+  }
+  .thin {
+    background: var(--lp-epistemic-thin-bg);
+    color: var(--lp-epistemic-thin);
+    border-style: dashed;
+  }
+  .structural {
+    background: var(--lp-epistemic-structural-bg);
+    color: var(--lp-epistemic-structural);
+    border-color: transparent;
+  }
+}

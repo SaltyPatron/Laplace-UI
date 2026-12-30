@@ -1,0 +1,55 @@
+@layer composites {
+  .wrap {
+    display: grid;
+    gap: var(--lp-space-2);
+    min-width: 0;
+  }
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--lp-space-2);
+  }
+  .search {
+    width: min(18rem, 100%);
+  }
+  .tree {
+    max-height: 28rem;
+    overflow: auto;
+    padding: var(--lp-space-3);
+    border: 1px solid var(--lp-border-subtle);
+    border-radius: var(--lp-radius-sm);
+    background: var(--lp-bg-elevated);
+    font-family: var(--lp-font-mono);
+    font-size: var(--lp-text-xs);
+    line-height: var(--lp-leading-normal);
+  }
+  .node {
+    padding-inline-start: var(--lp-space-3);
+    border-inline-start: 1px solid var(--lp-border-subtle);
+  }
+  .toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--lp-space-1);
+    border: 0;
+    padding: 0;
+    background: none;
+    color: var(--lp-ink-primary);
+    font: inherit;
+    cursor: pointer;
+  }
+  .key {
+    color: var(--lp-secondary);
+  }
+  .str {
+    color: var(--lp-epistemic-confirmed);
+  }
+  .num {
+    color: var(--lp-epistemic-contested);
+  }
+  .meta {
+    color: var(--lp-ink-muted);
+  }
+}

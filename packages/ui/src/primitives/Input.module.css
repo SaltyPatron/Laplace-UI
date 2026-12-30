@@ -1,0 +1,27 @@
+@layer primitives {
+  .input {
+    width: 100%;
+    min-height: var(--lp-control-height);
+    padding: 0 var(--lp-space-3);
+    border-radius: var(--lp-radius-sm);
+    border: 1px solid var(--lp-border-default);
+    background: var(--lp-bg-surface);
+    color: var(--lp-ink-primary);
+    font-family: var(--lp-font-sans);
+    font-size: var(--lp-text-sm);
+    transition: border-color var(--lp-duration-fast) var(--lp-ease-standard);
+  }
+  .input::placeholder {
+    color: var(--lp-ink-muted);
+  }
+  .input:hover:not(:disabled) {
+    border-color: var(--lp-border-strong);
+  }
+  .input:focus {
+    border-color: var(--lp-accent);
+  }
+  .input:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}

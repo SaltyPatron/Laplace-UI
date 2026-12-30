@@ -1,0 +1,44 @@
+@layer composites {
+  .viewport {
+    display: grid;
+    gap: var(--lp-space-3);
+  }
+  .stage {
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-height: 16rem;
+    padding: var(--lp-space-4);
+    border-radius: var(--lp-radius-sm);
+    border: 1px solid var(--lp-border-subtle);
+    background: var(--lp-viz-bg);
+    overflow: auto;
+  }
+  .image {
+    max-width: 100%;
+    max-height: 28rem;
+    object-fit: contain;
+    border-radius: var(--lp-radius-xs);
+  }
+  .mediaEl {
+    width: 100%;
+    max-height: 28rem;
+  }
+  .metaBar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--lp-space-2);
+  }
+  .metaTags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--lp-space-1);
+  }
+  .fallback {
+    color: var(--lp-viz-muted);
+    font-size: var(--lp-text-sm);
+    text-align: center;
+  }
+}

@@ -97,9 +97,10 @@ export class LaplaceClient {
   }
 
   /** Immutable BLAKE3-addressed media URL for realized image/audio/video entities. */
-  mediaUrl(entityId: string, opts?: { frame?: number; format?: string }): string {
+  mediaUrl(entityId: string, opts?: { frame?: number; thumb?: boolean; format?: string }): string {
     const params = new URLSearchParams();
-    if (opts?.frame != null) params.set('frame', String(opts.frame));
+    if (opts?.thumb) params.set('thumb', 'true');
+    else if (opts?.frame != null) params.set('frame', String(opts.frame));
     if (opts?.format) params.set('format', opts.format);
     const qs = params.toString();
     return this.url(`/v1/explore/entities/${entityId.toLowerCase()}/media${qs ? `?${qs}` : ''}`);

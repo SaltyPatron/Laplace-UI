@@ -33,6 +33,20 @@ export interface SourceCatalogItem {
   ingested?: boolean;
 }
 
+export interface MediaGalleryItem {
+  id_hex: string;
+  label: string;
+  source?: string;
+  media_kind: 'image' | 'audio' | 'video' | 'pdf' | 'binary';
+  mime_type: string;
+  codec: string;
+  width: number;
+  height: number;
+  channels: number;
+  sample_rate: number;
+  frame_count: number;
+}
+
 export interface HighwayBand {
   id: number;
   name: string;
@@ -67,6 +81,27 @@ export class SearchApi {
 
   modalities(opts?: RequestOptions) {
     return this.client.getJson<Record<string, unknown>>('/v1/explore/modalities', opts);
+  }
+
+  mediaGallery(limit = 24, opts?: RequestOptions) {
+    return this.client.getJson<{ items: MediaGalleryItem[]; total: number }>(
+      `/v1/explore/media?limit=${limit}`,
+      opts,
+    );
+  }
+
+  highway(division?: string, limit = 50, offset = 0, opts?: RequestOptions) {
+    const qs = new URLSearchParams({ limit: String(limit), offset: String(offset) });
+    if (division) qs.set('division', division);
+    return this.client.getJson<{
+      division?: string | null;
+      description?: string | null;
+      slot_count: number;
+      offset: number;
+      limit: number;
+      divisions: { division: string; description?: string; bank_name?: string; slot_count: number }[];
+      members: { entity_id_hex: string; entity_label: string; present: boolean; claim_count: number }[];
+    }>(`/v1/explore/highway?${qs}`, opts);
   }
 
   homeLeaders(opts?: RequestOptions) {

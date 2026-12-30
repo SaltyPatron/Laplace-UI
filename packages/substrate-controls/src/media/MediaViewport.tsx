@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Download, ImageOff } from 'lucide-react';
+import { Download, ImageOff, Maximize2, Minimize2 } from 'lucide-react';
 import type { MediaInfo } from '@laplace/sdk';
 import { Badge, Button, NumericSlider } from '@laplace/ui';
 import styles from './MediaViewport.module.css';
@@ -14,14 +14,16 @@ export interface MediaViewportProps {
 
 /**
  * Realized substrate media viewer (#2106, #1134).
- * Renders PNG images (e.g., Laplace's ingested logos via lp_image_realize_png_reader),
- * WAV/Opus audio, video + frame scrubber, and metadata claims without raw BLOB storage.
+ * Renders PNG images (lp-image-v2 8x8/64x64 patch Merkle DAG & legacy lp-image-v1),
+ * WAV/Opus audio, video + frame scrubber, and Merkle tier provenance without raw BLOB storage.
  */
 export function MediaViewport({ entityId, label, media, resolveUrl }: MediaViewportProps) {
   const [frame, setFrame] = useState(0);
   const [failed, setFailed] = useState(false);
+  const [actualSize, setActualSize] = useState(false);
   const src = resolveUrl(media.mediaKind === 'video' ? frame : undefined);
   const metaEntries = Object.entries(media.metadata ?? {});
+  const codec = media.metadata?.codec ?? '';
 
   return (
     <div className={styles.viewport}>
@@ -35,11 +37,21 @@ export function MediaViewport({ entityId, label, media, resolveUrl }: MediaViewp
             </p>
           </div>
         ) : media.mediaKind === 'image' ? (
-          <img className={styles.image} src={src} alt={label} onError={() => setFailed(true)} />
+          <img
+            className={actualSize ? styles.imageActual : styles.image}
+            src={src}
+            alt={label}
+            onError={() => setFailed(true)}
+          />
         ) : media.mediaKind === 'audio' ? (
           <audio className={styles.mediaEl} controls src={src} onError={() => setFailed(true)} />
         ) : media.mediaKind === 'video' ? (
-          <img className={styles.image} src={src} alt={`${label} frame ${frame}`} onError={() => setFailed(true)} />
+          <img
+            className={actualSize ? styles.imageActual : styles.image}
+            src={src}
+            alt={`${label} frame ${frame}`}
+            onError={() => setFailed(true)}
+          />
         ) : (
           <div className={styles.fallback}>No inline decoder for {media.mimeType}. Download realized bytes below.</div>
         )}
@@ -59,6 +71,17 @@ export function MediaViewport({ entityId, label, media, resolveUrl }: MediaViewp
         />
       )}
 
+      {codec === 'lp-image-v2' && (
+        <div className={styles.metaTags} aria-label="Merkle image tier hierarchy">
+          <Badge tone="structural">T0 digits</Badge>
+          <Badge tone="structural">T1 u8 (0–255)</Badge>
+          <Badge tone="structural">T2 RGBA pixel</Badge>
+          <Badge tone="accent">T3 8×8 patch</Badge>
+          <Badge tone="accent">T4 64×64 region</Badge>
+          <Badge tone="confirmed">O(patch) thumbnails</Badge>
+        </div>
+      )}
+
       <div className={styles.metaBar}>
         <div className={styles.metaTags}>
           <Badge tone="accent">{media.mimeType}</Badge>
@@ -75,11 +98,23 @@ export function MediaViewport({ entityId, label, media, resolveUrl }: MediaViewp
             </Badge>
           ))}
         </div>
-        <a href={src} download={`${label || entityId.slice(0, 8)}`}>
-          <Button variant="secondary" size="sm" icon={<Download size={14} />}>
-            Download realized
-          </Button>
-        </a>
+        <div className={styles.metaTags}>
+          {(media.mediaKind === 'image' || media.mediaKind === 'video') && (
+            <Button
+              variant="ghost"
+              size="sm"
+              icon={actualSize ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
+              onClick={() => setActualSize((v) => !v)}
+            >
+              {actualSize ? 'Fit stage' : '1:1 Pixels'}
+            </Button>
+          )}
+          <a href={src} download={`${label || entityId.slice(0, 8)}`}>
+            <Button variant="secondary" size="sm" icon={<Download size={14} />}>
+              Download realized
+            </Button>
+          </a>
+        </div>
       </div>
     </div>
   );

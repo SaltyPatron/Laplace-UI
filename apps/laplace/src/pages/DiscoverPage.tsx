@@ -6,15 +6,6 @@ import { Badge, BentoCell, BentoGrid, Button, Input, SheetCard, StateFrame } fro
 import { EntityChip } from '@laplace/substrate-controls';
 import styles from './Pages.module.css';
 
-const MEDIA_SHOWCASE = [
-  { id: 'd71198076c31a8ab4061d0eccb8acbea', title: 'Laplace Logo', spec: '1448×1086 · lp-image-v1' },
-  { id: '3d2a77f211d582b811eaa09f1f5311a7', title: 'Mechanical Logo', spec: '1448×1086 · 4ch RGBA' },
-  { id: '820595eb21a599b637e40da050287c4c', title: 'Title Bar', spec: '2172×724 · lp-image-v1' },
-  { id: 'df82eac1b7691ff75baf19fb270cd63e', title: 'Atom Tier', spec: '1672×941 · Tier Art' },
-  { id: '388ea168db53e52dd62d3884b7bb9604', title: 'Transformer Tier', spec: '1672×941 · Tier Art' },
-  { id: 'fc5bf9eb284cb2097591e41d919778e5', title: 'Foundry Tier', spec: '1672×941 · Tier Art' },
-];
-
 const MODALITY_PORTALS = [
   {
     title: 'Laplace Chess',
@@ -34,9 +25,9 @@ const MODALITY_PORTALS = [
   },
   {
     title: 'Visual & Media Codec',
-    badge: 'lp-image-v1',
-    description: 'Lossless pixel/channel Merkle DAGs realized on demand from PostgreSQL — zero raw BLOB columns.',
-    href: '/entity/d71198076c31a8ab4061d0eccb8acbea',
+    badge: 'lp-image-v2',
+    description: 'Lossless 8×8 patch & 64×64 region Merkle DAGs with O(patch) thumbnails — zero raw BLOB columns.',
+    href: '/?q=Laplace',
     external: false,
     icon: <Image size={17} />,
   },
@@ -79,6 +70,7 @@ export function DiscoverPage() {
   const query = params.get('q') ?? '';
   const [draft, setDraft] = useState(query);
   const [offset, setOffset] = useState(0);
+  const [showAllBands, setShowAllBands] = useState(false);
   const limit = 36;
 
   const browse = useResource({
@@ -87,6 +79,13 @@ export function DiscoverPage() {
     read: (signal) => searchApi.browse({ query: query.trim(), offset, limit, capacity: 2048 }, { signal }),
     isEmpty: (d) => (d.hits?.length ?? 0) === 0,
     isPartial: (d) => Boolean(d.receipt?.candidate_truncated),
+  });
+
+  const mediaGallery = useResource({
+    key: 'discover:media-gallery',
+    enabled: query.trim().length === 0,
+    read: (signal) => searchApi.mediaGallery(12, { signal }),
+    isEmpty: (d) => (d.items?.length ?? 0) === 0,
   });
 
   const leaders = useResource({
@@ -116,14 +115,15 @@ export function DiscoverPage() {
   }
 
   const hits = browse.data?.hits ?? [];
-  const cleanHighlights = (leaders.data?.bands ?? [])
-    .flatMap((band) =>
-      band.rows
-        .filter((e) => isHumanReadableHighlight(e.subject, e.relation, e.object))
-        .slice(0, 3)
-        .map((edge) => ({ band: band.name, edge })),
-    )
-    .slice(0, 9);
+  const allBands = leaders.data?.bands ?? [];
+  const visibleBands = showAllBands ? allBands : allBands.slice(0, 6);
+  const cleanHighlights = visibleBands.flatMap((band) =>
+    band.rows
+      .filter((e) => isHumanReadableHighlight(e.subject, e.relation, e.object))
+      .slice(0, showAllBands ? 6 : 3)
+      .map((edge) => ({ band: band.name, edge })),
+  );
+  const mediaItems = mediaGallery.data?.items ?? [];
 
   return (
     <BentoGrid>
@@ -160,9 +160,11 @@ export function DiscoverPage() {
             <Button size="sm" variant="secondary" onClick={() => runSearch('cumulonimbus')}>cumulonimbus</Button>
             <Button size="sm" variant="secondary" onClick={() => runSearch('photosynthesis')}>photosynthesis</Button>
             <Button size="sm" variant="secondary" onClick={() => runSearch('255')}>255</Button>
-            <Button size="sm" variant="secondary" onClick={() => navigate('/entity/d71198076c31a8ab4061d0eccb8acbea')}>
-              Laplace Logo (PNG)
-            </Button>
+            {mediaItems[0] && (
+              <Button size="sm" variant="secondary" onClick={() => navigate(`/entity/${mediaItems[0]!.id_hex}`)}>
+                {mediaItems[0]!.label} ({mediaItems[0]!.codec})
+              </Button>
+            )}
           </div>
         </section>
       </BentoCell>
@@ -253,30 +255,61 @@ export function DiscoverPage() {
           <BentoCell span={12}>
             <SheetCard
               title="Realized Media Gallery"
-              subtitle="Ingested Laplace artwork reconstructed live from PostgreSQL Merkle DAG paths — click any piece to open its Character Sheet"
+              subtitle="Discovered dynamically from substrate media witnesses · O(patch) thumbnails reconstructed live from PostgreSQL"
               icon={<Image size={16} />}
+              coverage={mediaGallery.data ? { loaded: mediaItems.length, total: mediaGallery.data.total, truncated: false } : null}
             >
-              <div className={styles.mediaGallery}>
-                {MEDIA_SHOWCASE.map((item) => (
-                  <Link key={item.id} to={`/entity/${item.id}`} className={styles.mediaTile}>
-                    <div className={styles.mediaThumbWrap}>
-                      <img
-                        className={styles.mediaThumb}
-                        src={defaultClient.mediaUrl(item.id)}
-                        alt={item.title}
-                        loading="lazy"
-                      />
-                    </div>
-                    <strong>{item.title}</strong>
-                    <span className={styles.hitMeta}>{item.spec}</span>
-                  </Link>
-                ))}
-              </div>
+              <StateFrame
+                status={mediaGallery.status}
+                error={mediaGallery.error}
+                emptyMessage="No realizable media entities discovered in this substrate yet."
+                onRetry={() => mediaGallery.reload()}
+              >
+                <div className={styles.mediaGallery}>
+                  {mediaItems.map((item) => (
+                    <Link key={item.id_hex} to={`/entity/${item.id_hex}`} className={styles.mediaTile}>
+                      <div className={styles.mediaThumbWrap}>
+                        <img
+                          className={styles.mediaThumb}
+                          src={defaultClient.mediaUrl(item.id_hex, { thumb: true })}
+                          alt={item.label}
+                          loading="lazy"
+                        />
+                      </div>
+                      <strong>{item.label}</strong>
+                      <span className={styles.hitMeta}>
+                        {item.width}×{item.height} · {item.codec}
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+              </StateFrame>
             </SheetCard>
           </BentoCell>
 
           <BentoCell span={7}>
-            <SheetCard title="Attested Knowledge Highlights" subtitle="Verified consensus claims across active witnesses" icon={<Compass size={16} />}>
+            <SheetCard
+              title="Attested Knowledge Highlights"
+              subtitle="Verified consensus claims across active relation bands (#2177)"
+              icon={<Compass size={16} />}
+              actions={
+                allBands.length > 6 ? (
+                  <Button size="sm" variant="ghost" onClick={() => setShowAllBands((v) => !v)}>
+                    {showAllBands ? 'Show top 6 bands' : `Show all ${allBands.length} bands`}
+                  </Button>
+                ) : undefined
+              }
+              coverage={
+                allBands.length > 0
+                  ? {
+                      loaded: visibleBands.length,
+                      total: allBands.length,
+                      truncated: !showAllBands && allBands.length > 6,
+                      scope: 'relation bands',
+                    }
+                  : null
+              }
+            >
               <StateFrame status={leaders.status} error={leaders.error} onRetry={() => leaders.reload()}>
                 <div className={styles.cardGrid}>
                   {cleanHighlights.map(({ band, edge }) => (

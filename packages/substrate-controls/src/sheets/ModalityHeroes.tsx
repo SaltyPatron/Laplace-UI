@@ -180,12 +180,16 @@ export function registerBuiltinModalities(): void {
   registerModality({
     id: 'image',
     label: 'Image',
-    description: 'Lossless PNG realization from lp-image-v1 pixel Merkle DAG',
+    description: 'Lossless PNG realization from lp-image-v2/v1 Merkle DAG',
     renderHero: ({ entity }) =>
       entity.media ? (
         <SheetCard
-          title="Realized Image (lp-image-v1)"
-          subtitle="Reconstructed losslessly from PostgreSQL Merkle pixel trajectories"
+          title={`Realized Image (${entity.media.metadata?.codec || 'lp-image'})`}
+          subtitle={
+            entity.media.metadata?.codec === 'lp-image-v2'
+              ? 'Reconstructed losslessly from 2D 8×8 patch & 64×64 region Merkle DAG paths'
+              : 'Reconstructed losslessly from PostgreSQL Merkle pixel trajectories'
+          }
           fullscreenable
         >
           <MediaViewport

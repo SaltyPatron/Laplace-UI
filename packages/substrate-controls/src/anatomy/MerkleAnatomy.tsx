@@ -25,11 +25,14 @@ export interface MerkleAnatomyProps {
 }
 
 /**
- * Plane 2 Merkle DAG inspector: Made of (ordered children with run counts) +
- * Appears in (live paged containers with <mark> highlight & source attribution — CONT-1..3, #2169).
+ * Plane 2 Merkle DAG inspector:
+ * - Appears in (live paged containers with <mark> highlight — CONT-1..3, #2169)
+ * - Made of (ordered children with RLE run counts)
+ * - Next to (direct trajectory adjacency with direction & path counts — #2172)
+ * - Occurs with (co-occurrence peers with explicit PathsExamined / PathsTotal / Truncated disclosure — #2172)
  */
 export function MerkleAnatomy({ entityId, label, raw, onSelectEntity }: MerkleAnatomyProps) {
-  const [view, setView] = useState<'appears-in' | 'made-of'>('appears-in');
+  const [view, setView] = useState<'appears-in' | 'made-of' | 'next-to' | 'occurs-with'>('appears-in');
   const [offset, setOffset] = useState(0);
   const limit = 25;
 
@@ -40,21 +43,42 @@ export function MerkleAnatomy({ entityId, label, raw, onSelectEntity }: MerkleAn
     isEmpty: (d) => (d.containers?.length ?? 0) === 0,
   });
 
+  const adjacency = useResource({
+    key: `adjacency:${entityId}`,
+    enabled: view === 'next-to',
+    read: (signal) => entityApi.fetchAdjacency(entityId, 40, { signal }),
+    isEmpty: (d) => (d.items?.length ?? 0) === 0,
+  });
+
+  const cooccurrence = useResource({
+    key: `cooccurrence:${entityId}`,
+    enabled: view === 'occurs-with',
+    read: (signal) => entityApi.fetchCooccurrence(entityId, 40, { signal }),
+    isEmpty: (d) => (d.items?.length ?? 0) === 0,
+    isPartial: (d) => Boolean(d.truncated || d.radius_clipped),
+  });
+
   const parts = raw.physicalities?.[0]?.vertices ?? raw.constituents ?? [];
 
   return (
     <div className={styles.wrap}>
       <div className={styles.modeBar}>
         <Button size="sm" variant={view === 'appears-in' ? 'primary' : 'secondary'} onClick={() => setView('appears-in')}>
-          Appears in (Containers)
+          Appears in
         </Button>
         <Button size="sm" variant={view === 'made-of' ? 'primary' : 'secondary'} onClick={() => setView('made-of')}>
-          Made of ({parts.length.toLocaleString()} parts)
+          Made of ({parts.length.toLocaleString()})
+        </Button>
+        <Button size="sm" variant={view === 'next-to' ? 'primary' : 'secondary'} onClick={() => setView('next-to')}>
+          Next to
+        </Button>
+        <Button size="sm" variant={view === 'occurs-with' ? 'primary' : 'secondary'} onClick={() => setView('occurs-with')}>
+          Occurs with
         </Button>
       </div>
 
-      {view === 'made-of' ? (
-        parts.length === 0 ? (
+      {view === 'made-of' &&
+        (parts.length === 0 ? (
           <p>Atomic Tier-0 entity — no child constituents.</p>
         ) : (
           <div className={styles.parts}>
@@ -70,8 +94,9 @@ export function MerkleAnatomy({ entityId, label, raw, onSelectEntity }: MerkleAn
             ))}
             {parts.length > 120 && <Badge>Showing first 120 of {parts.length.toLocaleString()} vertices</Badge>}
           </div>
-        )
-      ) : (
+        ))}
+
+      {view === 'appears-in' && (
         <StateFrame
           status={containers.status}
           error={containers.error}
@@ -115,6 +140,68 @@ export function MerkleAnatomy({ entityId, label, raw, onSelectEntity }: MerkleAn
                 >
                   Next
                 </Button>
+              </div>
+            </>
+          )}
+        </StateFrame>
+      )}
+
+      {view === 'next-to' && (
+        <StateFrame
+          status={adjacency.status}
+          error={adjacency.error}
+          emptyMessage="No adjacent trajectory neighbors recorded."
+          onRetry={() => adjacency.reload()}
+        >
+          {adjacency.data && (
+            <>
+              <div className={styles.pager}>
+                <Badge>Bounded top {adjacency.data.items.length} adjacent peers (limit 40)</Badge>
+              </div>
+              <div className={styles.parts}>
+                {adjacency.data.items.map((item, idx) => (
+                  <span key={`${item.direction}:${item.peer_id_hex}:${idx}`} className={styles.partItem}>
+                    <Badge tone={item.direction === 'before' ? 'structural' : 'accent'}>{item.direction}</Badge>
+                    <EntityChip
+                      entity={{ id: item.peer_id_hex, label: item.peer_label || item.peer_id_hex.slice(0, 10) }}
+                      onSelect={onSelectEntity}
+                    />
+                    <Badge>{item.paths.toLocaleString()} paths</Badge>
+                  </span>
+                ))}
+              </div>
+            </>
+          )}
+        </StateFrame>
+      )}
+
+      {view === 'occurs-with' && (
+        <StateFrame
+          status={cooccurrence.status}
+          error={cooccurrence.error}
+          emptyMessage="No co-occurring trajectory peers recorded."
+          onRetry={() => cooccurrence.reload()}
+        >
+          {cooccurrence.data && (
+            <>
+              <div className={styles.pager}>
+                <Badge tone={cooccurrence.data.truncated ? 'contested' : 'confirmed'}>
+                  Examined {cooccurrence.data.paths_examined.toLocaleString()} of{' '}
+                  {cooccurrence.data.paths_total.toLocaleString()} paths
+                  {cooccurrence.data.truncated ? ' (truncated)' : ''}
+                </Badge>
+                {cooccurrence.data.radius_clipped && <Badge tone="contested">Radius clipped</Badge>}
+              </div>
+              <div className={styles.parts}>
+                {cooccurrence.data.items.map((item) => (
+                  <span key={item.peer_id_hex} className={styles.partItem}>
+                    <EntityChip
+                      entity={{ id: item.peer_id_hex, label: item.peer_label || item.peer_id_hex.slice(0, 10) }}
+                      onSelect={onSelectEntity}
+                    />
+                    <Badge>{item.co_paths.toLocaleString()} paths</Badge>
+                  </span>
+                ))}
               </div>
             </>
           )}

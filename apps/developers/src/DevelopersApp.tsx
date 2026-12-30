@@ -174,17 +174,21 @@ function ProofsView() {
     <BentoGrid>
       <BentoCell span={12}>
         <SheetCard title="Interactive Merkle Storage Proof" subtitle="Verify BLAKE3 composition, S³ coordinates, Hilbert order, and RLE round-trip (#2091)">
-          <Input
-            value={text}
-            placeholder="Enter any string (e.g. 255, cumulonimbus, 犬)…"
-            onChange={(e) => setText(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') setActive(text);
-            }}
-          />
-          <Button variant="primary" size="sm" onClick={() => setActive(text)}>
-            Verify Proof
-          </Button>
+          <div>
+            <Input
+              value={text}
+              placeholder="Enter any string (e.g. 255, cumulonimbus, 犬)…"
+              onChange={(e) => setText(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') setActive(text);
+              }}
+            />
+          </div>
+          <div>
+            <Button variant="primary" size="sm" onClick={() => setActive(text)}>
+              Verify Proof
+            </Button>
+          </div>
           {data?.root_id_hex && (
             <div>
               <Badge tone="accent">Root BLAKE3: {data.root_id_hex}</Badge>{' '}
@@ -205,7 +209,7 @@ function ProofsView() {
             {invariants.map((inv) => (
               <div key={inv.key}>
                 <Badge tone={inv.passed ? 'confirmed' : 'refuted'}>
-                  {inv.passed ? <CheckCircle2 size={12} /> : <XCircle size={12} />} {inv.key}
+                  {inv.passed ? <CheckCircle2 size={12} /> : <XCircle size={12} />} {inv.passed ? 'PASS' : 'FAIL'} · {inv.key}
                 </Badge>{' '}
                 <strong>{inv.label}</strong>
                 {inv.observed && <p>{inv.observed}</p>}

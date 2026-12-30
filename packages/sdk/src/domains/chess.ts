@@ -107,6 +107,18 @@ export class ChessApi {
     return this.client.getJson<Record<string, unknown>>(`/chess/db/tablebase?fen=${encodeURIComponent(fen)}`, opts);
   }
 
+  explorePosition(fen: string, limit = 12, opts?: RequestOptions) {
+    return this.client.postJson<{
+      fen?: string;
+      moves?: { uci?: string; san?: string; games?: number; rating?: number; win_rate?: number; eff_mu?: number; witnesses?: number }[];
+      candidates?: { uci?: string; san?: string; games?: number; rating?: number; win_rate?: number; eff_mu?: number }[];
+    }>('/chess/explore', { fen, limit }, opts);
+  }
+
+  evalPosition(fen: string, depth = 3, opts?: RequestOptions) {
+    return this.client.postJson<Record<string, unknown>>('/chess/eval', { fen, depth, substrate: true }, opts);
+  }
+
   startPlay(payload: { color?: 'white' | 'black'; firmware?: string } = {}, opts?: RequestOptions) {
     return this.client.postJson<{ session_id: string; fen: string; legal_moves?: string[] }>('/chess/play/start', payload, opts);
   }

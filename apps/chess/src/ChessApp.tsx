@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { Crown, FlaskConical, Play, Swords } from 'lucide-react';
+import { Crown, FlaskConical, Pause, Play, Swords } from 'lucide-react';
 import { chessApi, defaultClient, useResource } from '@laplace/sdk';
 import {
   ActionConfirmDialog,
@@ -140,6 +140,7 @@ function GameDetailView() {
   const { idHex = '' } = useParams();
   const [ply, setPly] = useState(0);
   const [flipped, setFlipped] = useState(false);
+  const [autoPlay, setAutoPlay] = useState(false);
   const game = useResource({
     key: `chess:game:${idHex}`,
     enabled: idHex.length > 0,
@@ -147,14 +148,50 @@ function GameDetailView() {
   });
 
   const plies = game.data?.plies ?? [];
-  const fen = plies[Math.min(ply, Math.max(0, plies.length - 1))]?.fen ?? 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+  const clampedPly = Math.min(ply, Math.max(0, plies.length - 1));
+  const fen = plies[clampedPly]?.fen ?? 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+
+  const book = useResource({
+    key: `chess:game-book:${fen}`,
+    enabled: plies.length > 0,
+    read: (s) => chessApi.explorePosition(fen, 8, { signal: s }),
+  });
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      if (e.key === 'ArrowLeft') setPly((p) => Math.max(0, p - 1));
+      else if (e.key === 'ArrowRight') setPly((p) => Math.min(Math.max(0, plies.length - 1), p + 1));
+      else if (e.key === 'Home') setPly(0);
+      else if (e.key === 'End') setPly(Math.max(0, plies.length - 1));
+      else if (e.key.toLowerCase() === 'f') setFlipped((v) => !v);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [plies.length]);
+
+  useEffect(() => {
+    if (!autoPlay || plies.length === 0) return;
+    const id = setInterval(() => {
+      setPly((p) => {
+        if (p >= plies.length - 1) {
+          setAutoPlay(false);
+          return p;
+        }
+        return p + 1;
+      });
+    }, 850);
+    return () => clearInterval(id);
+  }, [autoPlay, plies.length]);
+
+  const masterMoves = book.data?.moves ?? book.data?.candidates ?? [];
 
   return (
     <BentoGrid>
       <BentoCell span={7}>
         <SheetCard
           title={game.data ? `${game.data.white} vs ${game.data.black}` : 'Chess Game'}
-          subtitle={game.data ? `${game.data.result ?? '*'} · ${game.data.event ?? 'Recorded game'}` : ''}
+          subtitle={game.data ? `${game.data.result ?? '*'} · ${game.data.event ?? 'Recorded game'} · Keys: ← → Home End F` : ''}
           actions={
             <>
               <Button size="sm" variant="ghost" onClick={() => setFlipped((v) => !v)}>
@@ -171,38 +208,64 @@ function GameDetailView() {
           <StateFrame status={game.status} error={game.error} onRetry={() => game.reload()}>
             <ChessBoard fen={fen} flipped={flipped} />
             <div>
-              <Button size="sm" variant="secondary" disabled={ply <= 0} onClick={() => setPly(0)}>
+              <Button size="sm" variant="secondary" disabled={clampedPly <= 0} onClick={() => setPly(0)}>
                 Start
               </Button>{' '}
-              <Button size="sm" variant="secondary" disabled={ply <= 0} onClick={() => setPly((p) => Math.max(0, p - 1))}>
+              <Button size="sm" variant="secondary" disabled={clampedPly <= 0} onClick={() => setPly((p) => Math.max(0, p - 1))}>
                 Prev
               </Button>{' '}
+              <Button
+                size="sm"
+                variant={autoPlay ? 'primary' : 'secondary'}
+                icon={autoPlay ? <Pause size={13} /> : <Play size={13} />}
+                onClick={() => setAutoPlay((v) => !v)}
+              >
+                {autoPlay ? 'Pause' : 'Play'}
+              </Button>{' '}
               <Badge>
-                Ply {ply}/{plies.length}
+                Ply {clampedPly}/{plies.length}
               </Badge>{' '}
               <Button
                 size="sm"
                 variant="secondary"
-                disabled={ply >= plies.length - 1}
+                disabled={clampedPly >= plies.length - 1}
                 onClick={() => setPly((p) => Math.min(plies.length - 1, p + 1))}
               >
                 Next
+              </Button>{' '}
+              <Button size="sm" variant="secondary" disabled={clampedPly >= plies.length - 1} onClick={() => setPly(Math.max(0, plies.length - 1))}>
+                End
               </Button>
             </div>
           </StateFrame>
         </SheetCard>
       </BentoCell>
       <BentoCell span={5}>
-        <SheetCard title="SAN Moves & Headers (CHESS-1)">
+        <SheetCard title="SAN Moves &amp; Master Continuations (CHESS-1)">
           <StateFrame status={game.status} error={game.error}>
             <div>
               {plies.map((m, idx) => (
-                <Button key={idx} size="sm" variant={idx === ply ? 'primary' : 'ghost'} onClick={() => setPly(idx)}>
+                <Button key={idx} size="sm" variant={idx === clampedPly ? 'primary' : 'ghost'} onClick={() => { setAutoPlay(false); setPly(idx); }}>
                   {m.white_moved ? `${Math.ceil((idx + 1) / 2)}. ` : ''}
                   {m.san}
                 </Button>
               ))}
             </div>
+            {masterMoves.length > 0 && (
+              <div>
+                <strong>Substrate Master Continuations at Ply {clampedPly}:</strong>
+                <DataGrid
+                  label="Master continuations"
+                  rows={masterMoves}
+                  rowKey={(m, i) => String(m.uci ?? m.san ?? i)}
+                  columns={[
+                    { key: 'move', label: 'Move', render: (m) => <strong>{m.san || m.uci || '—'}</strong> },
+                    { key: 'games', label: 'Games', render: (m) => (m.games != null ? m.games.toLocaleString() : '—') },
+                    { key: 'rating', label: 'Standing', render: (m) => (m.rating != null ? Math.round(m.rating).toString() : '—') },
+                  ]}
+                />
+              </div>
+            )}
           </StateFrame>
         </SheetCard>
       </BentoCell>

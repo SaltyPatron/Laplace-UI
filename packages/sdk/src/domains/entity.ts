@@ -259,6 +259,24 @@ export class EntityApi {
     return this.client.getJson<LexiconResponse>(`/v1/explore/lexicon?x=${encodeURIComponent(idHex)}`, opts);
   }
 
+  fetchAdjacency(idHex: EntityId, limit = 40, opts?: RequestOptions) {
+    return this.client.getJson<{
+      id_hex: string;
+      items: { direction: string; peer_id_hex: string; peer_label: string; occurrences: number; paths: number }[];
+    }>(`/v1/explore/entities/${idHex.toLowerCase()}/next-to?limit=${limit}`, opts);
+  }
+
+  fetchCooccurrence(idHex: EntityId, limit = 40, opts?: RequestOptions) {
+    return this.client.getJson<{
+      id_hex: string;
+      items: { peer_id_hex: string; peer_label: string; co_paths: number; salience: number }[];
+      paths_examined: number;
+      paths_total: number;
+      radius_clipped: boolean;
+      truncated: boolean;
+    }>(`/v1/explore/entities/${idHex.toLowerCase()}/occurs-with?limit=${limit}`, opts);
+  }
+
   fetchMatchup(x: string, y: string, opts?: RequestOptions) {
     return this.client.getJson<Record<string, unknown>>(
       `/v1/explore/matchup?x=${encodeURIComponent(x)}&y=${encodeURIComponent(y)}`,

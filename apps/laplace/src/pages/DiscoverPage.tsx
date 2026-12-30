@@ -37,7 +37,7 @@ const MODALITY_PORTALS = [
   {
     title: 'Mathematics & Scalars',
     badge: 'OEIS · Mathlib4',
-    description: 'Shared numeric entities (`255`), theorems, integer sequences, and formal proofs on one hash space.',
+    description: 'Shared numeric entities (255), theorems, integer sequences, and formal proofs on one hash space.',
     href: '/?q=255',
     external: false,
     accentVar: 'var(--lp-mod-math)',
@@ -156,7 +156,7 @@ export function DiscoverPage() {
           </div>
           <h1 className={styles.heroTitle}>Explore every entity, proof, and modality on one hash space.</h1>
           <p className={styles.heroSub}>
-            Open any word, concept, theorem, chess grandmaster, source file, or lossless `lp-image-v2` artwork as a live Modality Character Sheet.
+            Open any word, concept, theorem, chess grandmaster, source file, or lossless <code>lp-image-v2</code> artwork as a live Modality Character Sheet.
           </p>
           <div className={styles.searchRow}>
             <div className={styles.searchInput}>
@@ -283,7 +283,7 @@ export function DiscoverPage() {
               title="Realized Media Gallery"
               subtitle="Discovered dynamically from substrate media witnesses · O(patch) thumbnails reconstructed live from PostgreSQL"
               icon={<Image size={16} />}
-              coverage={mediaGallery.data ? { loaded: mediaItems.length, total: mediaGallery.data.total, truncated: false } : null}
+              coverage={mediaGallery.data ? { loaded: mediaItems.length, total: mediaItems.length, truncated: false, scope: 'assets' } : null}
             >
               <StateFrame
                 status={mediaGallery.status}

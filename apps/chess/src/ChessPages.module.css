@@ -2,10 +2,14 @@
   .hero {
     display: grid;
     gap: var(--lp-space-4);
-    padding: var(--lp-space-5);
-    border-radius: var(--lp-radius-md);
+    padding: clamp(var(--lp-space-5), 3vw, var(--lp-space-6));
+    border-radius: var(--lp-radius-lg);
     border: 1px solid var(--lp-border-subtle);
-    background: var(--lp-bg-surface);
+    background:
+      radial-gradient(36rem 20rem at 92% 0%, color-mix(in srgb, var(--lp-mod-chess) 15%, transparent), transparent 68%),
+      radial-gradient(28rem 16rem at 8% 100%, color-mix(in srgb, var(--lp-accent) 9%, transparent), transparent 70%),
+      var(--lp-bg-surface);
+    box-shadow: var(--lp-card-rim), var(--lp-shadow-md);
   }
   .heroTop {
     display: flex;
@@ -16,14 +20,17 @@
   }
   .heroTitle {
     margin: 0;
+    font-family: var(--lp-font-display);
     font-size: var(--lp-text-2xl);
+    font-weight: var(--lp-weight-bold);
+    letter-spacing: -0.035em;
     color: var(--lp-ink-primary);
   }
   .heroSub {
-    margin: var(--lp-space-1) 0 0;
+    margin: var(--lp-space-2) 0 0;
     color: var(--lp-ink-secondary);
-    font-size: var(--lp-text-sm);
-    max-width: 52rem;
+    font-size: var(--lp-text-base);
+    max-width: 48rem;
   }
   .actions {
     display: flex;
@@ -35,6 +42,7 @@
     display: flex;
     gap: var(--lp-space-2);
     flex-wrap: wrap;
+    max-width: 48rem;
   }
   .searchGrow {
     flex: 1;
@@ -48,22 +56,26 @@
   .kpiCard {
     display: grid;
     gap: var(--lp-space-1);
-    padding: var(--lp-space-3);
-    border-radius: var(--lp-radius-sm);
+    padding: var(--lp-space-3) var(--lp-space-4);
+    border-radius: var(--lp-radius-md);
     border: 1px solid var(--lp-border-subtle);
-    background: var(--lp-bg-elevated);
+    background: color-mix(in srgb, var(--lp-bg-canvas) 45%, var(--lp-bg-elevated));
+    box-shadow: var(--lp-card-rim);
   }
   .kpiLabel {
-    font-size: var(--lp-text-xs);
+    font-size: var(--lp-text-2xs);
     color: var(--lp-ink-muted);
+    font-weight: var(--lp-weight-semibold);
     text-transform: uppercase;
-    letter-spacing: 0.04em;
+    letter-spacing: 0.07em;
   }
   .kpiValue {
+    font-family: var(--lp-font-display);
     font-size: var(--lp-text-xl);
     font-weight: var(--lp-weight-bold);
+    letter-spacing: -0.02em;
     color: var(--lp-ink-primary);
-    font-family: var(--lp-font-mono);
+    font-variant-numeric: tabular-nums;
   }
   .filterBar {
     display: flex;
@@ -91,11 +103,11 @@
   }
   .playerLink:hover {
     color: var(--lp-accent);
-    text-decoration: underline;
   }
   .mono {
     font-family: var(--lp-font-mono);
     font-size: var(--lp-text-xs);
+    font-variant-numeric: tabular-nums;
   }
   .gameCardList {
     display: grid;
@@ -107,21 +119,26 @@
     justify-content: space-between;
     gap: var(--lp-space-3);
     flex-wrap: wrap;
-    padding: var(--lp-space-3);
+    padding: var(--lp-space-3) var(--lp-space-4);
     border-radius: var(--lp-radius-sm);
     border: 1px solid var(--lp-border-subtle);
-    background: var(--lp-bg-elevated);
+    background: color-mix(in srgb, var(--lp-bg-elevated) 72%, transparent);
     text-decoration: none;
     color: var(--lp-ink-primary);
+    transition:
+      border-color var(--lp-duration-fast) var(--lp-ease-standard),
+      transform var(--lp-duration-fast) var(--lp-ease-standard);
   }
   .gameCard:hover {
-    border-color: var(--lp-accent);
+    border-color: color-mix(in srgb, var(--lp-mod-chess) 52%, transparent);
+    transform: translateY(-1px);
   }
   .gameMeta {
     display: flex;
     flex-wrap: wrap;
     gap: var(--lp-space-1);
     align-items: center;
+    margin-top: var(--lp-space-1);
     font-size: var(--lp-text-xs);
     color: var(--lp-ink-muted);
   }

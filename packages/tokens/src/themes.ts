@@ -80,13 +80,15 @@ export function compileTheme(theme: LaplaceThemeV1, systemPrefersDark: boolean):
   const inkOnAccent = pickReadableInk(safeAccent, '#061217', '#ffffff');
   const safeSecondary = ensureContrast(palette.secondary, palette.surface, 4.5);
 
-  const elevated = darkSurface ? mixHex(palette.surface, '#ffffff', 0.05) : mixHex(palette.surface, palette.canvas, 0.45);
-  const subtle = darkSurface ? mixHex(palette.surface, '#ffffff', 0.1) : mixHex(palette.canvas, palette.surface, 0.3);
-  const railHover = isDarkColor(palette.rail) ? mixHex(palette.rail, '#ffffff', 0.09) : mixHex(palette.rail, '#000000', 0.08);
+  const elevated = darkSurface ? mixHex(palette.surface, '#ffffff', 0.04) : mixHex(palette.surface, palette.canvas, 0.42);
+  const subtle = darkSurface ? mixHex(palette.surface, '#ffffff', 0.075) : mixHex(palette.canvas, palette.surface, 0.25);
+  const railHover = isDarkColor(palette.rail) ? mixHex(palette.rail, '#ffffff', 0.07) : mixHex(palette.rail, '#000000', 0.06);
 
-  const borderSubtle = mixHex(palette.surface, inkPrimary, darkSurface ? 0.12 : 0.11);
-  const borderDefault = mixHex(palette.surface, inkPrimary, 0.2);
-  const borderStrong = mixHex(palette.surface, inkPrimary, darkSurface ? 0.34 : 0.38);
+  const borderSubtle = withAlpha(inkPrimary, darkSurface ? 0.07 : 0.075);
+  const borderDefault = withAlpha(inkPrimary, darkSurface ? 0.12 : 0.13);
+  const borderStrong = withAlpha(inkPrimary, darkSurface ? 0.22 : 0.24);
+  const surfaceRim = darkSurface ? 'rgba(255, 255, 255, 0.065)' : 'rgba(255, 255, 255, 0.85)';
+  const surfaceGlass = withAlpha(palette.surface, darkSurface ? 0.78 : 0.84);
 
   const safeConfirmed = ensureContrast(palette.confirmed, palette.surface, 4.5);
   const safeContested = ensureContrast(palette.contested, palette.surface, 4.5);
@@ -100,6 +102,8 @@ export function compileTheme(theme: LaplaceThemeV1, systemPrefersDark: boolean):
     '--lp-bg-subtle': subtle,
     '--lp-bg-rail': palette.rail,
     '--lp-bg-rail-hover': railHover,
+    '--lp-surface-rim': surfaceRim,
+    '--lp-surface-glass': surfaceGlass,
     '--lp-ink-primary': inkPrimary,
     '--lp-ink-secondary': inkSecondary,
     '--lp-ink-muted': inkMuted,

@@ -3,16 +3,18 @@
     display: grid;
     grid-template-rows: auto minmax(0, 1fr);
     min-width: 0;
-    background: var(--lp-bg-surface);
+    background: color-mix(in srgb, var(--lp-bg-surface) 92%, transparent);
     border: 1px solid var(--lp-border-subtle);
     border-radius: var(--lp-radius-md);
-    box-shadow: var(--lp-shadow-sm);
+    box-shadow: var(--lp-card-rim), var(--lp-shadow-sm);
     overflow: hidden;
+    transition: border-color var(--lp-duration-fast) var(--lp-ease-standard);
   }
   .expanded {
     position: fixed;
     inset: var(--lp-space-4);
     z-index: var(--lp-z-modal);
+    background: var(--lp-bg-surface);
     box-shadow: var(--lp-shadow-lg);
     border-color: var(--lp-border-strong);
   }
@@ -22,15 +24,15 @@
     z-index: calc(var(--lp-z-modal) - 1);
     background: var(--lp-bg-canvas);
     opacity: 0.78;
+    backdrop-filter: blur(8px);
   }
   .header {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: var(--lp-space-2);
-    padding: var(--lp-space-3) var(--lp-card-pad);
-    background: var(--lp-bg-elevated);
+    gap: var(--lp-space-3);
+    padding: var(--lp-space-4) var(--lp-card-pad) var(--lp-space-3);
     border-bottom: 1px solid var(--lp-border-subtle);
   }
   .titleGroup {
@@ -41,13 +43,15 @@
   }
   .title {
     margin: 0;
-    font-size: var(--lp-text-base);
+    font-family: var(--lp-font-display);
+    font-size: var(--lp-text-md);
     font-weight: var(--lp-weight-semibold);
+    letter-spacing: -0.02em;
     color: var(--lp-ink-primary);
     line-height: var(--lp-leading-tight);
   }
   .subtitle {
-    margin: 0;
+    margin: 0.125rem 0 0;
     font-size: var(--lp-text-xs);
     color: var(--lp-ink-muted);
   }
@@ -56,6 +60,15 @@
     align-items: center;
     gap: var(--lp-space-1);
     flex-wrap: wrap;
+  }
+  .chromeAction {
+    opacity: 0.45;
+    transition: opacity var(--lp-duration-fast) var(--lp-ease-standard);
+  }
+  .card:hover .chromeAction,
+  .card:focus-within .chromeAction,
+  .expanded .chromeAction {
+    opacity: 1;
   }
   .body {
     padding: var(--lp-card-pad);

@@ -3,18 +3,23 @@
     display: inline-flex;
     align-items: center;
     gap: var(--lp-space-1);
-    padding: var(--lp-space-half) var(--lp-space-2);
-    border-radius: var(--lp-radius-sm);
-    border: 1px solid var(--lp-border-default);
-    background: var(--lp-bg-elevated);
+    padding: 0.25rem 0.625rem;
+    border-radius: var(--lp-radius-pill);
+    border: 1px solid var(--lp-border-subtle);
+    background: color-mix(in srgb, var(--lp-bg-elevated) 80%, transparent);
     color: var(--lp-ink-primary);
-    font-size: var(--lp-text-sm);
+    font-size: var(--lp-text-xs);
+    font-weight: var(--lp-weight-medium);
     text-decoration: none;
     cursor: pointer;
-    transition: border-color var(--lp-duration-fast) var(--lp-ease-standard);
+    transition:
+      border-color var(--lp-duration-fast) var(--lp-ease-standard),
+      background-color var(--lp-duration-fast) var(--lp-ease-standard),
+      color var(--lp-duration-fast) var(--lp-ease-standard);
   }
   .chip:hover {
-    border-color: var(--lp-accent);
+    border-color: color-mix(in srgb, var(--lp-accent) 48%, transparent);
+    background: var(--lp-accent-subtle);
     color: var(--lp-accent);
   }
   .meta {

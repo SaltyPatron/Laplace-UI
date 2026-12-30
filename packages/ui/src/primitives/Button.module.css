@@ -5,45 +5,57 @@
     justify-content: center;
     gap: var(--lp-space-2);
     min-height: var(--lp-control-height);
-    padding: 0 var(--lp-space-3);
+    padding: 0 0.875rem;
     border-radius: var(--lp-radius-sm);
     border: 1px solid transparent;
     font-family: var(--lp-font-sans);
     font-size: var(--lp-text-sm);
-    font-weight: var(--lp-weight-medium);
+    font-weight: var(--lp-weight-semibold);
     line-height: 1;
     white-space: nowrap;
     cursor: pointer;
     transition:
       background-color var(--lp-duration-fast) var(--lp-ease-standard),
       border-color var(--lp-duration-fast) var(--lp-ease-standard),
-      color var(--lp-duration-fast) var(--lp-ease-standard);
+      color var(--lp-duration-fast) var(--lp-ease-standard),
+      box-shadow var(--lp-duration-fast) var(--lp-ease-standard),
+      transform var(--lp-duration-fast) var(--lp-ease-standard);
+  }
+  .button:active:not(:disabled) {
+    transform: scale(0.98);
   }
   .button:disabled {
-    opacity: 0.45;
+    opacity: 0.42;
     cursor: not-allowed;
   }
   .sm {
-    min-height: 1.75rem;
-    padding: 0 var(--lp-space-2);
+    min-height: 1.8125rem;
+    padding: 0 0.625rem;
     font-size: var(--lp-text-xs);
   }
   .lg {
-    min-height: 2.625rem;
-    padding: 0 var(--lp-space-4);
+    min-height: 2.75rem;
+    padding: 0 1.25rem;
     font-size: var(--lp-text-base);
   }
   .primary {
-    background: var(--lp-accent);
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--lp-accent) 92%, var(--lp-ink-primary) 8%),
+      var(--lp-accent)
+    );
     color: var(--lp-ink-on-accent);
+    box-shadow: var(--lp-accent-glow);
   }
   .primary:hover:not(:disabled) {
     background: var(--lp-accent-hover);
+    transform: translateY(-1px);
   }
   .secondary {
     background: var(--lp-bg-elevated);
     color: var(--lp-ink-primary);
     border-color: var(--lp-border-default);
+    box-shadow: var(--lp-card-rim);
   }
   .secondary:hover:not(:disabled) {
     background: var(--lp-bg-subtle);

@@ -53,10 +53,19 @@ export function AccountMenu() {
 
   if (user) {
     const label = user.displayName || user.name || user.email || 'Signed in';
+    const initials = label
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((p) => p[0]?.toUpperCase() ?? '')
+      .join('');
     return (
       <div className={styles.wrap} aria-label="Account">
-        <a href="/account" className={styles.userLink} title={user.email || label}>
-          <Badge tone="confirmed">{label}</Badge>
+        <a href="/account" className={styles.userPill} title={user.email || label}>
+          <span className={styles.avatar} aria-hidden="true">
+            {initials || 'U'}
+          </span>
+          <span className={styles.userName}>{label}</span>
         </a>
         {account.data && hasWorkspaceChoice(account.data) && (
           <label className={styles.workspace}>

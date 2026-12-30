@@ -1,7 +1,7 @@
 @layer composites {
   .wrap {
     display: grid;
-    gap: var(--lp-space-2);
+    gap: var(--lp-space-3);
     min-width: 0;
   }
   .toolbar {
@@ -26,7 +26,7 @@
   }
   .pickerPopover {
     position: absolute;
-    inset-block-start: calc(100% + var(--lp-space-1));
+    inset-block-start: calc(100% + var(--lp-space-2));
     inset-inline-end: 0;
     z-index: var(--lp-z-popover);
     width: min(21rem, 85vw);
@@ -36,7 +36,7 @@
     gap: var(--lp-space-2);
     padding: var(--lp-space-3);
     background: var(--lp-bg-surface);
-    border: 1px solid var(--lp-border-strong);
+    border: 1px solid var(--lp-border-default);
     border-radius: var(--lp-radius-md);
     box-shadow: var(--lp-shadow-lg);
   }
@@ -76,24 +76,29 @@
     overflow-x: auto;
     overflow-y: auto;
     max-height: 36rem;
-    border: 1px solid var(--lp-border-subtle);
     border-radius: var(--lp-radius-sm);
+    border: 1px solid var(--lp-border-subtle);
+    background: color-mix(in srgb, var(--lp-bg-canvas) 35%, transparent);
   }
   .table {
     width: 100%;
     border-collapse: collapse;
     font-size: var(--lp-text-sm);
+    font-variant-numeric: tabular-nums;
   }
   .th {
     position: sticky;
     top: 0;
     z-index: 1;
     text-align: start;
-    padding: var(--lp-space-2) var(--lp-space-3);
-    background: var(--lp-bg-elevated);
-    border-bottom: 1px solid var(--lp-border-default);
-    color: var(--lp-ink-secondary);
+    padding: 0.625rem 0.875rem;
+    background: var(--lp-bg-surface);
+    border-bottom: 1px solid var(--lp-border-subtle);
+    color: var(--lp-ink-muted);
+    font-size: var(--lp-text-2xs);
     font-weight: var(--lp-weight-semibold);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
     white-space: nowrap;
   }
   .sortBtn {
@@ -105,16 +110,24 @@
     background: none;
     color: inherit;
     font: inherit;
+    text-transform: inherit;
+    letter-spacing: inherit;
     cursor: pointer;
   }
+  .sortBtn:hover {
+    color: var(--lp-ink-primary);
+  }
   .td {
-    padding: var(--lp-space-2) var(--lp-space-3);
+    padding: 0.625rem 0.875rem;
     border-bottom: 1px solid var(--lp-border-subtle);
     color: var(--lp-ink-primary);
-    vertical-align: top;
+    vertical-align: middle;
+  }
+  .row:last-child .td {
+    border-bottom: 0;
   }
   .row:hover .td {
-    background: var(--lp-bg-subtle);
+    background: color-mix(in srgb, var(--lp-accent) 6%, transparent);
   }
   .footer {
     display: flex;

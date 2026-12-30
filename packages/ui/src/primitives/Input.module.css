@@ -2,14 +2,17 @@
   .input {
     width: 100%;
     min-height: var(--lp-control-height);
-    padding: 0 var(--lp-space-3);
+    padding: 0 0.875rem;
     border-radius: var(--lp-radius-sm);
     border: 1px solid var(--lp-border-default);
-    background: var(--lp-bg-surface);
+    background: color-mix(in srgb, var(--lp-bg-canvas) 65%, var(--lp-bg-surface));
     color: var(--lp-ink-primary);
     font-family: var(--lp-font-sans);
     font-size: var(--lp-text-sm);
-    transition: border-color var(--lp-duration-fast) var(--lp-ease-standard);
+    transition:
+      border-color var(--lp-duration-fast) var(--lp-ease-standard),
+      box-shadow var(--lp-duration-fast) var(--lp-ease-standard),
+      background-color var(--lp-duration-fast) var(--lp-ease-standard);
   }
   .input::placeholder {
     color: var(--lp-ink-muted);
@@ -18,10 +21,13 @@
     border-color: var(--lp-border-strong);
   }
   .input:focus {
+    outline: none;
     border-color: var(--lp-accent);
+    background: var(--lp-bg-surface);
+    box-shadow: 0 0 0 3px var(--lp-accent-subtle);
   }
   .input:disabled {
-    opacity: 0.5;
+    opacity: 0.45;
     cursor: not-allowed;
   }
 }

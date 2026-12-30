@@ -92,28 +92,30 @@ export function SheetCard({
           <div className={styles.actions}>
             {actions}
             {expandable && (
-              <Button
-                ref={triggerRef}
-                variant="ghost"
-                size="sm"
-                aria-expanded={expanded}
-                aria-label={expanded ? `Restore ${title}` : `Expand ${title}`}
-                icon={expanded ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
-                onClick={() => setExpanded((v) => !v)}
-              >
-                {expanded ? 'Restore' : 'Expand'}
-              </Button>
+              <span className={styles.chromeAction}>
+                <Button
+                  ref={triggerRef}
+                  variant="ghost"
+                  size="sm"
+                  aria-expanded={expanded}
+                  aria-label={expanded ? `Restore ${title}` : `Expand ${title}`}
+                  title={expanded ? 'Restore' : 'Expand'}
+                  icon={expanded ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
+                  onClick={() => setExpanded((v) => !v)}
+                />
+              </span>
             )}
             {fullscreenable && (
-              <Button
-                variant="ghost"
-                size="sm"
-                aria-label={fullscreen ? `Exit fullscreen ${title}` : `Fullscreen ${title}`}
-                icon={<Monitor size={14} />}
-                onClick={() => void toggleFullscreen()}
-              >
-                {fullscreen ? 'Exit' : 'Fullscreen'}
-              </Button>
+              <span className={styles.chromeAction}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  aria-label={fullscreen ? `Exit fullscreen ${title}` : `Fullscreen ${title}`}
+                  title={fullscreen ? 'Exit fullscreen' : 'Fullscreen'}
+                  icon={<Monitor size={14} />}
+                  onClick={() => void toggleFullscreen()}
+                />
+              </span>
             )}
           </div>
         </header>

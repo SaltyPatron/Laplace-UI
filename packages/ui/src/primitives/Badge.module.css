@@ -3,44 +3,47 @@
     display: inline-flex;
     align-items: center;
     gap: var(--lp-space-1);
-    padding: var(--lp-space-half) var(--lp-space-2);
+    padding: 0.1875rem 0.5rem;
     border-radius: var(--lp-radius-pill);
     border: 1px solid var(--lp-border-subtle);
-    background: var(--lp-bg-subtle);
+    background: color-mix(in srgb, var(--lp-bg-subtle) 75%, transparent);
     color: var(--lp-ink-secondary);
-    font-size: var(--lp-text-xs);
-    font-weight: var(--lp-weight-medium);
+    font-size: var(--lp-text-2xs);
+    font-weight: var(--lp-weight-semibold);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.01em;
     line-height: var(--lp-leading-tight);
     white-space: nowrap;
   }
   .accent {
-    background: var(--lp-accent-subtle);
+    background: color-mix(in srgb, var(--lp-accent) 11%, transparent);
     color: var(--lp-accent);
-    border-color: transparent;
+    border-color: color-mix(in srgb, var(--lp-accent) 26%, transparent);
   }
   .confirmed {
-    background: var(--lp-epistemic-confirmed-bg);
+    background: color-mix(in srgb, var(--lp-epistemic-confirmed) 11%, transparent);
     color: var(--lp-epistemic-confirmed);
-    border-color: transparent;
+    border-color: color-mix(in srgb, var(--lp-epistemic-confirmed) 26%, transparent);
   }
   .contested {
-    background: var(--lp-epistemic-contested-bg);
+    background: color-mix(in srgb, var(--lp-epistemic-contested) 12%, transparent);
     color: var(--lp-epistemic-contested);
-    border-color: transparent;
+    border-color: color-mix(in srgb, var(--lp-epistemic-contested) 28%, transparent);
   }
   .refuted {
-    background: var(--lp-epistemic-refuted-bg);
+    background: color-mix(in srgb, var(--lp-epistemic-refuted) 12%, transparent);
     color: var(--lp-epistemic-refuted);
-    border-color: transparent;
+    border-color: color-mix(in srgb, var(--lp-epistemic-refuted) 28%, transparent);
   }
   .thin {
-    background: var(--lp-epistemic-thin-bg);
+    background: color-mix(in srgb, var(--lp-epistemic-thin) 10%, transparent);
     color: var(--lp-epistemic-thin);
     border-style: dashed;
+    border-color: color-mix(in srgb, var(--lp-epistemic-thin) 35%, transparent);
   }
   .structural {
-    background: var(--lp-epistemic-structural-bg);
+    background: color-mix(in srgb, var(--lp-epistemic-structural) 12%, transparent);
     color: var(--lp-epistemic-structural);
-    border-color: transparent;
+    border-color: color-mix(in srgb, var(--lp-epistemic-structural) 26%, transparent);
   }
 }

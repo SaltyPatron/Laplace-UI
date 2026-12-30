@@ -31,6 +31,18 @@ export const LAPLACE_PRODUCTS: readonly ProductAppEntry[] = [
   { id: 'admin', label: 'Admin Portal', description: 'Ingestion, System Activity, Access & Ops', href: '/admin' },
 ];
 
+function LaplaceEmblem() {
+  return (
+    <span className={styles.brandMark} aria-hidden="true">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+        <polygon points="12,2 21,7 21,17 12,22 3,17 3,7" stroke="currentColor" strokeWidth="1.6" />
+        <circle cx="12" cy="12" r="3.4" stroke="currentColor" strokeWidth="1.6" />
+        <path d="M12 2v6.6M21 7l-6 3.5M21 17l-6-3.5M12 22v-6.6M3 17l6-3.5M3 7l6 3.5" stroke="currentColor" strokeWidth="1.15" opacity="0.65" />
+      </svg>
+    </span>
+  );
+}
+
 export interface AppChromeProps {
   currentAppId: string;
   navItems: readonly RailNavItem[];
@@ -85,7 +97,22 @@ export function AppChrome({
     <div className={styles.shell}>
       <nav className={clsx(styles.rail, railOpen && styles.railOpen)} aria-label={`${currentApp.label} navigation`}>
         <div className={styles.brandRow}>
-          <span>◇ {currentApp.label}</span>
+          <a
+            href={currentApp.href}
+            className={styles.brandIdentity}
+            onClick={(e) => {
+              if (onNavigate) {
+                e.preventDefault();
+                onNavigate(currentApp.href);
+              }
+            }}
+          >
+            <LaplaceEmblem />
+            <span className={styles.brandText}>
+              <span className={styles.brandName}>{currentApp.label}</span>
+              <span className={styles.brandSub}>Substrate Suite</span>
+            </span>
+          </a>
           {railOpen && (
             <Button variant="ghost" size="sm" aria-label="Close menu" icon={<X size={15} />} onClick={() => setRailOpen(false)} />
           )}
@@ -99,7 +126,7 @@ export function AppChrome({
             onClick={() => setSwitcherOpen((v) => !v)}
           >
             <span>Switch product</span>
-            <ChevronDown size={15} />
+            <ChevronDown size={14} />
           </button>
           {switcherOpen && (
             <div className={styles.switcherMenu} role="menu" aria-label="Laplace products">
@@ -108,7 +135,7 @@ export function AppChrome({
                   key={prod.id}
                   href={prod.href}
                   role="menuitem"
-                  className={styles.switcherLink}
+                  className={clsx(styles.switcherLink, prod.id === currentAppId && styles.switcherCurrent)}
                   onClick={(e) => {
                     if (onNavigate) {
                       e.preventDefault();
@@ -125,6 +152,7 @@ export function AppChrome({
           )}
         </div>
 
+        <div className={styles.navSectionLabel}>Navigation</div>
         <ul className={styles.navList}>
           {navItems.map((item) => (
             <li key={item.id}>
@@ -140,7 +168,7 @@ export function AppChrome({
                   setRailOpen(false);
                 }}
               >
-                {item.icon}
+                <span className={styles.navIcon}>{item.icon}</span>
                 <span>{item.label}</span>
               </a>
             </li>
@@ -148,27 +176,31 @@ export function AppChrome({
         </ul>
 
         <div className={styles.railFoot}>
-          <Button variant="secondary" size="sm" icon={<Palette size={14} />} onClick={() => setThemeOpen(true)}>
-            Theme Studio
-          </Button>
+          <button type="button" className={styles.themeTrigger} onClick={() => setThemeOpen(true)}>
+            <span className={styles.themeSwatch} aria-hidden="true" />
+            <span>Theme Studio</span>
+            <Palette size={14} className={styles.themeIcon} />
+          </button>
         </div>
       </nav>
 
       <div className={styles.column}>
         <header className={styles.topbar}>
-          <Button variant="ghost" size="sm" aria-label="Open navigation" icon={<Menu size={16} />} onClick={() => setRailOpen((v) => !v)} />
+          <span className={styles.mobileMenuBtn}>
+            <Button variant="ghost" size="sm" aria-label="Open navigation" icon={<Menu size={16} />} onClick={() => setRailOpen((v) => !v)} />
+          </span>
           <button
             type="button"
             className={styles.searchTrigger}
             onClick={() => onOpenCommandBar?.()}
             aria-label="Search entities and actions (Ctrl+K)"
           >
-            <Search size={15} aria-hidden="true" />
+            <Search size={14} aria-hidden="true" />
             <span>Jump to any entity, sheet, or command…</span>
             <kbd>Ctrl K</kbd>
           </button>
           <div className={styles.topRight}>
-            <Button variant="ghost" size="sm" aria-label="Open Theme Studio" icon={<Palette size={15} />} onClick={() => setThemeOpen(true)} />
+            <Button variant="ghost" size="sm" aria-label="Open Theme Studio" title="Theme Studio" icon={<Palette size={15} />} onClick={() => setThemeOpen(true)} />
             {accountSlot ?? <AccountMenu />}
           </div>
         </header>
@@ -176,7 +208,7 @@ export function AppChrome({
         {trail.length > 0 && (
           <nav className={styles.trail} aria-label="Investigation trail">
             {trail.map((entry, idx) => (
-              <span key={entry.key}>
+              <span key={entry.key} className={styles.trailItem}>
                 {idx > 0 && <ChevronRight size={12} aria-hidden="true" />}
                 <button
                   type="button"

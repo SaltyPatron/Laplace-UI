@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { BookOpen, Code2, Compass, Crown, Gamepad2, Image, Search, Sigma } from 'lucide-react';
+import { ArrowUpRight, BookOpen, Code2, Compass, Crown, Gamepad2, Image, Search, Sigma, Sparkles } from 'lucide-react';
 import { defaultClient, searchApi, useResource } from '@laplace/sdk';
 import { Badge, BentoCell, BentoGrid, Button, Input, SheetCard, StateFrame } from '@laplace/ui';
 import { EntityChip } from '@laplace/substrate-controls';
@@ -10,10 +10,11 @@ const MODALITY_PORTALS = [
   {
     title: 'Laplace Chess',
     badge: 'Product',
-    description: 'World FIDE GM/IM leaderboards, 26,191 recorded players, SAN board replay, Play vs Laplace, and Syzygy.',
+    description: 'World FIDE GM/IM leaderboards, 26,191 recorded players, SAN board replay, Play vs Laplace & Syzygy.',
     href: '/chess',
     external: true,
-    icon: <Crown size={17} />,
+    accentVar: 'var(--lp-mod-chess)',
+    icon: <Crown size={18} />,
   },
   {
     title: 'Lexicon & Languages',
@@ -21,15 +22,17 @@ const MODALITY_PORTALS = [
     description: 'Cross-lingual synsets, attested definitions, taxonomy trees, and Universal Dependencies grammar.',
     href: '/?q=dog',
     external: false,
-    icon: <BookOpen size={17} />,
+    accentVar: 'var(--lp-mod-lexical)',
+    icon: <BookOpen size={18} />,
   },
   {
     title: 'Visual & Media Codec',
     badge: 'lp-image-v2',
-    description: 'Lossless 8×8 patch & 64×64 region Merkle DAGs with O(patch) thumbnails — zero raw BLOB columns.',
+    description: 'Lossless 8×8 patch & 64×64 region Merkle DAGs with O(patch) thumbnails — zero raw BLOBs.',
     href: '/?q=Laplace',
     external: false,
-    icon: <Image size={17} />,
+    accentVar: 'var(--lp-mod-media)',
+    icon: <Image size={18} />,
   },
   {
     title: 'Mathematics & Scalars',
@@ -37,23 +40,26 @@ const MODALITY_PORTALS = [
     description: 'Shared numeric entities (`255`), theorems, integer sequences, and formal proofs on one hash space.',
     href: '/?q=255',
     external: false,
-    icon: <Sigma size={17} />,
+    accentVar: 'var(--lp-mod-math)',
+    icon: <Sigma size={18} />,
   },
   {
     title: 'Arena & Tournaments',
     badge: 'Product',
-    description: 'Graphle, Highway Race, Provenance Detective, Craft (COMBINE), Blind Matchup, and hosted brackets.',
+    description: 'Graphle, Highway Race, Provenance Detective, Craft (COMBINE), Blind Matchup & hosted brackets.',
     href: '/arena',
     external: true,
-    icon: <Gamepad2 size={17} />,
+    accentVar: 'var(--lp-mod-claim)',
+    icon: <Gamepad2 size={18} />,
   },
   {
     title: 'Developers & Proofs',
     badge: 'Product',
-    description: 'Interactive Merkle storage proofs, 302 native SQL/MCP/HTTP operations, OpenAPI, and API keys.',
+    description: 'Interactive Merkle storage proofs, 302 native SQL/MCP/HTTP operations, OpenAPI & API keys.',
     href: '/developers',
     external: true,
-    icon: <Code2 size={17} />,
+    accentVar: 'var(--lp-mod-code)',
+    icon: <Code2 size={18} />,
   },
 ];
 
@@ -138,16 +144,26 @@ export function DiscoverPage() {
     <BentoGrid>
       <BentoCell span={12}>
         <section className={styles.hero} aria-label="Search the Laplace substrate">
-          <h1 className={styles.heroTitle}>Laplace Substrate</h1>
+          <svg className={styles.heroGeometry} viewBox="0 0 360 240" fill="none" aria-hidden="true">
+            <circle cx="290" cy="40" r="150" stroke="currentColor" strokeWidth="1" opacity="0.16" />
+            <circle cx="290" cy="40" r="102" stroke="currentColor" strokeWidth="1" strokeDasharray="4 6" opacity="0.22" />
+            <circle cx="290" cy="40" r="56" stroke="currentColor" strokeWidth="1" opacity="0.28" />
+            <ellipse cx="290" cy="40" rx="150" ry="52" transform="rotate(-24 290 40)" stroke="currentColor" strokeWidth="1" opacity="0.18" />
+          </svg>
+          <div className={styles.heroKicker}>
+            <Sparkles size={13} />
+            <span>4-Plane Content-Addressed Merkle Substrate</span>
+          </div>
+          <h1 className={styles.heroTitle}>Explore every entity, proof, and modality on one hash space.</h1>
           <p className={styles.heroSub}>
-            One content-addressed Merkle DAG powering Lexicons, Chess, Visual Media, Mathematics, Code, and Grounded Intelligence.
+            Open any word, concept, theorem, chess grandmaster, source file, or lossless `lp-image-v2` artwork as a live Modality Character Sheet.
           </p>
           <div className={styles.searchRow}>
             <div className={styles.searchInput}>
               <Input
                 type="search"
                 aria-label="Search substrate"
-                placeholder="Search any word, concept, theorem, chess player, or paste a 32-hex BLAKE3 ID…"
+                placeholder="Search any word, concept, theorem, chess player, or 32-hex BLAKE3 ID…"
                 value={draft}
                 onChange={(e) => setDraft(e.target.value)}
                 onKeyDown={(e) => {
@@ -155,23 +171,24 @@ export function DiscoverPage() {
                 }}
               />
             </div>
-            <Button variant="primary" icon={<Search size={15} />} onClick={() => runSearch(draft)}>
+            <Button variant="primary" size="lg" icon={<Search size={16} />} onClick={() => runSearch(draft)}>
               Search
             </Button>
             {query && (
-              <Button variant="ghost" onClick={() => runSearch('')}>
+              <Button variant="ghost" size="lg" onClick={() => runSearch('')}>
                 Clear
               </Button>
             )}
           </div>
-          <div className={styles.rowBar}>
-            <Button size="sm" variant="secondary" onClick={() => runSearch('dog')}>dog</Button>
-            <Button size="sm" variant="secondary" onClick={() => runSearch('cumulonimbus')}>cumulonimbus</Button>
-            <Button size="sm" variant="secondary" onClick={() => runSearch('photosynthesis')}>photosynthesis</Button>
-            <Button size="sm" variant="secondary" onClick={() => runSearch('255')}>255</Button>
+          <div className={styles.quickRow}>
+            <span className={styles.quickLabel}>Try:</span>
+            <Button size="sm" variant="ghost" onClick={() => runSearch('dog')}>dog</Button>
+            <Button size="sm" variant="ghost" onClick={() => runSearch('cumulonimbus')}>cumulonimbus</Button>
+            <Button size="sm" variant="ghost" onClick={() => runSearch('photosynthesis')}>photosynthesis</Button>
+            <Button size="sm" variant="ghost" onClick={() => runSearch('255')}>255</Button>
             {mediaItems[0] && (
-              <Button size="sm" variant="secondary" onClick={() => navigate(`/entity/${mediaItems[0]!.id_hex}`)}>
-                {mediaItems[0]!.label} ({mediaItems[0]!.codec})
+              <Button size="sm" variant="ghost" onClick={() => navigate(`/entity/${mediaItems[0]!.id_hex}`)}>
+                {mediaItems[0]!.label}
               </Button>
             )}
           </div>
@@ -233,31 +250,31 @@ export function DiscoverPage() {
         <>
           <BentoCell span={12}>
             <div className={styles.portalGrid} role="region" aria-label="Laplace products and modalities">
-              {MODALITY_PORTALS.map((portal) =>
-                portal.external ? (
-                  <a key={portal.title} href={portal.href} className={styles.portalCard}>
-                    <div className={styles.portalHead}>
-                      <span className={styles.rowBar}>
-                        {portal.icon}
-                        <span>{portal.title}</span>
-                      </span>
-                      <Badge tone="accent">{portal.badge}</Badge>
+              {MODALITY_PORTALS.map((portal) => {
+                const portalStyle = { '--portal-accent': portal.accentVar } as CSSProperties;
+                const inner = (
+                  <>
+                    <div className={styles.portalTop}>
+                      <span className={styles.portalIcon}>{portal.icon}</span>
+                      <div className={styles.portalBadges}>
+                        <Badge>{portal.badge}</Badge>
+                        <ArrowUpRight size={15} className={styles.portalArrow} aria-hidden="true" />
+                      </div>
                     </div>
+                    <h2 className={styles.portalTitle}>{portal.title}</h2>
                     <p className={styles.portalDesc}>{portal.description}</p>
+                  </>
+                );
+                return portal.external ? (
+                  <a key={portal.title} href={portal.href} className={styles.portalCard} style={portalStyle}>
+                    {inner}
                   </a>
                 ) : (
-                  <Link key={portal.title} to={portal.href} className={styles.portalCard}>
-                    <div className={styles.portalHead}>
-                      <span className={styles.rowBar}>
-                        {portal.icon}
-                        <span>{portal.title}</span>
-                      </span>
-                      <Badge tone="structural">{portal.badge}</Badge>
-                    </div>
-                    <p className={styles.portalDesc}>{portal.description}</p>
+                  <Link key={portal.title} to={portal.href} className={styles.portalCard} style={portalStyle}>
+                    {inner}
                   </Link>
-                ),
-              )}
+                );
+              })}
             </div>
           </BentoCell>
 
@@ -284,13 +301,16 @@ export function DiscoverPage() {
                           alt={item.label}
                           loading="lazy"
                         />
+                        <span className={styles.mediaCodecPill}>{item.codec}</span>
                       </div>
-                      <strong className={styles.mediaName} title={item.label}>
-                        {item.label}
-                      </strong>
-                      <span className={styles.hitMeta}>
-                        {item.width}×{item.height} · {item.codec}
-                      </span>
+                      <div className={styles.mediaFooter}>
+                        <strong className={styles.mediaName} title={item.label}>
+                          {item.label}
+                        </strong>
+                        <span className={styles.mediaDims}>
+                          {item.width} × {item.height}
+                        </span>
+                      </div>
                     </Link>
                   ))}
                 </div>
@@ -301,7 +321,7 @@ export function DiscoverPage() {
           <BentoCell span={7}>
             <SheetCard
               title="Attested Knowledge Highlights"
-              subtitle="Verified consensus claims across active relation bands (#2177)"
+              subtitle="Verified consensus claims across active relation bands"
               icon={<Compass size={16} />}
               actions={
                 allBands.length > 0 ? (
@@ -329,9 +349,9 @@ export function DiscoverPage() {
                       to={`/entity/${edge.subject_id.toLowerCase()}`}
                       className={styles.hitCard}
                     >
-                      <strong>{edge.subject}</strong>
-                      <span className={styles.hitMeta}>
-                        {edge.relation} → {edge.object}
+                      <strong className={styles.hitSubject}>{edge.subject}</strong>
+                      <span className={styles.hitRelation}>
+                        <span className={styles.hitRelLabel}>{edge.relation}</span> → {edge.object}
                       </span>
                       <div className={styles.hitMeta}>
                         <Badge tone="accent">{band}</Badge>

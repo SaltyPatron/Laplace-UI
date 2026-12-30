@@ -40,27 +40,27 @@ export interface ThemeSuite {
 }
 
 export const LIGHT_BASE_PALETTE: ThemePalette = {
-  canvas: '#f2f5f8',
+  canvas: '#f5f7fa',
   surface: '#ffffff',
-  rail: '#0d1b2a',
-  accent: '#0b7a75',
-  secondary: '#2b6cb0',
-  confirmed: '#147a4c',
-  contested: '#b86e0c',
-  refuted: '#c03445',
-  structural: '#a85c2d',
+  rail: '#0c121e',
+  accent: '#0d9488',
+  secondary: '#2563eb',
+  confirmed: '#15803d',
+  contested: '#b45309',
+  refuted: '#be123c',
+  structural: '#c2410c',
 };
 
 export const DARK_BASE_PALETTE: ThemePalette = {
-  canvas: '#0b1017',
-  surface: '#111823',
-  rail: '#080d14',
-  accent: '#38d2c6',
-  secondary: '#68b5f5',
-  confirmed: '#3dd68c',
-  contested: '#f0b443',
-  refuted: '#f26d7d',
-  structural: '#e08d58',
+  canvas: '#090c12',
+  surface: '#0f141e',
+  rail: '#070a0f',
+  accent: '#2dd4bf',
+  secondary: '#60a5fa',
+  confirmed: '#34d399',
+  contested: '#fbbf24',
+  refuted: '#fb7185',
+  structural: '#fb923c',
 };
 
 export const THEME_SUITES: readonly ThemeSuite[] = [

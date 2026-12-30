@@ -1,0 +1,128 @@
+@layer layouts {
+  .hero {
+    display: grid;
+    gap: var(--lp-space-4);
+    padding: var(--lp-space-5);
+    border-radius: var(--lp-radius-md);
+    border: 1px solid var(--lp-border-subtle);
+    background: var(--lp-bg-surface);
+  }
+  .heroTop {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--lp-space-4);
+    flex-wrap: wrap;
+  }
+  .heroTitle {
+    margin: 0;
+    font-size: var(--lp-text-2xl);
+    color: var(--lp-ink-primary);
+  }
+  .heroSub {
+    margin: var(--lp-space-1) 0 0;
+    color: var(--lp-ink-secondary);
+    font-size: var(--lp-text-sm);
+    max-width: 52rem;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--lp-space-2);
+    align-items: center;
+  }
+  .searchRow {
+    display: flex;
+    gap: var(--lp-space-2);
+    flex-wrap: wrap;
+  }
+  .searchGrow {
+    flex: 1;
+    min-width: 15rem;
+  }
+  .kpiGrid {
+    display: grid;
+    gap: var(--lp-space-3);
+    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  }
+  .kpiCard {
+    display: grid;
+    gap: var(--lp-space-1);
+    padding: var(--lp-space-3);
+    border-radius: var(--lp-radius-sm);
+    border: 1px solid var(--lp-border-subtle);
+    background: var(--lp-bg-elevated);
+  }
+  .kpiLabel {
+    font-size: var(--lp-text-xs);
+    color: var(--lp-ink-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .kpiValue {
+    font-size: var(--lp-text-xl);
+    font-weight: var(--lp-weight-bold);
+    color: var(--lp-ink-primary);
+    font-family: var(--lp-font-mono);
+  }
+  .filterBar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--lp-space-2);
+    align-items: center;
+    margin-bottom: var(--lp-space-3);
+  }
+  .filterGroup {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--lp-space-1);
+    align-items: center;
+  }
+  .divider {
+    width: 1px;
+    height: 1.25rem;
+    background: var(--lp-border-subtle);
+    margin: 0 var(--lp-space-1);
+  }
+  .playerLink {
+    color: var(--lp-ink-primary);
+    font-weight: var(--lp-weight-semibold);
+    text-decoration: none;
+  }
+  .playerLink:hover {
+    color: var(--lp-accent);
+    text-decoration: underline;
+  }
+  .mono {
+    font-family: var(--lp-font-mono);
+    font-size: var(--lp-text-xs);
+  }
+  .gameCardList {
+    display: grid;
+    gap: var(--lp-space-2);
+  }
+  .gameCard {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--lp-space-3);
+    flex-wrap: wrap;
+    padding: var(--lp-space-3);
+    border-radius: var(--lp-radius-sm);
+    border: 1px solid var(--lp-border-subtle);
+    background: var(--lp-bg-elevated);
+    text-decoration: none;
+    color: var(--lp-ink-primary);
+  }
+  .gameCard:hover {
+    border-color: var(--lp-accent);
+  }
+  .gameMeta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--lp-space-1);
+    align-items: center;
+    font-size: var(--lp-text-xs);
+    color: var(--lp-ink-muted);
+  }
+}

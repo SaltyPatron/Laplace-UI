@@ -10,71 +10,13 @@ import {
   BentoGrid,
   Button,
   DataGrid,
-  Input,
   JsonInspector,
   SheetCard,
   StateFrame,
 } from '@laplace/ui';
 import { ChessBoard } from '@laplace/substrate-controls';
+import { ChessHomePage } from './ChessHomePage.js';
 import { LabView, PlayView } from './ChessLabAndPlay.js';
-
-function PlayersView() {
-  const [draft, setDraft] = useState('');
-  const [query, setQuery] = useState('');
-  const players = useResource({
-    key: `chess:players:${query}`,
-    read: (s) => chessApi.searchPlayers(query, 50, 0, { signal: s }),
-    isEmpty: (d) => (d.players?.length ?? 0) === 0,
-  });
-
-  return (
-    <BentoGrid>
-      <BentoCell span={12}>
-        <SheetCard
-          title="Chess Players & FIDE Directory"
-          subtitle="Search by PGN spelling or surname · Opens full Player Character Sheet"
-          coverage={
-            players.data
-              ? { loaded: players.data.players.length, total: players.data.total ?? null, truncated: Boolean(players.data.truncated) }
-              : null
-          }
-        >
-          <Input
-            type="search"
-            placeholder="Search player name (e.g. Carlsen, Kasparov, Fischer)…"
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') setQuery(draft.trim());
-            }}
-          />
-          <Button variant="primary" size="sm" onClick={() => setQuery(draft.trim())}>
-            Search Players
-          </Button>
-          <StateFrame status={players.status} error={players.error} emptyMessage="No players matched." onRetry={() => players.reload()}>
-            <DataGrid
-              label="Chess players"
-              rows={players.data?.players ?? []}
-              rowKey={(r) => r.name}
-              columns={[
-                {
-                  key: 'name',
-                  label: 'Player',
-                  sortable: true,
-                  sortValue: (r) => r.name,
-                  render: (r) => <Link to={`/players/${encodeURIComponent(r.name)}`}>{r.name}</Link>,
-                },
-                { key: 'title', label: 'Title', render: (r) => (r.title ? <Badge tone="accent">{r.title}</Badge> : '—') },
-                { key: 'rating', label: 'Rating', sortable: true, sortValue: (r) => r.rating ?? 0, render: (r) => r.rating ?? '—' },
-                { key: 'games', label: 'Games', sortable: true, sortValue: (r) => r.games, render: (r) => r.games.toLocaleString() },
-              ]}
-            />
-          </StateFrame>
-        </SheetCard>
-      </BentoCell>
-    </BentoGrid>
-  );
-}
 
 /**
  * Player Character Sheet (#2155, #2160):
@@ -296,10 +238,10 @@ export function ChessApp() {
       }}
     >
       <Routes>
-        <Route path="/" element={<PlayersView />} />
+        <Route path="/" element={<ChessHomePage />} />
         <Route path="/players/:name" element={<PlayerDetailView />} />
         <Route path="/games/:idHex" element={<GameDetailView />} />
-        <Route path="/games" element={<PlayersView />} />
+        <Route path="/games" element={<ChessHomePage />} />
         <Route path="/play" element={<PlayView />} />
         <Route path="/lab/*" element={<LabView />} />
         <Route path="*" element={<Navigate to="/" replace />} />

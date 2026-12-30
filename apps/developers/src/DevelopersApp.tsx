@@ -1,13 +1,24 @@
 import { useState } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { BookOpen, Code2, FlaskConical, KeyRound } from 'lucide-react';
+import { BookOpen, CheckCircle2, Code2, FlaskConical, KeyRound, XCircle } from 'lucide-react';
 import { adminApi, defaultClient, entityApi, searchApi, useResource, workspaceApi } from '@laplace/sdk';
-import { AppChrome, BentoCell, BentoGrid, Button, Input, JsonInspector, SheetCard, StateFrame } from '@laplace/ui';
+import { AppChrome, Badge, BentoCell, BentoGrid, Button, DataGrid, Input, JsonInspector, SheetCard, StateFrame } from '@laplace/ui';
 
-/**
- * Split-pane Entity & JSON Explorer (#2152, #2099):
- * Bounded JsonInspector keeps HTTP/MCP/CLI catalogs immediately reachable instead of 50,000px down.
- */
+interface StorageProofShape {
+  text?: string;
+  root_id_hex?: string;
+  perfcache_aligned?: boolean;
+  invariants?: { key: string; label: string; passed: boolean; observed?: string }[];
+  nodes?: {
+    ordinal: number;
+    label: string;
+    tier: number;
+    id_hex: string;
+    radius?: number;
+    hilbert_hex?: string;
+  }[];
+}
+
 function ApiExplorer() {
   const [params, setParams] = useSearchParams();
   const id = params.get('id') ?? '';
@@ -46,10 +57,10 @@ function ApiExplorer() {
 
   return (
     <BentoGrid>
-      <BentoCell span={7}>
+      <BentoCell span={6}>
         <SheetCard
           title="Live Substrate Entity Read"
-          subtitle="Bounded JsonInspector keeps response & catalog usable together (#2152)"
+          subtitle="Resolve any surface or BLAKE3 ID and inspect its exact API payload (#2152)"
         >
           <Input
             placeholder="Word, reference, or 32-hex entity ID (e.g. cumulonimbus)…"
@@ -60,7 +71,7 @@ function ApiExplorer() {
             }}
           />
           <Button variant="primary" size="sm" onClick={() => void lookup()}>
-            Read entity JSON
+            Read Entity JSON
           </Button>
           {resolved && (
             <pre>
@@ -73,16 +84,40 @@ function ApiExplorer() {
         </SheetCard>
       </BentoCell>
 
-      <BentoCell span={5}>
-        <SheetCard title="Operations & Contracts Catalog" subtitle="Filter HTTP / MCP / SQL operations (#2099)">
+      <BentoCell span={6}>
+        <SheetCard
+          title={`Native Operations Catalog (${ops.length})`}
+          subtitle="Queryable SQL, MCP, and HTTP substrate operators (#2099)"
+        >
           <Input
             type="search"
-            placeholder="Filter catalog (e.g. highway, media, chess)…"
+            placeholder="Filter operations (e.g. salience, chess, highway, realize)…"
             value={catalogFilter}
             onChange={(e) => setCatalogFilter(e.target.value)}
           />
           <StateFrame status={catalog.status} error={catalog.error} onRetry={() => catalog.reload()}>
-            <JsonInspector data={ops} label="Operations catalog" initialDepth={1} />
+            <DataGrid
+              label="Operations catalog"
+              rows={ops.slice(0, 120)}
+              rowKey={(o, i) => String(o.name ?? i)}
+              columns={[
+                { key: 'name', label: 'Operation', sortable: true, sortValue: (o) => String(o.name ?? ''), render: (o) => <code>{String(o.name ?? '—')}</code> },
+                { key: 'returns', label: 'Returns', render: (o) => <Badge>{String(o.returns ?? '—')}</Badge> },
+                { key: 'args', label: 'Arguments', render: (o) => <code>{String(o.args ?? '') || '()'}</code> },
+                {
+                  key: 'access',
+                  label: 'Access',
+                  render: (o) =>
+                    o.destructive ? (
+                      <Badge tone="refuted">destructive</Badge>
+                    ) : o.writable ? (
+                      <Badge tone="contested">write</Badge>
+                    ) : (
+                      <Badge tone="confirmed">read</Badge>
+                    ),
+                },
+              ]}
+            />
           </StateFrame>
         </SheetCard>
       </BentoCell>
@@ -92,12 +127,29 @@ function ApiExplorer() {
 
 function CredentialsView() {
   const keys = useResource({ key: 'dev:keys', read: (s) => workspaceApi.billingKeys({ signal: s }) });
+  const raw = keys.data as { keys?: Record<string, unknown>[]; items?: Record<string, unknown>[] } | null;
+  const rows = raw?.keys ?? raw?.items ?? [];
+
   return (
     <BentoGrid>
       <BentoCell span={12}>
         <SheetCard title="Scoped API Keys & Credentials" subtitle="Manage workload and MCP bearer credentials (#2098)">
-          <StateFrame status={keys.status} error={keys.error} onRetry={() => keys.reload()}>
-            <JsonInspector data={keys.data} label="API keys" />
+          <StateFrame status={keys.status} error={keys.error} emptyMessage="No active API keys issued for this workspace." onRetry={() => keys.reload()}>
+            {rows.length > 0 ? (
+              <DataGrid
+                label="API keys"
+                rows={rows}
+                rowKey={(r, i) => String(r.id ?? r.keyId ?? i)}
+                columns={[
+                  { key: 'name', label: 'Name', render: (r) => String(r.name ?? r.label ?? 'Unnamed key') },
+                  { key: 'prefix', label: 'Prefix', render: (r) => <code>{String(r.prefix ?? r.keyPrefix ?? '—')}</code> },
+                  { key: 'scope', label: 'Scope', render: (r) => <Badge tone="accent">{String(r.scope ?? r.role ?? 'standard')}</Badge> },
+                  { key: 'status', label: 'Status', render: (r) => <Badge tone="confirmed">{String(r.status ?? 'active')}</Badge> },
+                ]}
+              />
+            ) : (
+              <p>No API keys created yet for the active workspace.</p>
+            )}
           </StateFrame>
         </SheetCard>
       </BentoCell>
@@ -114,23 +166,77 @@ function ProofsView() {
     read: (s) => searchApi.storageProof(active, { signal: s }),
   });
 
+  const data = proof.data as StorageProofShape | null;
+  const invariants = data?.invariants ?? [];
+  const nodes = data?.nodes ?? [];
+
   return (
     <BentoGrid>
       <BentoCell span={12}>
-        <SheetCard title="Interactive Merkle Storage Proof" subtitle="Verify BLAKE3 composition, S³ coordinates, and deduplication (#2091)">
+        <SheetCard title="Interactive Merkle Storage Proof" subtitle="Verify BLAKE3 composition, S³ coordinates, Hilbert order, and RLE round-trip (#2091)">
           <Input
             value={text}
-            placeholder="Enter any string (e.g. 255, cumulonimbus)…"
+            placeholder="Enter any string (e.g. 255, cumulonimbus, 犬)…"
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Enter') setActive(text);
             }}
           />
           <Button variant="primary" size="sm" onClick={() => setActive(text)}>
-            Compute Storage Proof
+            Verify Proof
           </Button>
+          {data?.root_id_hex && (
+            <div>
+              <Badge tone="accent">Root BLAKE3: {data.root_id_hex}</Badge>{' '}
+              <Badge tone={data.perfcache_aligned ? 'confirmed' : 'contested'}>
+                {data.perfcache_aligned ? 'ROM ↔ DB Perfcache Aligned' : 'Perfcache Drift'}
+              </Badge>{' '}
+              <a href={`/entity/${data.root_id_hex}`}>
+                <Button size="sm" variant="secondary">Open Character Sheet</Button>
+              </a>
+            </div>
+          )}
+        </SheetCard>
+      </BentoCell>
+
+      <BentoCell span={5}>
+        <SheetCard title="Verified Invariants" subtitle="Mathematical guarantees checked live on this decomposition">
           <StateFrame status={proof.status} error={proof.error} onRetry={() => proof.reload()}>
-            {proof.data && <JsonInspector data={proof.data} label="Storage proof" />}
+            {invariants.map((inv) => (
+              <div key={inv.key}>
+                <Badge tone={inv.passed ? 'confirmed' : 'refuted'}>
+                  {inv.passed ? <CheckCircle2 size={12} /> : <XCircle size={12} />} {inv.key}
+                </Badge>{' '}
+                <strong>{inv.label}</strong>
+                {inv.observed && <p>{inv.observed}</p>}
+              </div>
+            ))}
+          </StateFrame>
+        </SheetCard>
+      </BentoCell>
+
+      <BentoCell span={7}>
+        <SheetCard title="Merkle DAG Nodes (S³ / B⁴)" subtitle="Exact leaves and composed ancestors emitted for this input">
+          <StateFrame status={proof.status} error={proof.error} onRetry={() => proof.reload()}>
+            <DataGrid
+              label="Storage proof nodes"
+              rows={nodes}
+              rowKey={(n) => `${n.ordinal}:${n.id_hex}`}
+              columns={[
+                { key: 'ordinal', label: '#', render: (n) => String(n.ordinal) },
+                { key: 'label', label: 'Surface', render: (n) => <strong>{n.label}</strong> },
+                { key: 'tier', label: 'Tier', render: (n) => <Badge>T{n.tier}</Badge> },
+                { key: 'id_hex', label: 'BLAKE3 ID', render: (n) => <code>{n.id_hex.slice(0, 14)}…</code> },
+                { key: 'radius', label: '‖r₄‖', render: (n) => (n.radius != null ? n.radius.toFixed(6) : '—') },
+                { key: 'hilbert', label: 'Hilbert', render: (n) => <code>{n.hilbert_hex?.slice(0, 12) ?? '—'}</code> },
+              ]}
+            />
+            {proof.data && (
+              <details>
+                <summary>Inspect raw proof JSON</summary>
+                <JsonInspector data={proof.data} label="Storage proof JSON" initialDepth={1} />
+              </details>
+            )}
           </StateFrame>
         </SheetCard>
       </BentoCell>

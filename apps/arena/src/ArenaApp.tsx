@@ -1,45 +1,121 @@
 import { useState } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
-import { Gamepad2, Trophy } from 'lucide-react';
+import { Gamepad2, Send, Sparkles, Trophy } from 'lucide-react';
 import { arenaApi, defaultClient, useResource } from '@laplace/sdk';
-import { AppChrome, BentoCell, BentoGrid, Button, DataGrid, JsonInspector, SheetCard, StateFrame } from '@laplace/ui';
+import { AppChrome, Badge, BentoCell, BentoGrid, Button, DataGrid, Input, JsonInspector, SheetCard, StateFrame } from '@laplace/ui';
 
 const MODES = [
-  { id: 'highway', label: 'Highway Race' },
-  { id: 'graphle', label: 'Graphle' },
-  { id: 'detective', label: 'Provenance Detective' },
-  { id: 'craft', label: 'Craft (COMBINE)' },
-  { id: 'blind', label: 'Blind Matchup' },
+  { id: 'highway', label: 'Highway Race', hint: 'Connect two substrate concepts along attested CILI/Wikidata highways.' },
+  { id: 'graphle', label: 'Graphle', hint: 'Deduce the hidden target entity from structural & relational clues.' },
+  { id: 'detective', label: 'Provenance Detective', hint: 'Identify which witness attested a claim.' },
+  { id: 'craft', label: 'Craft (COMBINE)', hint: 'Combine two entities to synthesize a witnessed composite.' },
+  { id: 'blind', label: 'Blind Matchup', hint: 'Judge stronger consensus standing without seeing ratings first.' },
 ];
 
 function ArenaPlay() {
   const [mode, setMode] = useState('highway');
+  const [answer, setAnswer] = useState('');
+  const [second, setSecond] = useState('');
+  const [feedback, setFeedback] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
   const challenge = useResource({
     key: `arena:challenge:${mode}`,
     read: (s) => arenaApi.challenge(mode, { signal: s }),
   });
 
+  const activeMode = MODES.find((m) => m.id === mode) ?? MODES[0]!;
+  const data = (challenge.data ?? {}) as Record<string, unknown>;
+  const entries = Object.entries(data).filter(([, v]) => typeof v === 'string' || typeof v === 'number');
+
+  async function submitMove() {
+    if (!answer.trim()) return;
+    setBusy(true);
+    setFeedback(null);
+    try {
+      if (mode === 'craft') {
+        const res = await arenaApi.combine(answer.trim(), second.trim());
+        setFeedback(`Crafted: ${String(res.result ?? res.label ?? JSON.stringify(res))}`);
+      } else {
+        const res = await arenaApi.verify({ mode, challenge_id: data.id ?? data.challenge_id, answer: answer.trim() });
+        setFeedback(String(res.message ?? (res.correct ? 'Verified match!' : JSON.stringify(res))));
+      }
+    } catch (err) {
+      setFeedback(err instanceof Error ? err.message : 'Submission failed.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <BentoGrid>
       <BentoCell span={12}>
         <SheetCard
-          title="Laplace Arena"
-          subtitle="Substrate-powered knowledge challenges with independent per-mode recovery (#2103)"
+          title={`Laplace Arena · ${activeMode.label}`}
+          subtitle={activeMode.hint}
+          icon={<Sparkles size={16} />}
           actions={
-            <Button size="sm" variant="primary" onClick={() => challenge.reload(true)}>
+            <Button size="sm" variant="primary" onClick={() => { setFeedback(null); challenge.reload(true); }}>
               New Challenge
             </Button>
           }
         >
           <div>
             {MODES.map((m) => (
-              <Button key={m.id} size="sm" variant={mode === m.id ? 'primary' : 'secondary'} onClick={() => setMode(m.id)}>
+              <Button
+                key={m.id}
+                size="sm"
+                variant={mode === m.id ? 'primary' : 'secondary'}
+                onClick={() => {
+                  setMode(m.id);
+                  setFeedback(null);
+                }}
+              >
                 {m.label}
               </Button>
             ))}
           </div>
+
           <StateFrame status={challenge.status} error={challenge.error} onRetry={() => challenge.reload(true)}>
-            {challenge.data && <JsonInspector data={challenge.data} label={`${mode} challenge`} />}
+            {entries.length > 0 && (
+              <div>
+                {entries.slice(0, 8).map(([k, v]) => (
+                  <Badge key={k} tone={k.includes('target') || k.includes('start') ? 'accent' : 'neutral'}>
+                    {k.replaceAll('_', ' ')}: {String(v)}
+                  </Badge>
+                ))}
+              </div>
+            )}
+
+            <div>
+              <Input
+                placeholder={mode === 'craft' ? 'First concept (e.g. water)…' : 'Enter your answer, entity, or next hop…'}
+                value={answer}
+                onChange={(e) => setAnswer(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') void submitMove();
+                }}
+              />
+              {mode === 'craft' && (
+                <Input
+                  placeholder="Second concept (e.g. fire)…"
+                  value={second}
+                  onChange={(e) => setSecond(e.target.value)}
+                />
+              )}
+              <Button variant="primary" size="sm" disabled={busy || !answer.trim()} icon={<Send size={14} />} onClick={() => void submitMove()}>
+                {mode === 'craft' ? 'Combine' : 'Submit Answer'}
+              </Button>
+            </div>
+
+            {feedback && <Badge tone="confirmed">{feedback}</Badge>}
+
+            {challenge.data && (
+              <details>
+                <summary>Inspect challenge payload</summary>
+                <JsonInspector data={challenge.data} label={`${mode} challenge`} initialDepth={1} />
+              </details>
+            )}
           </StateFrame>
         </SheetCard>
       </BentoCell>
@@ -59,6 +135,7 @@ function EventsView() {
   });
 
   const rows = competitions.data?.competitions ?? [];
+  const formatRows = formats.data?.formats ?? [];
 
   return (
     <BentoGrid>
@@ -68,28 +145,19 @@ function EventsView() {
           subtitle="Explicit coverage disclosure beyond bounded pages (#2104, #2176)"
           coverage={
             competitions.data
-              ? {
-                  loaded: rows.length,
-                  total: competitions.data.total ?? null,
-                  truncated: Boolean(competitions.data.truncated),
-                }
+              ? { loaded: rows.length, total: competitions.data.total ?? null, truncated: Boolean(competitions.data.truncated) }
               : null
           }
         >
-          <StateFrame
-            status={competitions.status}
-            error={competitions.error}
-            emptyMessage="No hosted competitions yet."
-            onRetry={() => competitions.reload()}
-          >
+          <StateFrame status={competitions.status} error={competitions.error} emptyMessage="No hosted competitions yet." onRetry={() => competitions.reload()}>
             <DataGrid
               label="Hosted competitions"
               rows={rows}
               rowKey={(r, i) => String(r.id ?? i)}
               columns={[
-                { key: 'name', label: 'Event', render: (r) => String(r.name ?? r.title ?? '—') },
-                { key: 'format', label: 'Format', render: (r) => String(r.format ?? '—') },
-                { key: 'status', label: 'Status', render: (r) => String(r.status ?? '—') },
+                { key: 'name', label: 'Event', render: (r) => <strong>{String(r.name ?? r.title ?? '—')}</strong> },
+                { key: 'format', label: 'Format', render: (r) => <Badge tone="accent">{String(r.format ?? '—')}</Badge> },
+                { key: 'status', label: 'Status', render: (r) => <Badge>{String(r.status ?? '—')}</Badge> },
               ]}
             />
           </StateFrame>
@@ -99,7 +167,15 @@ function EventsView() {
       <BentoCell span={4}>
         <SheetCard title="Supported Event Formats">
           <StateFrame status={formats.status} error={formats.error} onRetry={() => formats.reload()}>
-            {formats.data && <JsonInspector data={formats.data} label="Event formats" />}
+            <DataGrid
+              label="Event formats"
+              rows={formatRows}
+              rowKey={(f, i) => String(f.id ?? f.name ?? i)}
+              columns={[
+                { key: 'name', label: 'Format', render: (f) => <strong>{String(f.name ?? f.label ?? f.id ?? '—')}</strong> },
+                { key: 'kind', label: 'Type', render: (f) => <Badge>{String(f.kind ?? f.category ?? 'bracket')}</Badge> },
+              ]}
+            />
           </StateFrame>
         </SheetCard>
       </BentoCell>

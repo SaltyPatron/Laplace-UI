@@ -3,12 +3,27 @@ import { defaultClient, type LaplaceClient, type RequestOptions } from '../clien
 export interface ChessPlayerSummary {
   name: string;
   games: number;
+  games_complete?: boolean;
   wins?: number;
   draws?: number;
   losses?: number;
   fide_id?: string | null;
   title?: string | null;
   rating?: number | null;
+}
+
+export interface FideLeaderEntry {
+  rank?: number;
+  fide_id: string;
+  name: string;
+  title?: string | null;
+  federation?: string | null;
+  standard?: number | null;
+  rapid?: number | null;
+  blitz?: number | null;
+  birth_year?: number | null;
+  chesscom?: string | null;
+  lichess?: string | null;
 }
 
 export interface ChessGameSummary {
@@ -42,9 +57,28 @@ export class ChessApi {
   constructor(private readonly client: LaplaceClient = defaultClient) {}
 
   searchPlayers(query: string, limit = 50, offset = 0, opts?: RequestOptions) {
-    const qs = new URLSearchParams({ q: query, limit: String(limit), offset: String(offset) });
+    const qs = new URLSearchParams({ search: query, limit: String(limit), offset: String(offset) });
     return this.client.getJson<{ players: ChessPlayerSummary[]; total?: number | null; truncated?: boolean }>(
       `/chess/db/players?${qs}`,
+      opts,
+    );
+  }
+
+  fideLeaders(params: { cohort?: string; title?: string; limit?: number } = {}, opts?: RequestOptions) {
+    const qs = new URLSearchParams();
+    if (params.cohort) qs.set('cohort', params.cohort);
+    if (params.title) qs.set('title', params.title);
+    if (params.limit != null) qs.set('limit', String(params.limit));
+    return this.client.getJson<{ cohort: string; title?: string | null; items: FideLeaderEntry[] }>(
+      `/chess/db/fide/leaders?${qs}`,
+      opts,
+    );
+  }
+
+  fideSearch(query: string, limit = 25, opts?: RequestOptions) {
+    const qs = new URLSearchParams({ q: query, limit: String(limit) });
+    return this.client.getJson<{ query: string; items: FideLeaderEntry[] }>(
+      `/chess/db/fide/search?${qs}`,
       opts,
     );
   }

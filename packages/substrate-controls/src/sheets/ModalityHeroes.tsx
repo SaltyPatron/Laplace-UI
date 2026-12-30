@@ -6,41 +6,53 @@ import { MediaViewport } from '../media/MediaViewport.js';
 import { ChessBoard } from '../visuals/ChessBoard.js';
 import { registerModality, type ModalityRenderContext } from '../registry/modalityRegistry.js';
 
-function LexicalHero({ entity, onSelectEntity }: ModalityRenderContext) {
+function LexicalHero({ entity, raw, onSelectEntity }: ModalityRenderContext) {
   const id = entity.ref.id;
-  const lex = useResource({
-    key: `lexicon:${id}`,
-    read: (signal) => entityApi.fetchLexicon(id, { signal }),
-    isEmpty: (d) => (d.readings?.length ?? 0) === 0 && (d.connections?.length ?? 0) === 0,
-  });
   const tax = useResource({
     key: `taxonomy:${id}`,
     read: (signal) => entityApi.fetchTaxonomy(id, { signal }),
   });
 
+  const senses = (raw.senses ?? []).filter((s) => Boolean(s.synset_label));
+  const fallbackFacts =
+    senses.length === 0
+      ? (raw.salient_facts ?? []).filter((f) => Boolean(f.fact))
+      : [];
+
   return (
-    <SheetCard title="Meanings, Glosses & Taxonomy" subtitle="Witnessed readings & hypernym/hyponym hierarchy">
-      <StateFrame
-        status={lex.status}
-        error={lex.error}
-        emptyMessage="No lexical glosses recorded for this handle yet."
-        onRetry={() => lex.reload()}
-      >
+    <SheetCard title="Meanings, Glosses & Taxonomy" subtitle="Witnessed senses & hypernym/hyponym hierarchy">
+      {senses.length > 0 ? (
         <ol>
-          {(lex.data?.readings ?? []).slice(0, 8).map((r, i) => (
-            <li key={i}>
-              <p>{r.text}</p>
-              {r.witnesses != null && <Badge>{r.witnesses} witnesses</Badge>}
+          {senses.slice(0, 8).map((s, i) => (
+            <li key={s.sense_id_hex ?? i}>
+              <span>{s.synset_label}</span>{' '}
+              {s.witnesses != null && <Badge>{s.witnesses} witnesses</Badge>}{' '}
+              {s.synset_id_hex && (
+                <EntityChip
+                  entity={{ id: s.synset_id_hex.toLowerCase(), label: 'Synset' }}
+                  onSelect={onSelectEntity}
+                />
+              )}
             </li>
           ))}
         </ol>
-      </StateFrame>
+      ) : fallbackFacts.length > 0 ? (
+        <ol>
+          {fallbackFacts.slice(0, 8).map((f, i) => (
+            <li key={i}>
+              <span>{f.fact}</span> {f.witnesses != null && <Badge>{f.witnesses} witnesses</Badge>}
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p>No lexical glosses recorded directly on this handle yet.</p>
+      )}
       {tax.data && ((tax.data.broader?.length ?? 0) > 0 || (tax.data.narrower?.length ?? 0) > 0) && (
         <div>
           {(tax.data.broader?.length ?? 0) > 0 && (
             <div>
               <strong>Broader:</strong>{' '}
-              {tax.data.broader!.slice(0, 8).map((b) => (
+              {tax.data.broader!.slice(0, 10).map((b) => (
                 <EntityChip key={b.id_hex} entity={{ id: b.id_hex, label: b.label }} onSelect={onSelectEntity} />
               ))}
             </div>
@@ -48,7 +60,7 @@ function LexicalHero({ entity, onSelectEntity }: ModalityRenderContext) {
           {(tax.data.narrower?.length ?? 0) > 0 && (
             <div>
               <strong>Narrower:</strong>{' '}
-              {tax.data.narrower!.slice(0, 8).map((n) => (
+              {tax.data.narrower!.slice(0, 10).map((n) => (
                 <EntityChip key={n.id_hex} entity={{ id: n.id_hex, label: n.label }} onSelect={onSelectEntity} />
               ))}
             </div>

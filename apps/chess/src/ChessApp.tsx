@@ -260,8 +260,23 @@ function GameDetailView() {
                   rowKey={(m, i) => String(m.uci ?? m.san ?? i)}
                   columns={[
                     { key: 'move', label: 'Move', render: (m) => <strong>{m.san || m.uci || '—'}</strong> },
-                    { key: 'games', label: 'Games', render: (m) => (m.games != null ? m.games.toLocaleString() : '—') },
-                    { key: 'rating', label: 'Standing', render: (m) => (m.rating != null ? Math.round(m.rating).toString() : '—') },
+                    {
+                      key: 'games',
+                      label: 'Witnesses',
+                      render: (m) => {
+                        const count = m.witnesses ?? m.games;
+                        return count != null ? count.toLocaleString() : '—';
+                      },
+                    },
+                    {
+                      key: 'rating',
+                      label: 'Standing',
+                      render: (m) => {
+                        const mu = m.effMu ?? m.eff_mu ?? m.rating;
+                        if (mu == null) return '—';
+                        return m.rd != null ? `${Math.round(mu)} ±${Math.round(m.rd)}` : Math.round(mu).toString();
+                      },
+                    },
                   ]}
                 />
               </div>

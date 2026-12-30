@@ -1,0 +1,23 @@
+@layer layouts {
+  .proofBar {
+    display: flex;
+    gap: var(--lp-space-2);
+    align-items: center;
+    flex-wrap: wrap;
+    margin-bottom: var(--lp-space-3);
+  }
+  .proofInput {
+    flex: 1 1 16rem;
+    min-width: 0;
+  }
+  .proofSummary {
+    display: flex;
+    gap: var(--lp-space-2);
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .invariantList {
+    display: grid;
+    gap: var(--lp-space-3);
+  }
+}

@@ -113,17 +113,18 @@ export class EntityApi {
     }
   }
 
-  /** Assembles a full EntitySheetBootstrap in parallel (identity + media probe + standing). */
+  /** Assembles a full EntitySheetBootstrap in parallel (identity + standing, plus media probe for Tier ≥ 2 compositions). */
   async fetchSheetBootstrap(idHex: EntityId, opts?: RequestOptions): Promise<{
     bootstrap: EntitySheetBootstrap;
     raw: RawEntityDetail;
   }> {
-    const [raw, media, standing] = await Promise.all([
+    const [raw, standing] = await Promise.all([
       this.fetchRawEntity(idHex, opts),
-      this.fetchMediaMeta(idHex, opts),
       this.fetchRecord(idHex, opts),
     ]);
     const p = raw.physicalities?.[0];
+    const resolvedTier = raw.tier ?? p?.tier ?? 0;
+    const media = resolvedTier >= 2 ? await this.fetchMediaMeta(idHex, opts) : null;
     const highways = [
       ...(raw.highway_list ? raw.highway_list.split(/[\s,;]+/).filter(Boolean) : []),
       ...(raw.highway_say ? [raw.highway_say] : []),
@@ -251,8 +252,23 @@ export class EntityApi {
     return this.client.getJson<NeighborsResponse>(`/v1/explore/entities/${idHex.toLowerCase()}/neighbors?limit=${limit}`, opts);
   }
 
-  fetchTaxonomy(idHex: EntityId, opts?: RequestOptions) {
-    return this.client.getJson<TaxonomyResponse>(`/v1/explore/entities/${idHex.toLowerCase()}/taxonomy`, opts);
+  async fetchTaxonomy(idHex: EntityId, opts?: RequestOptions): Promise<TaxonomyResponse> {
+    const raw = await this.client.getJson<TaxonomyResponse>(`/v1/explore/entities/${idHex.toLowerCase()}/taxonomy`, opts);
+    const broader =
+      raw.broader ??
+      (raw.up ?? []).map((u) => ({
+        id_hex: u.id.toLowerCase(),
+        label: u.label,
+        eff_mu: u.eff_mu,
+      }));
+    const narrower =
+      raw.narrower ??
+      (raw.children ?? []).map((c) => ({
+        id_hex: c.id.toLowerCase(),
+        label: c.label,
+        eff_mu: c.eff_mu,
+      }));
+    return { ...raw, broader, narrower };
   }
 
   fetchLexicon(idHex: EntityId, opts?: RequestOptions) {

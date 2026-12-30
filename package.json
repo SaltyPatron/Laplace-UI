@@ -12,7 +12,7 @@
     "apps/*"
   ],
   "scripts": {
-    "typecheck": "tsc -b --noEmit",
+    "typecheck": "tsc -b",
     "build:packages": "npm run build -w @laplace/tokens && npm run build -w @laplace/sdk && npm run build -w @laplace/ui && npm run build -w @laplace/substrate-controls",
     "build": "npm run build:packages && npm run build --workspaces --if-present",
     "build:deploy": "npm run build && node scripts/build-deploy.mjs",

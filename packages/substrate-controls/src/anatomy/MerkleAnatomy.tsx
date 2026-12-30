@@ -190,7 +190,7 @@ export function MerkleAnatomy({ entityId, label, raw, onSelectEntity }: MerkleAn
                   {cooccurrence.data.paths_total.toLocaleString()} paths
                   {cooccurrence.data.truncated ? ' (truncated)' : ''}
                 </Badge>
-                {cooccurrence.data.radius_clipped && <Badge tone="contested">Radius clipped</Badge>}
+                {Boolean(cooccurrence.data.radius_clipped) && <Badge tone="contested">Radius clipped</Badge>}
               </div>
               <div className={styles.parts}>
                 {cooccurrence.data.items.map((item) => (

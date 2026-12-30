@@ -3,6 +3,7 @@ import { Navigate, Route, Routes, useLocation, useNavigate, useSearchParams } fr
 import { BookOpen, CheckCircle2, Code2, FlaskConical, KeyRound, XCircle } from 'lucide-react';
 import { adminApi, defaultClient, entityApi, searchApi, useResource, workspaceApi } from '@laplace/sdk';
 import { AppChrome, Badge, BentoCell, BentoGrid, Button, DataGrid, Input, JsonInspector, SheetCard, StateFrame } from '@laplace/ui';
+import styles from './DevelopersApp.module.css';
 
 interface StorageProofShape {
   text?: string;
@@ -174,27 +175,27 @@ function ProofsView() {
     <BentoGrid>
       <BentoCell span={12}>
         <SheetCard title="Interactive Merkle Storage Proof" subtitle="Verify BLAKE3 composition, S³ coordinates, Hilbert order, and RLE round-trip (#2091)">
-          <div>
-            <Input
-              value={text}
-              placeholder="Enter any string (e.g. 255, cumulonimbus, 犬)…"
-              onChange={(e) => setText(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') setActive(text);
-              }}
-            />
-          </div>
-          <div>
+          <div className={styles.proofBar}>
+            <div className={styles.proofInput}>
+              <Input
+                value={text}
+                placeholder="Enter any string (e.g. 255, cumulonimbus, 犬)…"
+                onChange={(e) => setText(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') setActive(text);
+                }}
+              />
+            </div>
             <Button variant="primary" size="sm" onClick={() => setActive(text)}>
               Verify Proof
             </Button>
           </div>
           {data?.root_id_hex && (
-            <div>
-              <Badge tone="accent">Root BLAKE3: {data.root_id_hex}</Badge>{' '}
+            <div className={styles.proofSummary}>
+              <Badge tone="accent">Root BLAKE3: {data.root_id_hex}</Badge>
               <Badge tone={data.perfcache_aligned ? 'confirmed' : 'contested'}>
                 {data.perfcache_aligned ? 'ROM ↔ DB Perfcache Aligned' : 'Perfcache Drift'}
-              </Badge>{' '}
+              </Badge>
               <a href={`/entity/${data.root_id_hex}`}>
                 <Button size="sm" variant="secondary">Open Character Sheet</Button>
               </a>
@@ -206,15 +207,17 @@ function ProofsView() {
       <BentoCell span={5}>
         <SheetCard title="Verified Invariants" subtitle="Mathematical guarantees checked live on this decomposition">
           <StateFrame status={proof.status} error={proof.error} onRetry={() => proof.reload()}>
-            {invariants.map((inv) => (
-              <div key={inv.key}>
-                <Badge tone={inv.passed ? 'confirmed' : 'refuted'}>
-                  {inv.passed ? <CheckCircle2 size={12} /> : <XCircle size={12} />} {inv.passed ? 'PASS' : 'FAIL'} · {inv.key}
-                </Badge>{' '}
-                <strong>{inv.label}</strong>
-                {inv.observed && <p>{inv.observed}</p>}
-              </div>
-            ))}
+            <div className={styles.invariantList}>
+              {invariants.map((inv) => (
+                <div key={inv.key}>
+                  <Badge tone={inv.passed ? 'confirmed' : 'refuted'}>
+                    {inv.passed ? <CheckCircle2 size={12} /> : <XCircle size={12} />} {inv.passed ? 'PASS' : 'FAIL'} · {inv.key}
+                  </Badge>{' '}
+                  <strong>{inv.label}</strong>
+                  {inv.observed && <p>{inv.observed}</p>}
+                </div>
+              ))}
+            </div>
           </StateFrame>
         </SheetCard>
       </BentoCell>

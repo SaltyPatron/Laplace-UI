@@ -146,12 +146,21 @@
   .mediaTile {
     display: grid;
     gap: var(--lp-space-2);
+    min-width: 0;
+    overflow: hidden;
     padding: var(--lp-space-2);
     border-radius: var(--lp-radius-sm);
     border: 1px solid var(--lp-border-subtle);
     background: var(--lp-bg-elevated);
     color: var(--lp-ink-primary);
     text-decoration: none;
+  }
+  .mediaName {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--lp-text-xs);
   }
   .mediaTile:hover {
     border-color: var(--lp-accent);

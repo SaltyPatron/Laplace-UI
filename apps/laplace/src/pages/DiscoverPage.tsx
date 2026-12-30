@@ -285,7 +285,9 @@ export function DiscoverPage() {
                           loading="lazy"
                         />
                       </div>
-                      <strong>{item.label}</strong>
+                      <strong className={styles.mediaName} title={item.label}>
+                        {item.label}
+                      </strong>
                       <span className={styles.hitMeta}>
                         {item.width}×{item.height} · {item.codec}
                       </span>
@@ -302,9 +304,9 @@ export function DiscoverPage() {
               subtitle="Verified consensus claims across active relation bands (#2177)"
               icon={<Compass size={16} />}
               actions={
-                allBands.length > 6 ? (
+                allBands.length > 0 ? (
                   <Button size="sm" variant="ghost" onClick={() => setShowAllBands((v) => !v)}>
-                    {showAllBands ? 'Show top 6 bands' : `Show all ${allBands.length} bands`}
+                    {showAllBands ? 'Compact highlights' : `Show all bands (${allBands.length})`}
                   </Button>
                 ) : undefined
               }

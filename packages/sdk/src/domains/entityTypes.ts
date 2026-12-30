@@ -65,6 +65,19 @@ export interface RawEntityDetail {
   }[];
   consensus_out?: RawConsensusRow[];
   consensus_in?: RawConsensusRow[];
+  senses?: {
+    sense_id_hex?: string;
+    synset_id_hex?: string;
+    synset_label?: string;
+    eff_mu?: number | null;
+    witnesses?: number;
+  }[];
+  salient_facts?: {
+    type?: string;
+    fact?: string;
+    eff_mu?: number | null;
+    witnesses?: number;
+  }[];
   scan?: {
     consensus_out_truncated?: boolean;
     consensus_in_truncated?: boolean;
@@ -146,6 +159,8 @@ export interface NeighborsResponse {
 
 export interface TaxonomyResponse {
   entity?: EntityRef;
+  up?: { id: string; label: string; eff_mu?: number }[];
+  children?: { id: string; label: string; eff_mu?: number }[];
   broader?: { id_hex: string; label: string; relation?: string; witnesses?: number; eff_mu?: number }[];
   narrower?: { id_hex: string; label: string; relation?: string; witnesses?: number; eff_mu?: number }[];
 }

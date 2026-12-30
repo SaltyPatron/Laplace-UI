@@ -110,8 +110,8 @@ export class ChessApi {
   explorePosition(fen: string, limit = 12, opts?: RequestOptions) {
     return this.client.postJson<{
       fen?: string;
-      moves?: { uci?: string; san?: string; games?: number; rating?: number; win_rate?: number; eff_mu?: number; witnesses?: number }[];
-      candidates?: { uci?: string; san?: string; games?: number; rating?: number; win_rate?: number; eff_mu?: number }[];
+      moves?: { uci?: string; san?: string; games?: number; rating?: number; win_rate?: number; eff_mu?: number; effMu?: number; rd?: number; witnesses?: number }[];
+      candidates?: { uci?: string; san?: string; games?: number; rating?: number; win_rate?: number; eff_mu?: number; effMu?: number; rd?: number; witnesses?: number }[];
     }>('/chess/explore', { fen, limit }, opts);
   }
 

@@ -84,7 +84,7 @@ export function DiscoverPage() {
   const mediaGallery = useResource({
     key: 'discover:media-gallery',
     enabled: query.trim().length === 0,
-    read: (signal) => searchApi.mediaGallery(12, { signal }),
+    read: (signal) => searchApi.mediaGallery(32, { signal }),
     isEmpty: (d) => (d.items?.length ?? 0) === 0,
   });
 
@@ -123,7 +123,16 @@ export function DiscoverPage() {
       .slice(0, showAllBands ? 6 : 3)
       .map((edge) => ({ band: band.name, edge })),
   );
-  const mediaItems = mediaGallery.data?.items ?? [];
+  const mediaItems = (() => {
+    const byLabel = new Map<string, (NonNullable<typeof mediaGallery.data>['items'])[number]>();
+    for (const item of mediaGallery.data?.items ?? []) {
+      const prev = byLabel.get(item.label);
+      if (!prev || (item.codec === 'lp-image-v2' && prev.codec !== 'lp-image-v2')) {
+        byLabel.set(item.label, item);
+      }
+    }
+    return [...byLabel.values()].slice(0, 12);
+  })();
 
   return (
     <BentoGrid>

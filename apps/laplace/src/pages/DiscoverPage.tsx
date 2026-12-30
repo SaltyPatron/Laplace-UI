@@ -7,8 +7,9 @@ import { EntityChip } from '@laplace/substrate-controls';
 import styles from './Pages.module.css';
 
 const QUICK_LAUNCHERS = [
-  { label: 'Laplace Logo (Image)', query: 'ee271cb501f16551f05a6a2a74c19f5b' },
-  { label: 'Laplace Assets (Witness)', query: '033403f3f29f5952b41380ce6af71242' },
+  { label: 'Laplace Logo (PNG)', query: 'd71198076c31a8ab4061d0eccb8acbea' },
+  { label: 'Mechanical Logo (PNG)', query: '3d2a77f211d582b811eaa09f1f5311a7' },
+  { label: 'Title Bar (PNG)', query: '820595eb21a599b637e40da050287c4c' },
   { label: 'dog (Lexical · CILI)', query: 'dog' },
   { label: 'cumulonimbus', query: 'cumulonimbus' },
   { label: 'photosynthesis', query: 'photosynthesis' },

@@ -125,6 +125,7 @@
   }
   .searchTrigger {
     flex: 1;
+    min-width: 0;
     max-width: 34rem;
     display: flex;
     align-items: center;
@@ -139,9 +140,18 @@
     font-size: var(--lp-text-sm);
     cursor: pointer;
     text-align: start;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .searchTrigger span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .searchTrigger kbd {
     margin-inline-start: auto;
+    flex-shrink: 0;
     padding: 0 var(--lp-space-1);
     border: 1px solid var(--lp-border-default);
     border-radius: var(--lp-radius-xs);

@@ -76,13 +76,30 @@ export class SubstrateCache {
       }
     };
 
-    opts.signal?.addEventListener('abort', release, { once: true });
+    const signal = opts.signal;
+    if (!signal) {
+      try {
+        return await entry.promise;
+      } finally {
+        release();
+      }
+    }
+
+    let onAbort: (() => void) | null = null;
+    const abortPromise = new Promise<never>((_, reject) => {
+      onAbort = () => {
+        release();
+        reject(signal.reason ?? new DOMException('The operation was aborted.', 'AbortError'));
+      };
+      signal.addEventListener('abort', onAbort, { once: true });
+    });
+
     try {
-      const result = await entry.promise;
-      opts.signal?.throwIfAborted();
+      const result = await Promise.race([entry.promise, abortPromise]);
+      signal.throwIfAborted();
       return result;
     } finally {
-      opts.signal?.removeEventListener('abort', release);
+      if (onAbort) signal.removeEventListener('abort', onAbort);
       release();
     }
   }

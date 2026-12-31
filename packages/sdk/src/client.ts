@@ -122,6 +122,55 @@ export class LaplaceClient {
     return this.requestJson<T>('DELETE', path, undefined, opts);
   }
 
+  async getArrayBuffer(path: string, opts: RequestOptions = {}): Promise<ArrayBuffer> {
+    const headers: Record<string, string> = { ...(opts.headers ?? {}) };
+    const tenant = opts.tenant ?? this.cfg.getTenant?.();
+    if (tenant) headers['X-Laplace-Tenant'] = tenant;
+    const { signal, cleanup, timedOut } = combineSignals(opts.signal, opts.timeoutMs ?? 60_000);
+    try {
+      const response = await fetch(this.url(path), { method: 'GET', headers, credentials: 'include', signal });
+      if (!response.ok) throw new LaplaceApiError(response.statusText || `Request failed (${response.status})`, { status: response.status });
+      return await response.arrayBuffer();
+    } catch (err) {
+      if (timedOut()) throw new LaplaceApiError('Binary fetch timed out.', { status: 408, code: 'timeout', retryable: true });
+      throw err;
+    } finally {
+      cleanup();
+    }
+  }
+
+  async postBinary<T>(path: string, body: BodyInit, contentType = 'application/octet-stream', opts: RequestOptions = {}): Promise<T> {
+    const headers: Record<string, string> = {
+      Accept: 'application/json',
+      'Content-Type': contentType,
+      ...(opts.headers ?? {}),
+    };
+    const tenant = opts.tenant ?? this.cfg.getTenant?.();
+    const quoteId = opts.quoteId ?? this.cfg.getQuoteId?.();
+    if (tenant) headers['X-Laplace-Tenant'] = tenant;
+    if (quoteId) headers['X-Laplace-Quote'] = quoteId;
+    const { signal, cleanup, timedOut } = combineSignals(opts.signal, opts.timeoutMs ?? 120_000);
+    try {
+      const response = await fetch(this.url(path), { method: 'POST', headers, body, credentials: 'include', signal });
+      if (!response.ok) {
+        let message = response.statusText || `Upload failed (${response.status})`;
+        try {
+          const payload = (await response.json()) as { error?: string | { message?: string }; message?: string };
+          if (typeof payload.message === 'string') message = payload.message;
+          else if (typeof payload.error === 'string') message = payload.error;
+          else if (payload.error && typeof payload.error.message === 'string') message = payload.error.message;
+        } catch { /* non-JSON */ }
+        throw new LaplaceApiError(message, { status: response.status });
+      }
+      return (await response.json()) as T;
+    } catch (err) {
+      if (timedOut()) throw new LaplaceApiError('Binary upload timed out.', { status: 408, code: 'timeout', retryable: true });
+      throw err;
+    } finally {
+      cleanup();
+    }
+  }
+
   /**
    * Admits a user's canonical LaplaceThemeV1 into the Laplace substrate as a content-addressed
    * entity so themes are preserved, versioned, and shareable by BLAKE3 ID.

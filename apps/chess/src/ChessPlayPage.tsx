@@ -8,12 +8,25 @@ import styles from './ChessPages.module.css';
 
 const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const MATE_CP = 20_000;
+const PLAY_STORAGE_KEY = 'laplace.chess.play.v1';
 
 interface PositionSnapshot {
   fen: string;
   status: string;
   lastMove: string | null;
   label?: string;
+}
+
+function loadSavedPlay(): { positions: PositionSnapshot[]; sessionId: string | null; flip: boolean } | null {
+  try {
+    const raw = localStorage.getItem(PLAY_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { positions?: PositionSnapshot[]; sessionId?: string | null; flip?: boolean };
+    if (Array.isArray(parsed.positions) && parsed.positions.length > 0 && typeof parsed.positions[0]?.fen === 'string') {
+      return { positions: parsed.positions, sessionId: parsed.sessionId ?? null, flip: Boolean(parsed.flip) };
+    }
+  } catch { /* ignore storage errors */ }
+  return null;
 }
 
 function whiteCpToFraction(whiteCp: number): number {
@@ -32,16 +45,23 @@ function formatEval(whiteCp: number): { lead: string; detail: string } {
 }
 
 export function ChessPlayPage() {
-  const [positions, setPositions] = useState<PositionSnapshot[]>([{ fen: START_FEN, status: 'ongoing', lastMove: null }]);
-  const [viewPly, setViewPly] = useState(0);
-  const [sessionId, setSessionId] = useState<string | null>(null);
+  const restored = useMemo(() => loadSavedPlay(), []);
+  const [positions, setPositions] = useState<PositionSnapshot[]>(() => restored?.positions ?? [{ fen: START_FEN, status: 'ongoing', lastMove: null }]);
+  const [viewPly, setViewPly] = useState(() => Math.max(0, (restored?.positions.length ?? 1) - 1));
+  const [sessionId, setSessionId] = useState<string | null>(() => restored?.sessionId ?? null);
   const [selectedSq, setSelectedSq] = useState<string | null>(null);
   const [legal, setLegal] = useState<LegalMoveScore[]>([]);
   const [inCheck, setInCheck] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [promo, setPromo] = useState<{ from: string; to: string } | null>(null);
-  const [flip, setFlip] = useState(false);
+  const [flip, setFlip] = useState(() => restored?.flip ?? false);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(PLAY_STORAGE_KEY, JSON.stringify({ positions, sessionId, flip }));
+    } catch { /* quota */ }
+  }, [positions, sessionId, flip]);
   const [autoReply, setAutoReply] = useState(true);
   const [evalMode, setEvalMode] = useState(false);
   const [searchDepth, setSearchDepth] = useState(4);

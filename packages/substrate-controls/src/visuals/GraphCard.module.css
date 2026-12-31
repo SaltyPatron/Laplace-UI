@@ -1,67 +1,54 @@
-@layer composites {
-  .wrap {
-    display: grid;
-    gap: var(--lp-space-2);
-  }
-  .toolbar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--lp-space-2);
-  }
-  .pills {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--lp-space-1);
-  }
-  .stage {
-    position: relative;
-    width: 100%;
-    height: 22rem;
-    border-radius: var(--lp-radius-sm);
-    border: 1px solid var(--lp-border-subtle);
-    background: var(--lp-viz-bg);
-    overflow: hidden;
-  }
-  .svg {
-    width: 100%;
-    height: 100%;
-    display: block;
-  }
-  .edge {
-    stroke: var(--lp-viz-grid);
-    stroke-width: 1.5;
-  }
-  .edgeActive {
-    stroke: var(--lp-viz-signal);
-    stroke-width: 2.2;
-  }
-  .node {
-    cursor: pointer;
-  }
-  .nodeCenter {
-    fill: var(--lp-viz-signal);
-  }
-  .nodePeer {
-    fill: var(--lp-viz-secondary);
-  }
-  .nodeLabel {
-    fill: var(--lp-viz-ink);
-    font-size: var(--lp-text-2xs);
-    font-family: var(--lp-font-sans);
-    pointer-events: none;
-  }
-  .peek {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--lp-space-2);
-    padding: var(--lp-space-2) var(--lp-space-3);
-    border-radius: var(--lp-radius-sm);
-    border: 1px solid var(--lp-border-default);
-    background: var(--lp-bg-elevated);
-    font-size: var(--lp-text-xs);
-  }
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lp-space-2);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--lp-space-2);
+}
+
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lp-space-1);
+}
+
+.stage {
+  position: relative;
+  width: 100%;
+  height: 360px;
+  border-radius: var(--lp-radius-lg);
+  overflow: hidden;
+  border: 1px solid var(--lp-border-subtle);
+  background: var(--lp-canvas-0);
+}
+
+.loading {
+  margin: var(--lp-space-4);
+  font-size: var(--lp-text-xs);
+  color: var(--lp-ink-2);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lp-space-1);
+}
+
+.peek {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--lp-space-2);
+  padding: var(--lp-space-2) var(--lp-space-3);
+  border-radius: var(--lp-radius-md);
+  background: var(--lp-canvas-1);
+  border: 1px solid var(--lp-border-subtle);
 }

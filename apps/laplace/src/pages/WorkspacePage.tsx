@@ -1,22 +1,46 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Code2, Cpu, FileUp, Sparkles } from 'lucide-react';
+import { Code2, Cpu, FileUp, Sparkles, Upload } from 'lucide-react';
 import { useResource, useTrailStore, workspaceApi } from '@laplace/sdk';
-import { Badge, BentoCell, BentoGrid, Button, DataGrid, Input, JsonInspector, SheetCard, StateFrame, TextArea } from '@laplace/ui';
+import { Badge, BentoCell, BentoGrid, Button, DataGrid, FilePickerButton, Input, JsonInspector, Select, SheetCard, StateFrame, TextArea } from '@laplace/ui';
+import { WorkspaceFoundryPanel } from './WorkspaceFoundryPanel.js';
 import styles from './Pages.module.css';
+
+interface CodeHitRow {
+  file_id: string;
+  unit_id?: string;
+  path: string;
+  name: string;
+  kind: string;
+  snippet: string;
+  language: string;
+  matched_key_count?: number;
+  frechet_distance: number;
+  centroid_distance: number;
+  word_overlap: number;
+}
+
+interface UploadItem {
+  name: string;
+  bytes: number;
+  status: 'queued' | 'uploading' | 'done' | 'error';
+  fileId?: string;
+  error?: string;
+}
 
 export function WorkspacePage() {
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const tab = (params.get('tab') as 'data' | 'foundry' | 'code') || 'data';
 
-  // Preserved Code prompt, search hits & completion receipt across Back navigation (#2181)
   const savedCode = useTrailStore((s) => s.getDraft('workspace:code'));
   const saveDraft = useTrailStore((s) => s.saveDraft);
   const [codeQuery, setCodeQuery] = useState(String(savedCode?.query ?? ''));
-  const [codeHits, setCodeHits] = useState<Record<string, unknown>[]>((savedCode?.hits as Record<string, unknown>[]) ?? []);
-  const [codeTotal, setCodeTotal] = useState<number | null>((savedCode?.total as number | null) ?? null);
-  const [codeTruncated, setCodeTruncated] = useState(Boolean(savedCode?.truncated));
+  const [codeHits, setCodeHits] = useState<CodeHitRow[]>((savedCode?.hits as CodeHitRow[]) ?? []);
+  const [codeIndexed, setCodeIndexed] = useState<{ files: number; chunks: number } | null>(
+    (savedCode?.indexed as { files: number; chunks: number } | null) ?? null,
+  );
+  const [codeSearched, setCodeSearched] = useState(Boolean(savedCode?.searched));
   const [codePrompt, setCodePrompt] = useState(String(savedCode?.prompt ?? ''));
   const [codeCompletion, setCodeCompletion] = useState<Record<string, unknown> | null>(
     (savedCode?.completion as Record<string, unknown> | null) ?? null,
@@ -27,6 +51,9 @@ export function WorkspacePage() {
   const [fileName, setFileName] = useState('note.txt');
   const [fileText, setFileText] = useState('');
   const [admitStatus, setAdmitStatus] = useState<string | null>(null);
+  const [uploadMode, setUploadMode] = useState<'text' | 'code' | 'document' | 'media' | 'binary'>('media');
+  const [uploads, setUploads] = useState<UploadItem[]>([]);
+
   const files = useResource({
     key: 'workspace:files',
     enabled: tab === 'data',
@@ -34,19 +61,16 @@ export function WorkspacePage() {
     isEmpty: (d) => (d.items?.length ?? 0) === 0,
   });
 
-  const [recipeText, setRecipeText] = useState('name sample\ncategory lexical\nwitness Sample\n');
-  const [recipeResult, setRecipeResult] = useState<Record<string, unknown> | null>(null);
-
   useEffect(() => {
     saveDraft('workspace:code', {
       query: codeQuery,
       hits: codeHits,
-      total: codeTotal,
-      truncated: codeTruncated,
+      indexed: codeIndexed,
+      searched: codeSearched,
       prompt: codePrompt,
       completion: codeCompletion,
     });
-  }, [codeQuery, codeHits, codeTotal, codeTruncated, codePrompt, codeCompletion, saveDraft]);
+  }, [codeQuery, codeHits, codeIndexed, codeSearched, codePrompt, codeCompletion, saveDraft]);
 
   async function runCodeSearch() {
     if (!codeQuery.trim()) return;
@@ -54,9 +78,9 @@ export function WorkspacePage() {
     setCodeErr(null);
     try {
       const res = await workspaceApi.codeSearch(codeQuery.trim(), 30);
-      setCodeHits(res.hits ?? []);
-      setCodeTotal(res.total ?? null);
-      setCodeTruncated(Boolean(res.truncated));
+      setCodeHits(res.rows ?? []);
+      setCodeIndexed({ files: res.indexed_files ?? 0, chunks: res.indexed_chunks ?? 0 });
+      setCodeSearched(true);
     } catch (err) {
       setCodeErr(err instanceof Error ? err.message : 'Code search failed.');
     } finally {
@@ -90,6 +114,24 @@ export function WorkspacePage() {
     }
   }
 
+  async function uploadSelectedFiles(list: FileList | null) {
+    if (!list || list.length === 0) return;
+    const batch = Array.from(list);
+    setUploads((prev) => [...batch.map((f) => ({ name: f.name, bytes: f.size, status: 'queued' as const })), ...prev]);
+    for (const file of batch) {
+      setUploads((prev) => prev.map((u) => (u.name === file.name && u.status === 'queued' ? { ...u, status: 'uploading' } : u)));
+      try {
+        const res = await workspaceApi.admitBinary(uploadMode, { name: file.name, path: file.name }, file);
+        const fid = String(res.file_id ?? res.content_id ?? '');
+        setUploads((prev) => prev.map((u) => (u.name === file.name && u.status === 'uploading' ? { ...u, status: 'done', fileId: fid } : u)));
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        setUploads((prev) => prev.map((u) => (u.name === file.name && u.status === 'uploading' ? { ...u, status: 'error', error: msg } : u)));
+      }
+    }
+    files.reload();
+  }
+
   return (
     <BentoGrid>
       <BentoCell span={12}>
@@ -98,7 +140,7 @@ export function WorkspacePage() {
             My Data (Vault)
           </Button>
           <Button variant={tab === 'foundry' ? 'primary' : 'secondary'} icon={<Cpu size={15} />} onClick={() => setParams({ tab: 'foundry' })}>
-            Foundry &amp; Recipes
+            Foundry &amp; Synthesis
           </Button>
           <Button variant={tab === 'code' ? 'primary' : 'secondary'} icon={<Code2 size={15} />} onClick={() => setParams({ tab: 'code' })}>
             Code Intelligence
@@ -109,15 +151,68 @@ export function WorkspacePage() {
       {tab === 'data' && (
         <>
           <BentoCell span={5}>
-            <SheetCard title="Admit Content to Substrate" subtitle="Witnessed as UserPromptContent with exact BLAKE3 round-trip">
-              <Input placeholder="Filename (e.g. notes.md)" value={fileName} onChange={(e) => setFileName(e.target.value)} />
-              <TextArea placeholder="Paste UTF-8 text or code…" value={fileText} onChange={(e) => setFileText(e.target.value)} />
-              <Button variant="primary" disabled={!fileName.trim() || !fileText} onClick={() => void admitFile()}>
-                Admit file
+            <SheetCard title="Admit Binary or Text to Substrate" subtitle="Exact BLAKE3 Merkle admission for PNG/WAV/Video/PDF/Code/Text">
+              <div className={styles.rowBar}>
+                <Select
+                  aria-label="Binary admission modality"
+                  value={uploadMode}
+                  onChange={(e) => setUploadMode(e.target.value as typeof uploadMode)}
+                  options={[
+                    { value: 'media', label: 'Media (PNG/WAV/MP4)' },
+                    { value: 'document', label: 'Document (PDF/MD)' },
+                    { value: 'code', label: 'Source Code' },
+                    { value: 'text', label: 'Plain Text' },
+                    { value: 'binary', label: 'Raw Binary' },
+                  ]}
+                />
+                <FilePickerButton
+                  label="Upload Files"
+                  icon={<Upload size={13} />}
+                  onFiles={(list) => void uploadSelectedFiles(list)}
+                />
+              </div>
+              {uploads.length > 0 && (
+                <DataGrid
+                  label="Upload queue"
+                  rows={uploads}
+                  rowKey={(u, i) => `${u.name}:${i}`}
+                  columns={[
+                    { key: 'name', label: 'File', render: (u) => <strong>{u.name}</strong> },
+                    { key: 'bytes', label: 'Size', render: (u) => <code>{u.bytes.toLocaleString()} B</code> },
+                    {
+                      key: 'status',
+                      label: 'Status',
+                      render: (u) => (
+                        <Badge tone={u.status === 'done' ? 'confirmed' : u.status === 'error' ? 'refuted' : 'accent'}>
+                          {u.status === 'error' ? u.error : u.status}
+                        </Badge>
+                      ),
+                    },
+                    {
+                      key: 'open',
+                      label: 'Sheet',
+                      render: (u) =>
+                        u.fileId && /^[0-9a-f]{32}$/i.test(u.fileId) ? (
+                          <Button size="sm" variant="ghost" onClick={() => navigate(`/entity/${u.fileId}`)}>
+                            Open
+                          </Button>
+                        ) : (
+                          '—'
+                        ),
+                    },
+                  ]}
+                />
+              )}
+
+              <Input placeholder="Inline text filename (e.g. notes.md)" value={fileName} onChange={(e) => setFileName(e.target.value)} />
+              <TextArea placeholder="Or paste UTF-8 text / code directly…" value={fileText} onChange={(e) => setFileText(e.target.value)} />
+              <Button variant="secondary" disabled={!fileName.trim() || !fileText} onClick={() => void admitFile()}>
+                Admit inline text
               </Button>
               {admitStatus && <p className={styles.heroSub}>{admitStatus}</p>}
             </SheetCard>
           </BentoCell>
+
           <BentoCell span={7}>
             <SheetCard title="Admitted Workspace Files" subtitle="Recorded file receipts in your active workspace">
               <StateFrame status={files.status} error={files.error} emptyMessage="No files admitted in this workspace yet." onRetry={() => files.reload()}>
@@ -126,8 +221,8 @@ export function WorkspacePage() {
                   rows={files.data?.items ?? []}
                   rowKey={(r, i) => String(r.file_id ?? i)}
                   columns={[
-                    { key: 'name', label: 'File', render: (r) => <strong>{String(r.name ?? r.path ?? '—')}</strong> },
-                    { key: 'bytes', label: 'Bytes', render: (r) => String(r.bytes ?? '—') },
+                    { key: 'name', label: 'File', render: (r) => <strong>{String(r.label ?? r.name ?? r.path ?? '—')}</strong> },
+                    { key: 'bytes', label: 'Bytes', render: (r) => <code>{Number(r.bytes ?? 0).toLocaleString()}</code> },
                     {
                       key: 'file_id',
                       label: 'Entity Sheet',
@@ -150,28 +245,7 @@ export function WorkspacePage() {
 
       {tab === 'foundry' && (
         <BentoCell span={12}>
-          <SheetCard title="Recipe Compiler & Mold-a-Model Studio" subtitle="Validate .recipe DSL declarations before admission or GGUF export">
-            <TextArea mono value={recipeText} onChange={(e) => setRecipeText(e.target.value)} />
-            <Button
-              variant="primary"
-              onClick={() =>
-                void workspaceApi
-                  .compileRecipe(recipeText)
-                  .then(setRecipeResult)
-                  .catch((err) => setRecipeResult({ error: err instanceof Error ? err.message : String(err) }))
-              }
-            >
-              Validate &amp; Compile Recipe
-            </Button>
-            {recipeResult && (
-              <div>
-                <Badge tone={recipeResult.error ? 'refuted' : 'confirmed'}>
-                  {recipeResult.error ? 'Compilation failed' : 'Valid recipe'}
-                </Badge>
-                <JsonInspector data={recipeResult} label="Recipe compiler output" initialDepth={1} />
-              </div>
-            )}
-          </SheetCard>
+          <WorkspaceFoundryPanel />
         </BentoCell>
       )}
 
@@ -180,14 +254,14 @@ export function WorkspacePage() {
           <BentoCell span={7}>
             <SheetCard
               title="Substrate Code Search"
-              subtitle="Preserves prompt, search hits & completion receipt across Back navigation (#2181, #2182)"
-              coverage={codeHits.length > 0 ? { loaded: codeHits.length, total: codeTotal, truncated: codeTruncated } : null}
+              subtitle="Searches AST units & indexed workspace files with 4D Fréchet + lexical scoring (#2181, #2182)"
+              coverage={codeHits.length > 0 ? { loaded: codeHits.length, total: codeHits.length, truncated: false } : null}
             >
               <div className={styles.searchRow}>
                 <div className={styles.searchInput}>
                   <Input
                     type="search"
-                    placeholder="Search indexed Laplace Workspace symbols, functions, files…"
+                    placeholder="Search indexed symbols, functions, files (e.g. laplace_salience)…"
                     value={codeQuery}
                     onChange={(e) => setCodeQuery(e.target.value)}
                     onKeyDown={(e) => {
@@ -199,20 +273,41 @@ export function WorkspacePage() {
                   {codeBusy ? 'Searching…' : 'Search Code'}
                 </Button>
               </div>
+              {codeIndexed && (
+                <div className={styles.rowBar}>
+                  <Badge tone="accent">{codeIndexed.files.toLocaleString()} indexed files</Badge>
+                  <Badge>{codeIndexed.chunks.toLocaleString()} AST chunks</Badge>
+                  <Badge tone={codeHits.length > 0 ? 'confirmed' : 'neutral'}>{codeHits.length} matches</Badge>
+                </div>
+              )}
               {codeErr && <StateFrame status="error" error={new Error(codeErr)} onRetry={() => void runCodeSearch()} />}
+              {codeSearched && !codeBusy && !codeErr && codeHits.length === 0 && (
+                <StateFrame
+                  status="empty"
+                  emptyMessage={`No indexed workspace code matched “${codeQuery}”. Admit code files in My Data or ingest workspace-code.`}
+                />
+              )}
               {codeHits.length > 0 && (
                 <DataGrid
-                  label="Code search hits"
+                  label="Code search matches"
                   rows={codeHits}
-                  rowKey={(r, i) => String(r.id_hex ?? r.entity_id ?? r.path ?? i)}
+                  rowKey={(r, i) => `${r.file_id}:${r.unit_id ?? r.name}:${i}`}
                   columns={[
-                    { key: 'symbol', label: 'Symbol / File', render: (r) => <strong>{String(r.symbol ?? r.path ?? r.label ?? '—')}</strong> },
-                    { key: 'path', label: 'Path', render: (r) => <code>{String(r.path ?? r.file ?? '—')}</code> },
+                    { key: 'name', label: 'Symbol', render: (r) => <strong>{r.name || '—'}</strong> },
+                    { key: 'kind', label: 'Kind', render: (r) => <Badge tone="accent">{r.kind || r.language}</Badge> },
+                    { key: 'path', label: 'Path', render: (r) => <code>{r.path}</code> },
+                    {
+                      key: 'frechet',
+                      label: 'Fréchet',
+                      sortable: true,
+                      sortValue: (r) => r.frechet_distance,
+                      render: (r) => <code>{r.frechet_distance.toFixed(3)}</code>,
+                    },
                     {
                       key: 'open',
                       label: 'Sheet',
                       render: (r) => {
-                        const id = String(r.id_hex ?? r.entity_id ?? '');
+                        const id = r.unit_id || r.file_id;
                         return /^[0-9a-f]{32}$/i.test(id) ? (
                           <Button size="sm" variant="ghost" onClick={() => navigate(`/entity/${id}`)}>
                             Inspect
@@ -246,10 +341,7 @@ export function WorkspacePage() {
                       <code>{codeCompletion.text}</code>
                     </pre>
                   )}
-                  <details>
-                    <summary>Inspect completion receipt</summary>
-                    <JsonInspector data={codeCompletion} label="Completion receipt" initialDepth={1} />
-                  </details>
+                  <JsonInspector data={codeCompletion} label="Completion receipt" initialDepth={1} />
                 </div>
               )}
             </SheetCard>

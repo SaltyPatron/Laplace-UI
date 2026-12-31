@@ -1,8 +1,32 @@
-import { useMemo, useState } from 'react';
-import { ExternalLink, RefreshCw } from 'lucide-react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ComponentType } from 'react';
+import { ExternalLink, Maximize2, RefreshCw } from 'lucide-react';
 import { entityApi, useResource, type EntityRef } from '@laplace/sdk';
 import { Badge, Button, StateFrame } from '@laplace/ui';
+import { useVizPalette, vizRgba } from './vizPalette.js';
 import styles from './GraphCard.module.css';
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const ForceGraph2D = lazy(() => import('react-force-graph-2d').then((m) => ({ default: m.default }))) as unknown as ComponentType<any>;
+
+interface FgNode {
+  id: string;
+  label: string;
+  hop: number;
+  tier?: number | null;
+  degree: number;
+  x?: number;
+  y?: number;
+}
+
+interface FgEdge {
+  source: string | FgNode;
+  target: string | FgNode;
+  relation: string;
+  kind: 'consensus' | 'attestation' | 'path';
+  weight: number;
+  witnesses: number;
+  hop: number;
+}
 
 export interface GraphCardProps {
   entityId: string;
@@ -11,18 +35,40 @@ export interface GraphCardProps {
 }
 
 /**
- * Interactive 2D Relationship Web inside a SheetCard.
- * Pins timeout/failure status right at the controls (#2150), supports relation filtering,
- * click-to-inspect edge details, and 1-click flip to any neighbor's Character Sheet (GRAPH-2, GRAPH-3).
+ * Interactive multi-hop force-directed Consensus & Structural Relationship Web.
+ * Supports 1–3 hop expansion, edge-family filtering, relation pills, zoom-to-fit,
+ * click-to-inspect node peek, and 1-click jump to any neighbor's Character Sheet.
  */
 export function GraphCard({ entityId, label, onSelectEntity }: GraphCardProps) {
-  const [hops, setHops] = useState(1);
+  const palette = useVizPalette();
+  const [hops, setHops] = useState(2);
   const [relFilter, setRelFilter] = useState<string | null>(null);
+  const [families, setFamilies] = useState<Record<'consensus' | 'attestation' | 'path', boolean>>({
+    consensus: true,
+    attestation: true,
+    path: true,
+  });
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const fgRef = useRef<{ zoomToFit?: (ms?: number, pad?: number) => void } | null>(null);
+  const [dims, setDims] = useState({ width: 560, height: 340 });
+
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver((entries) => {
+      const rect = entries[0]?.contentRect;
+      if (rect && rect.width > 80 && rect.height > 80) {
+        setDims({ width: Math.round(rect.width), height: Math.round(rect.height) });
+      }
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   const graph = useResource({
     key: `graph:${entityId}:h${hops}`,
-    read: (signal) => entityApi.fetchGraph(entityId, { hops, fanout: 18, maxNodes: 48 }, { signal, timeoutMs: 15_000 }),
+    read: (signal) => entityApi.fetchGraph(entityId, { hops, fanout: 22, maxNodes: 96 }, { signal, timeoutMs: 18_000 }),
     isEmpty: (d) => (d.nodes?.length ?? 0) <= 1 && (d.edges?.length ?? 0) === 0,
     isPartial: (d) => Boolean(d.truncated),
   });
@@ -35,50 +81,105 @@ export function GraphCard({ entityId, label, onSelectEntity }: GraphCardProps) {
     return [...counts.entries()].sort((a, b) => b[1] - a[1]);
   }, [graph.data]);
 
-  const layout = useMemo(() => {
+  const fgData = useMemo(() => {
     const center = entityId.toLowerCase();
-    const rawNodes = graph.data?.nodes ?? [];
-    const rawEdges = (graph.data?.edges ?? []).filter((e) => !relFilter || e.relation === relFilter);
-    const linkedIds = new Set<string>([center]);
-    for (const e of rawEdges) {
-      linkedIds.add(e.source.toLowerCase());
-      linkedIds.add(e.target.toLowerCase());
-    }
-    const nodes = rawNodes.filter((n) => linkedIds.has(n.id_hex.toLowerCase())).slice(0, 36);
-    const peers = nodes.filter((n) => n.id_hex.toLowerCase() !== center);
-
-    const pos = new Map<string, { x: number; y: number; label: string; isCenter: boolean }>();
-    pos.set(center, { x: 300, y: 170, label: label || center.slice(0, 10), isCenter: true });
-    peers.forEach((n, idx) => {
-      const ring = idx < 12 ? 105 : 152;
-      const count = idx < 12 ? Math.min(12, peers.length) : Math.max(1, peers.length - 12);
-      const slot = idx < 12 ? idx : idx - 12;
-      const angle = (slot / count) * Math.PI * 2 - Math.PI / 2;
-      pos.set(n.id_hex.toLowerCase(), {
-        x: 300 + Math.cos(angle) * ring * 1.45,
-        y: 170 + Math.sin(angle) * ring * 0.92,
-        label: n.label || n.id_hex.slice(0, 10),
-        isCenter: false,
-      });
+    const rawEdges = (graph.data?.edges ?? []).filter((e) => {
+      const rawKind = (e as { kind?: string }).kind;
+      const k = (rawKind === 'path' || rawKind === 'attestation' ? rawKind : 'consensus') as 'consensus' | 'attestation' | 'path';
+      if (!families[k]) return false;
+      if (relFilter && e.relation !== relFilter) return false;
+      return true;
     });
-    return { pos, edges: rawEdges };
-  }, [graph.data, entityId, label, relFilter]);
 
-  const selectedNode = selectedId ? layout.pos.get(selectedId) : null;
-  const selectedEdges = selectedId
-    ? layout.edges.filter((e) => e.source.toLowerCase() === selectedId || e.target.toLowerCase() === selectedId)
-    : [];
+    const degree = new Map<string, number>();
+    const linked = new Set<string>([center]);
+    const links: FgEdge[] = rawEdges.map((e) => {
+      const s = e.source.toLowerCase();
+      const t = e.target.toLowerCase();
+      linked.add(s);
+      linked.add(t);
+      degree.set(s, (degree.get(s) ?? 0) + 1);
+      degree.set(t, (degree.get(t) ?? 0) + 1);
+      const rawKind = (e as { kind?: string }).kind;
+      return {
+        source: s,
+        target: t,
+        relation: e.relation,
+        kind: (rawKind === 'path' || rawKind === 'attestation' ? rawKind : 'consensus'),
+        weight: e.eff_mu ?? 1,
+        witnesses: e.witnesses ?? 1,
+        hop: s === center || t === center ? 1 : 2,
+      };
+    });
+
+    const seen = new Set<string>();
+    const nodes: FgNode[] = [];
+    for (const n of graph.data?.nodes ?? []) {
+      const id = n.id_hex.toLowerCase();
+      if (!linked.has(id) || seen.has(id)) continue;
+      seen.add(id);
+      nodes.push({
+        id,
+        label: n.label || id.slice(0, 10),
+        hop: id === center ? 0 : (n.depth ?? 1),
+        tier: n.tier,
+        degree: degree.get(id) ?? 1,
+      });
+    }
+    if (!seen.has(center)) {
+      nodes.unshift({ id: center, label: label || center.slice(0, 10), hop: 0, degree: degree.get(center) ?? 1 });
+    }
+    return { nodes, links };
+  }, [graph.data, entityId, label, relFilter, families]);
+
+  const selectedNode = useMemo(() => fgData.nodes.find((n) => n.id === selectedId) ?? null, [fgData.nodes, selectedId]);
+  const selectedEdges = useMemo(
+    () =>
+      selectedId
+        ? fgData.links.filter((l) => {
+            const s = typeof l.source === 'string' ? l.source : l.source.id;
+            const t = typeof l.target === 'string' ? l.target : l.target.id;
+            return s === selectedId || t === selectedId;
+          })
+        : [],
+    [fgData.links, selectedId],
+  );
+
+  const centerId = entityId.toLowerCase();
 
   return (
     <div className={styles.wrap}>
       <div className={styles.toolbar}>
         <div className={styles.pills}>
-          {[1, 2].map((h) => (
+          {[1, 2, 3].map((h) => (
             <Button key={h} size="sm" variant={hops === h ? 'primary' : 'secondary'} onClick={() => setHops(h)}>
               {h} {h === 1 ? 'hop' : 'hops'}
             </Button>
           ))}
-          {relations.slice(0, 5).map(([rel, count]) => (
+          {(['consensus', 'attestation', 'path'] as const).map((fam) => (
+            <Button
+              key={fam}
+              size="sm"
+              variant={families[fam] ? 'secondary' : 'ghost'}
+              onClick={() => setFamilies((prev) => ({ ...prev, [fam]: !prev[fam] }))}
+            >
+              {fam}
+            </Button>
+          ))}
+        </div>
+        <div className={styles.pills}>
+          <Button size="sm" variant="ghost" icon={<Maximize2 size={13} />} onClick={() => fgRef.current?.zoomToFit?.(300, 36)}>
+            Fit
+          </Button>
+          <Button size="sm" variant="ghost" icon={<RefreshCw size={13} />} onClick={() => graph.reload()}>
+            Refresh
+          </Button>
+        </div>
+      </div>
+
+      {relations.length > 0 && (
+        <div className={styles.pills}>
+          {relations.slice(0, 8).map(([rel, count]) => (
             <Button
               key={rel}
               size="sm"
@@ -89,10 +190,7 @@ export function GraphCard({ entityId, label, onSelectEntity }: GraphCardProps) {
             </Button>
           ))}
         </div>
-        <Button size="sm" variant="ghost" icon={<RefreshCw size={13} />} onClick={() => graph.reload()}>
-          Refresh
-        </Button>
-      </div>
+      )}
 
       <StateFrame
         status={graph.status}
@@ -101,58 +199,90 @@ export function GraphCard({ entityId, label, onSelectEntity }: GraphCardProps) {
         onRetry={() => graph.reload()}
         onCancel={() => graph.cancel()}
       >
-        <div className={styles.stage}>
-          <svg className={styles.svg} viewBox="0 0 600 340" role="img" aria-label={`Relationship web around ${label}`}>
-            {layout.edges.map((e, idx) => {
-              const a = layout.pos.get(e.source.toLowerCase());
-              const b = layout.pos.get(e.target.toLowerCase());
-              if (!a || !b) return null;
-              const active =
-                selectedId != null &&
-                (e.source.toLowerCase() === selectedId || e.target.toLowerCase() === selectedId);
-              return (
-                <line
-                  key={`${e.source}:${e.target}:${e.relation}:${idx}`}
-                  x1={a.x}
-                  y1={a.y}
-                  x2={b.x}
-                  y2={b.y}
-                  className={active ? styles.edgeActive : styles.edge}
-                />
-              );
-            })}
-            {[...layout.pos.entries()].map(([id, p]) => (
-              <g
-                key={id}
-                className={styles.node}
-                onClick={() => setSelectedId(id)}
-                onDoubleClick={() => onSelectEntity?.({ id, label: p.label })}
-              >
-                <circle cx={p.x} cy={p.y} r={p.isCenter ? 10 : 6.5} className={p.isCenter ? styles.nodeCenter : styles.nodePeer} />
-                <text x={p.x + 11} y={p.y + 4} className={styles.nodeLabel}>
-                  {p.label.length > 22 ? `${p.label.slice(0, 21)}…` : p.label}
-                </text>
-              </g>
-            ))}
-          </svg>
+        <div ref={stageRef} className={styles.stage}>
+          <Suspense fallback={<p className={styles.loading}>Initializing force-directed relationship web…</p>}>
+            <ForceGraph2D
+              ref={fgRef}
+              width={dims.width}
+              height={dims.height}
+              graphData={fgData}
+              backgroundColor={palette.background}
+              cooldownTicks={90}
+              d3AlphaDecay={0.035}
+              d3VelocityDecay={0.32}
+              linkWidth={(l: FgEdge) => (l.kind === 'path' ? 1.4 : 1 + Math.min(2.2, Math.log2(l.witnesses + 1) * 0.65))}
+              linkDirectionalArrowLength={(l: FgEdge) => (l.hop <= 1 ? 4.5 : 0)}
+              linkDirectionalArrowRelPos={0.78}
+              linkColor={(l: FgEdge) => {
+                if (l.kind === 'path') return vizRgba(palette.contested, 0.72);
+                if (l.kind === 'attestation') return vizRgba(palette.accent2, 0.72);
+                if (l.weight < 0) return palette.refuted;
+                return vizRgba(palette.confirmed, 0.62);
+              }}
+              linkLabel={(l: FgEdge) => `${l.relation} (${l.kind} · ${l.witnesses}w)`}
+              onNodeClick={(node: FgNode) => {
+                if (selectedId === node.id && node.id !== centerId) {
+                  onSelectEntity?.({ id: node.id, label: node.label });
+                } else {
+                  setSelectedId(node.id);
+                }
+              }}
+              nodeCanvasObject={(node: FgNode, ctx: CanvasRenderingContext2D, globalScale: number) => {
+                const x = node.x ?? 0;
+                const y = node.y ?? 0;
+                const isCenter = node.id === centerId;
+                const isSel = node.id === selectedId;
+                const r = isCenter ? 6.5 : 3 + Math.min(3.5, Math.cbrt(node.degree));
+                ctx.beginPath();
+                ctx.arc(x, y, r, 0, Math.PI * 2);
+                ctx.fillStyle = isCenter ? palette.accent : node.hop === 1 ? palette.confirmed : palette.structural;
+                ctx.fill();
+                if (isSel || isCenter) {
+                  ctx.beginPath();
+                  ctx.arc(x, y, r + 2, 0, Math.PI * 2);
+                  ctx.strokeStyle = palette.contested;
+                  ctx.lineWidth = 1.5 / globalScale;
+                  ctx.stroke();
+                }
+                if (isCenter || isSel || node.hop <= 1 || globalScale >= 1.9) {
+                  const text = node.label.length > 22 ? `${node.label.slice(0, 21)}…` : node.label;
+                  const fontSize = Math.max(8, 11 / globalScale);
+                  ctx.font = `${isCenter || isSel ? '600 ' : ''}${fontSize}px sans-serif`;
+                  ctx.lineWidth = 2.5 / globalScale;
+                  ctx.strokeStyle = palette.background;
+                  ctx.strokeText(text, x + r + 2, y + fontSize * 0.35);
+                  ctx.fillStyle = isCenter || isSel ? palette.primary : palette.muted;
+                  ctx.fillText(text, x + r + 2, y + fontSize * 0.35);
+                }
+              }}
+            />
+          </Suspense>
         </div>
 
-        {selectedId && selectedNode && (
+        <div className={styles.legend}>
+          <Badge tone="accent">{fgData.nodes.length} nodes</Badge>
+          <Badge tone="confirmed">{fgData.links.length} edges</Badge>
+          <Badge tone="confirmed">Consensus</Badge>
+          <Badge tone="accent">Attestation</Badge>
+          <Badge tone="contested">Path / Structural</Badge>
+        </div>
+
+        {selectedNode && (
           <div className={styles.peek}>
             <div>
               <strong>{selectedNode.label}</strong>{' '}
-              {selectedEdges.slice(0, 3).map((e, i) => (
+              {selectedEdges.slice(0, 4).map((e, i) => (
                 <Badge key={i} tone="accent">
                   {e.relation}
                 </Badge>
               ))}
             </div>
-            {selectedId !== entityId.toLowerCase() && (
+            {selectedNode.id !== centerId && (
               <Button
                 size="sm"
                 variant="primary"
                 icon={<ExternalLink size={13} />}
-                onClick={() => onSelectEntity?.({ id: selectedId, label: selectedNode.label })}
+                onClick={() => onSelectEntity?.({ id: selectedNode.id, label: selectedNode.label })}
               >
                 Open Character Sheet
               </Button>

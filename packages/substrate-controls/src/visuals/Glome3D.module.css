@@ -1,0 +1,100 @@
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lp-space-3);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--lp-space-2);
+}
+
+.projGroup,
+.controlsRight {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lp-space-2);
+}
+
+.sliders {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--lp-space-3);
+  padding: var(--lp-space-2) var(--lp-space-3);
+  border-radius: var(--lp-radius-md);
+  background: var(--lp-canvas-1);
+  border: 1px solid var(--lp-border-subtle);
+}
+
+.stage,
+.stageCompact,
+.stageTall {
+  position: relative;
+  width: 100%;
+  border-radius: var(--lp-radius-lg);
+  overflow: hidden;
+  border: 1px solid var(--lp-border-subtle);
+  background: var(--lp-canvas-0);
+}
+
+.stage {
+  height: 360px;
+}
+
+.stageCompact {
+  height: 290px;
+}
+
+.stageTall {
+  height: 440px;
+}
+
+.pointLabel {
+  display: inline-block;
+  padding: 1px 5px;
+  border-radius: var(--lp-radius-sm);
+  background: color-mix(in srgb, var(--lp-canvas-0) 82%, transparent);
+  color: var(--lp-ink-0);
+  font-size: var(--lp-text-2xs);
+  font-family: var(--lp-font-mono);
+  white-space: nowrap;
+  pointer-events: none;
+  border: 1px solid var(--lp-border-subtle);
+}
+
+.axisLabel {
+  font-size: var(--lp-text-2xs);
+  font-family: var(--lp-font-mono);
+  font-weight: 600;
+  color: var(--lp-ink-2);
+  pointer-events: none;
+}
+
+.tooltip {
+  padding: var(--lp-space-2) var(--lp-space-3);
+  border-radius: var(--lp-radius-md);
+  background: color-mix(in srgb, var(--lp-canvas-2) 94%, transparent);
+  border: 1px solid var(--lp-border-strong);
+  color: var(--lp-ink-0);
+  font-size: var(--lp-text-xs);
+  font-family: var(--lp-font-mono);
+  white-space: nowrap;
+  box-shadow: var(--lp-shadow-md);
+  pointer-events: none;
+}
+
+.note {
+  margin: 0;
+  font-size: var(--lp-text-xs);
+  color: var(--lp-ink-2);
+}
+
+@media (max-width: 640px) {
+  .sliders {
+    grid-template-columns: 1fr;
+  }
+}

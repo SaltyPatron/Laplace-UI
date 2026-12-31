@@ -15,9 +15,85 @@
     gap: var(--lp-space-2);
     align-items: center;
     flex-wrap: wrap;
+    margin-bottom: var(--lp-space-3);
   }
   .invariantList {
     display: grid;
     gap: var(--lp-space-3);
+  }
+  .mutedText {
+    margin: 0;
+    color: var(--lp-ink-2);
+    font-size: var(--lp-text-xs);
+  }
+  .bitPacking {
+    display: flex;
+    flex-direction: column;
+    gap: var(--lp-space-3);
+    margin-top: var(--lp-space-3);
+  }
+  .bitLane {
+    display: flex;
+    flex-direction: column;
+    gap: var(--lp-space-2);
+    padding: var(--lp-space-3);
+    border-radius: var(--lp-radius-md);
+    background: var(--lp-canvas-1);
+    border: 1px solid var(--lp-border-subtle);
+  }
+  .bitLaneHead {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--lp-space-3);
+    font-size: var(--lp-text-xs);
+    color: var(--lp-ink-2);
+  }
+  .bitLaneHead strong {
+    color: var(--lp-ink-0);
+  }
+  .bitSegments {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--lp-space-2);
+  }
+  .bitSegment {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: var(--lp-space-1) var(--lp-space-2);
+    border-radius: var(--lp-radius-sm);
+    background: var(--lp-canvas-0);
+    border: 1px solid var(--lp-border-subtle);
+  }
+  .bitSegment span {
+    font-size: var(--lp-text-2xs);
+    color: var(--lp-ink-2);
+    text-transform: uppercase;
+  }
+  .bitSegment code {
+    font-size: var(--lp-text-xs);
+    word-break: break-all;
+  }
+  .diagramStage {
+    width: 100%;
+    max-height: 760px;
+    overflow: auto;
+    padding: var(--lp-space-3);
+    border-radius: var(--lp-radius-md);
+    background: var(--lp-canvas-0);
+    border: 1px solid var(--lp-border-subtle);
+  }
+  .diagramImgFit {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    border-radius: var(--lp-radius-sm);
+  }
+  .diagramImgActual {
+    display: block;
+    max-width: none;
+    height: auto;
+    border-radius: var(--lp-radius-sm);
   }
 }

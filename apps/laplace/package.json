@@ -8,7 +8,6 @@
     "@laplace/substrate-controls": "0.1.0",
     "@laplace/tokens": "0.1.0",
     "@laplace/ui": "0.1.0",
-    "@laplace/workspaces": "0.1.0",
     "lucide-react": "0.511.0",
     "react": "19.2.7",
     "react-dom": "19.2.7",

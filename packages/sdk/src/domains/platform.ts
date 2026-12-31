@@ -227,16 +227,50 @@ export class WorkspaceApi {
     return this.client.postJson<Record<string, unknown>>('/v1/content/text', payload, opts);
   }
 
+  admitBinary(mode: 'text' | 'code' | 'document' | 'media' | 'binary', meta: { name: string; path: string }, body: BodyInit, opts?: RequestOptions) {
+    const qs = new URLSearchParams({ name: meta.name, path: meta.path });
+    return this.client.postBinary<Record<string, unknown>>(`/v1/content/${mode}/raw?${qs}`, body, 'application/octet-stream', opts);
+  }
+
   codeSearch(query: string, limit = 30, opts?: RequestOptions) {
-    return this.client.postJson<{ hits?: Record<string, unknown>[]; total?: number | null; truncated?: boolean }>('/v1/code/search', { query, limit }, opts);
+    return this.client.postJson<{
+      query_entity_id?: string;
+      indexed_files?: number;
+      indexed_chunks?: number;
+      rows?: {
+        file_id: string;
+        unit_id?: string;
+        path: string;
+        name: string;
+        kind: string;
+        snippet: string;
+        language: string;
+        matched_key_count?: number;
+        frechet_distance: number;
+        centroid_distance: number;
+        word_overlap: number;
+      }[];
+    }>('/v1/code/search', { query, limit }, opts);
   }
 
   codeComplete(payload: { prompt: string; path?: string; language?: string; ooda_rounds?: number }, opts?: RequestOptions) {
     return this.client.postJson<Record<string, unknown>>('/v1/code/completions', payload, { timeoutMs: 60_000, ...opts });
   }
 
-  compileRecipe(source: string, opts?: RequestOptions) {
-    return this.client.postJson<Record<string, unknown>>('/v1/recipe/compile', { source }, opts);
+  compileRecipe(recipe: string, opts?: RequestOptions) {
+    return this.client.postJson<Record<string, unknown>>('/v1/recipe/compile', { recipe }, opts);
+  }
+
+  quoteRecipe(recipe: string, opts?: RequestOptions) {
+    return this.client.postJson<Record<string, unknown>>('/v1/billing/recipe/quote', { recipe }, opts);
+  }
+
+  exportSynthesis(payload: Record<string, unknown>, opts?: RequestOptions) {
+    return this.client.postJson<Record<string, unknown>>('/v1/synthesis/export', payload, { timeoutMs: 120_000, ...opts });
+  }
+
+  quoteSynthesis(payload: Record<string, unknown>, opts?: RequestOptions) {
+    return this.client.postJson<Record<string, unknown>>('/v1/billing/synthesis/quote', payload, opts);
   }
 
   billingPlans(opts?: RequestOptions) {
@@ -248,7 +282,15 @@ export class WorkspaceApi {
   }
 
   billingKeys(opts?: RequestOptions) {
-    return this.client.getJson<Record<string, unknown>>('/v1/billing/keys', opts);
+    return this.client.getJson<{ keys?: Record<string, unknown>[] } & Record<string, unknown>>('/v1/billing/keys', opts);
+  }
+
+  createBillingKey(label: string, opts?: RequestOptions) {
+    return this.client.postJson<Record<string, unknown>>('/v1/billing/keys', { label }, opts);
+  }
+
+  revokeBillingKey(keyId: string, opts?: RequestOptions) {
+    return this.client.deleteJson<Record<string, unknown>>(`/v1/billing/keys/${encodeURIComponent(keyId)}`, opts);
   }
 
   royalties(opts?: RequestOptions) {

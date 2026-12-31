@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Cpu, FileCode2, GitBranch, Layers } from 'lucide-react';
 import { useResource } from '@laplace/sdk';
 import { Badge, BentoCell, BentoGrid, Button, DataGrid, Input, SheetCard, StateFrame } from '@laplace/ui';
+import styles from './DevelopersApp.module.css';
 
 interface ArchDiagram {
   id: string;
@@ -48,6 +49,8 @@ export function ArchitecturePage() {
   const [tab, setTab] = useState<'diagrams' | 'registrations' | 'lanes'>('diagrams');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [filter, setFilter] = useState('');
+  const [diagFilter, setDiagFilter] = useState('');
+  const [zoom, setZoom] = useState<'fit' | 'actual'>('fit');
 
   const catalog = useResource({
     key: 'dev:architecture-catalog',
@@ -55,7 +58,11 @@ export function ArchitecturePage() {
   });
 
   const diagrams = catalog.data?.diagrams ?? [];
-  const activeDiagram = diagrams.find((d) => d.id === selectedId) ?? diagrams[0] ?? null;
+  const filteredDiagrams = diagrams.filter((d) => {
+    const q = diagFilter.trim().toLowerCase();
+    return !q || `${d.title} ${d.kind} ${d.description}`.toLowerCase().includes(q);
+  });
+  const activeDiagram = filteredDiagrams.find((d) => d.id === selectedId) ?? diagrams.find((d) => d.id === selectedId) ?? filteredDiagrams[0] ?? null;
   const svgAsset = activeDiagram?.assets.find((a) => a.endsWith('.svg')) ?? activeDiagram?.assets.find((a) => a.endsWith('.png')) ?? null;
 
   const regs = (catalog.data?.registrations ?? []).filter((r) => {
@@ -86,10 +93,10 @@ export function ArchitecturePage() {
         >
           <StateFrame status={catalog.status} error={catalog.error} onRetry={() => catalog.reload()}>
             {catalog.data && (
-              <div>
-                <Badge tone="accent">{catalog.data.coverage.diagrams} diagrams</Badge>{' '}
-                <Badge tone="confirmed">{catalog.data.coverage.operations} operations</Badge>{' '}
-                <Badge>{catalog.data.coverage.registrations} registrations</Badge>{' '}
+              <div className={styles.proofSummary}>
+                <Badge tone="accent">{catalog.data.coverage.diagrams} diagrams</Badge>
+                <Badge tone="confirmed">{catalog.data.coverage.operations} operations</Badge>
+                <Badge>{catalog.data.coverage.registrations} registrations</Badge>
                 <Badge tone={catalog.data.conflicts.length > 0 ? 'contested' : 'confirmed'}>
                   {catalog.data.conflicts.length} conflicts
                 </Badge>
@@ -102,10 +109,14 @@ export function ArchitecturePage() {
       {tab === 'diagrams' && catalog.data && (
         <>
           <BentoCell span={4}>
-            <SheetCard title="Architecture Diagrams" subtitle="Select any diagram to inspect">
+            <SheetCard
+              title="Architecture Diagrams"
+              subtitle="Select any diagram to inspect"
+              actions={<Input type="search" aria-label="Filter diagrams" placeholder="Filter diagrams…" value={diagFilter} onChange={(e) => setDiagFilter(e.target.value)} />}
+            >
               <DataGrid
                 label="Architecture diagrams"
-                rows={diagrams}
+                rows={filteredDiagrams}
                 rowKey={(d) => d.id}
                 columns={[
                   {
@@ -123,9 +134,29 @@ export function ArchitecturePage() {
             </SheetCard>
           </BentoCell>
           <BentoCell span={8}>
-            <SheetCard title={activeDiagram?.title ?? 'Diagram Viewer'} subtitle={activeDiagram?.description ?? ''} fullscreenable>
+            <SheetCard
+              title={activeDiagram?.title ?? 'Diagram Viewer'}
+              subtitle={activeDiagram?.description ?? ''}
+              fullscreenable
+              actions={
+                <>
+                  <Button size="sm" variant={zoom === 'fit' ? 'primary' : 'ghost'} onClick={() => setZoom('fit')}>
+                    Fit Width
+                  </Button>
+                  <Button size="sm" variant={zoom === 'actual' ? 'primary' : 'ghost'} onClick={() => setZoom('actual')}>
+                    100% Scroll
+                  </Button>
+                </>
+              }
+            >
               {svgAsset ? (
-                <img src={`/architecture/${svgAsset}`} alt={activeDiagram?.title ?? 'Architecture diagram'} />
+                <div className={styles.diagramStage}>
+                  <img
+                    className={zoom === 'fit' ? styles.diagramImgFit : styles.diagramImgActual}
+                    src={`/architecture/${svgAsset}`}
+                    alt={activeDiagram?.title ?? 'Architecture diagram'}
+                  />
+                </div>
               ) : (
                 <p>No visual asset attached to this diagram entry.</p>
               )}

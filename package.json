@@ -18,6 +18,7 @@
     "build:deploy": "npm run build && node scripts/build-deploy.mjs",
     "lint:boundaries": "node scripts/check-boundaries.mjs",
     "test:unit": "npm run test --workspaces --if-present",
+    "test:code-search:desktop": "npm run build -w @laplace/sdk && node scripts/check-code-search.mjs",
     "workbench": "npm run dev -w @laplace/workbench",
     "build:workbench": "npm run build -w @laplace/workbench",
     "gen:api": "node scripts/gen-api.mjs",

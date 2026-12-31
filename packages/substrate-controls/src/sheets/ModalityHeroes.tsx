@@ -1,125 +1,13 @@
 import { useState } from 'react';
-import { chessApi, entityApi, useResource } from '@laplace/sdk';
-import { Badge, Button, SheetCard, StateFrame } from '@laplace/ui';
+import { entityApi } from '@laplace/sdk';
+import { Badge, Button, SheetCard } from '@laplace/ui';
 import { EntityChip } from '../core/EntityChip.js';
 import { MediaViewport } from '../media/MediaViewport.js';
-import { ChessBoard } from '../visuals/ChessBoard.js';
 import { registerModality, type ModalityRenderContext } from '../registry/modalityRegistry.js';
-import { CodeHero, DocumentHero, MathHero } from './ModalityHeroesExtra.js';
-
-function LexicalHero({ entity, raw, onSelectEntity }: ModalityRenderContext) {
-  const id = entity.ref.id;
-  const tax = useResource({
-    key: `taxonomy:${id}`,
-    read: (signal) => entityApi.fetchTaxonomy(id, { signal }),
-  });
-
-  const senses = (raw.senses ?? []).filter((s) => Boolean(s.synset_label));
-  const fallbackFacts =
-    senses.length === 0
-      ? (raw.salient_facts ?? []).filter((f) => Boolean(f.fact))
-      : [];
-
-  return (
-    <SheetCard title="Meanings, Glosses & Taxonomy" subtitle="Witnessed senses & hypernym/hyponym hierarchy">
-      {senses.length > 0 ? (
-        <ol>
-          {senses.slice(0, 8).map((s, i) => (
-            <li key={s.sense_id_hex ?? i}>
-              <span>{s.synset_label}</span>{' '}
-              {s.witnesses != null && <Badge>{s.witnesses} witnesses</Badge>}{' '}
-              {s.synset_id_hex && (
-                <EntityChip
-                  entity={{ id: s.synset_id_hex.toLowerCase(), label: 'Synset' }}
-                  onSelect={onSelectEntity}
-                />
-              )}
-            </li>
-          ))}
-        </ol>
-      ) : fallbackFacts.length > 0 ? (
-        <ol>
-          {fallbackFacts.slice(0, 8).map((f, i) => (
-            <li key={i}>
-              <span>{f.fact}</span> {f.witnesses != null && <Badge>{f.witnesses} witnesses</Badge>}
-            </li>
-          ))}
-        </ol>
-      ) : (
-        <p>No lexical glosses recorded directly on this handle yet.</p>
-      )}
-      {tax.data && ((tax.data.broader?.length ?? 0) > 0 || (tax.data.narrower?.length ?? 0) > 0) && (
-        <div>
-          {(tax.data.broader?.length ?? 0) > 0 && (
-            <div>
-              <strong>Broader:</strong>{' '}
-              {tax.data.broader!.slice(0, 10).map((b) => (
-                <EntityChip key={b.id_hex} entity={{ id: b.id_hex, label: b.label }} onSelect={onSelectEntity} />
-              ))}
-            </div>
-          )}
-          {(tax.data.narrower?.length ?? 0) > 0 && (
-            <div>
-              <strong>Narrower:</strong>{' '}
-              {tax.data.narrower!.slice(0, 10).map((n) => (
-                <EntityChip key={n.id_hex} entity={{ id: n.id_hex, label: n.label }} onSelect={onSelectEntity} />
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-    </SheetCard>
-  );
-}
-
-function ChessGameHero({ entity }: ModalityRenderContext) {
-  const [ply, setPly] = useState(0);
-  const [flipped, setFlipped] = useState(false);
-  const game = useResource({
-    key: `chess-game:${entity.ref.id}`,
-    read: (signal) => chessApi.game(entity.ref.id, { signal }),
-  });
-
-  const plies = game.data?.plies ?? [];
-  const current = plies[Math.min(ply, Math.max(0, plies.length - 1))];
-  const fen = current?.fen ?? 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
-
-  return (
-    <SheetCard
-      title="Recorded Chess Game"
-      subtitle={game.data ? `${game.data.white} vs ${game.data.black} · ${game.data.result ?? '*'}` : 'Replayable board'}
-      actions={
-        <Button size="sm" variant="ghost" onClick={() => setFlipped((v) => !v)}>
-          Flip board
-        </Button>
-      }
-    >
-      <StateFrame status={game.status} error={game.error} onRetry={() => game.reload()}>
-        <ChessBoard fen={fen} flipped={flipped} />
-        <div>
-          <Button size="sm" variant="secondary" disabled={ply <= 0} onClick={() => setPly(0)}>
-            Start
-          </Button>{' '}
-          <Button size="sm" variant="secondary" disabled={ply <= 0} onClick={() => setPly((p) => Math.max(0, p - 1))}>
-            Prev
-          </Button>{' '}
-          <Badge>
-            Ply {ply}/{plies.length}
-          </Badge>{' '}
-          <Button
-            size="sm"
-            variant="secondary"
-            disabled={ply >= plies.length - 1}
-            onClick={() => setPly((p) => Math.min(plies.length - 1, p + 1))}
-          >
-            Next
-          </Button>{' '}
-          {game.data?.eco && <Badge tone="accent">ECO {game.data.eco}</Badge>}
-        </div>
-      </StateFrame>
-    </SheetCard>
-  );
-}
+import { ChessGameHero, ChessPlayerHero, UnicodeHero } from './ChessAndUnicodeHeroes.js';
+import { CodeHero, DocumentHero, MathHero, WitnessHero } from './ModalityHeroesExtra.js';
+import { LexicalHero, WorldHero } from './WorldAndLexicalHeroes.js';
+import styles from './ModalityHeroes.module.css';
 
 function ClaimHero({ entity, onSelectEntity }: ModalityRenderContext) {
   const [note, setNote] = useState<string | null>(null);
@@ -140,45 +28,50 @@ function ClaimHero({ entity, onSelectEntity }: ModalityRenderContext) {
   }
 
   return (
-    <SheetCard title="Statement & Epistemic Standing" subtitle="Structured claim composition with direct witness feedback">
-      {stmt && stmt.parts.length > 0 ? (
-        <div>
-          {stmt.parts.map((p, idx) => (
-            <span key={`${p.id}:${idx}`}>
-              {idx > 0 ? ' · ' : ''}
-              <Badge>{p.role}</Badge>{' '}
-              <EntityChip entity={{ id: p.id, label: p.label }} onSelect={onSelectEntity} />
-            </span>
-          ))}
-        </div>
-      ) : (
-        <p>Claim entity {entity.ref.id}</p>
-      )}
-      <div>
-        <Button size="sm" variant="secondary" disabled={busy} onClick={() => void vote('confirm')}>
-          Confirm
-        </Button>{' '}
-        <Button size="sm" variant="secondary" disabled={busy} onClick={() => void vote('contest')}>
-          Contest
-        </Button>{' '}
-        <Button size="sm" variant="danger" disabled={busy} onClick={() => void vote('refute')}>
-          Refute
-        </Button>
-        {note && <p>{note}</p>}
-      </div>
-    </SheetCard>
-  );
-}
+    <SheetCard
+      title="Statement & Epistemic Standing"
+      subtitle="Structured claim composition with Glicko-2 standing and direct witness feedback"
+    >
+      <div className={styles.stack}>
+        {stmt && stmt.parts.length > 0 ? (
+          <div className={styles.claimTriple}>
+            {stmt.parts.map((p, idx) => (
+              <span key={`${p.id}:${idx}`} className={styles.chipRow}>
+                {idx > 0 && <span className={styles.mono}>→</span>}
+                <Badge tone={p.role === 'predicate' ? 'accent' : 'structural'}>{p.role}</Badge>
+                <EntityChip entity={{ id: p.id, label: p.label }} onSelect={onSelectEntity} />
+              </span>
+            ))}
+          </div>
+        ) : (
+          <p className={styles.mono}>Claim entity {entity.ref.id}</p>
+        )}
 
-function UnicodeHero({ entity }: ModalityRenderContext) {
-  const cp = entity.ref.label ? entity.ref.label.codePointAt(0) : undefined;
-  const hex = cp != null ? `U+${cp.toString(16).toUpperCase().padStart(4, '0')}` : 'Tier 0';
-  return (
-    <SheetCard title={`Unicode Specimen · ${hex}`} subtitle="Tier-0 S³ Super-Fibonacci atom in DUCET order">
-      <div aria-label="Glyph specimen">
-        <Badge tone="accent">{hex}</Badge>{' '}
-        <Badge>{entity.ref.label || '(control)'}</Badge>
-        {entity.coord && <Badge tone="structural">S³ ({entity.coord.map((v) => v.toFixed(3)).join(', ')})</Badge>}
+        {stmt && (
+          <div className={styles.chipRow}>
+            {stmt.rating != null && (
+              <Badge tone="confirmed">
+                Glicko-2 {Math.round(stmt.rating)} ± {Math.round(stmt.deviation ?? 0)}
+              </Badge>
+            )}
+            {stmt.confidence != null && <Badge tone="accent">Confidence {(stmt.confidence * 100).toFixed(1)}%</Badge>}
+            <Badge>{stmt.witnesses} witnesses</Badge>
+            <Badge>{stmt.matches} matches</Badge>
+          </div>
+        )}
+
+        <div className={styles.chipRow}>
+          <Button size="sm" variant="secondary" disabled={busy} onClick={() => void vote('confirm')}>
+            Confirm
+          </Button>
+          <Button size="sm" variant="secondary" disabled={busy} onClick={() => void vote('contest')}>
+            Contest
+          </Button>
+          <Button size="sm" variant="danger" disabled={busy} onClick={() => void vote('refute')}>
+            Refute
+          </Button>
+          {note && <span className={styles.muted}>{note}</span>}
+        </div>
       </div>
     </SheetCard>
   );
@@ -252,15 +145,15 @@ export function registerBuiltinModalities(): void {
   registerModality({
     id: 'lexical',
     label: 'Lexical & CILI',
-    description: 'Glosses, CILI cross-lingual highways, POS banks & taxonomy',
+    description: 'Glosses, CILI cross-lingual highways, POS banks & readings',
     renderHero: (ctx) => <LexicalHero {...ctx} />,
   });
 
   registerModality({
     id: 'world',
     label: 'World Entity',
-    description: 'Wikidata properties, aliases & taxonomic classes',
-    renderHero: (ctx) => <LexicalHero {...ctx} />,
+    description: 'Wikidata properties, highways & connected entity infobox',
+    renderHero: (ctx) => <WorldHero {...ctx} />,
   });
 
   registerModality({
@@ -273,69 +166,49 @@ export function registerBuiltinModalities(): void {
   registerModality({
     id: 'chess-player',
     label: 'Chess Player',
-    description: 'FIDE profile, linked handles & career standings',
-    renderHero: ({ entity }) => (
-      <SheetCard title="Chess Player Dossier" subtitle="Open full career, linked accounts, and game archives in Laplace Chess">
-        <p>
-          <strong>{entity.ref.label}</strong>
-        </p>
-        <a href={`/chess/players/${encodeURIComponent(entity.ref.label)}`}>
-          <Button variant="primary" size="sm">
-            Open full player career in Laplace Chess
-          </Button>
-        </a>
-      </SheetCard>
-    ),
+    description: 'Live FIDE profile, color splits, linked handles & recent games',
+    renderHero: (ctx) => <ChessPlayerHero {...ctx} />,
   });
 
   registerModality({
     id: 'math',
     label: 'Mathematics',
-    description: 'Formal math banks, formulas, sequences & proof dependencies',
+    description: 'Formal math banks, definitions & proof dependency graph',
     renderHero: (ctx) => <MathHero {...ctx} />,
   });
 
   registerModality({
     id: 'code',
     label: 'Source Code',
-    description: 'Tree-sitter AST composition & toolchain verification witnesses',
+    description: 'Tree-sitter AST composition, callers/callees & toolchain witnesses',
     renderHero: (ctx) => <CodeHero {...ctx} />,
   });
 
   registerModality({
     id: 'unicode',
     label: 'Unicode Atom',
-    description: 'Tier-0 codepoint specimen & S³ locality',
+    description: 'Tier-0 specimen, UTF-8 bytes, S³ form neighbors & compositions',
     renderHero: (ctx) => <UnicodeHero {...ctx} />,
   });
 
   registerModality({
     id: 'claim',
     label: 'Claim',
-    description: 'Structured assertion with Glicko-2 standing & feedback',
+    description: 'Structured assertion with Glicko-2 standing & witness feedback',
     renderHero: (ctx) => <ClaimHero {...ctx} />,
   });
 
   registerModality({
     id: 'document',
     label: 'Document',
-    description: 'File composition & multi-edition convergence',
+    description: 'File composition, metadata & edition convergence',
     renderHero: (ctx) => <DocumentHero {...ctx} />,
   });
 
   registerModality({
     id: 'witness',
     label: 'Witness / Source',
-    description: 'Testimony origin, trust tier & ingestion runs',
-    renderHero: ({ entity }) => (
-      <SheetCard title="Witness Trunk" subtitle="Source testimony provenance & run history">
-        <p>{entity.ref.label}</p>
-        <a href={`/admin/ingestion?source_id=${entity.ref.id}`}>
-          <Button variant="secondary" size="sm">
-            Inspect ingestion runs for this source
-          </Button>
-        </a>
-      </SheetCard>
-    ),
+    description: 'Testimony origin, trust standing & ingestion runs',
+    renderHero: (ctx) => <WitnessHero {...ctx} />,
   });
 }

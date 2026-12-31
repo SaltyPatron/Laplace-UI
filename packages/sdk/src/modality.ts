@@ -59,8 +59,12 @@ export function resolveModalities(entity: EntitySheetBootstrap): ModalityId[] {
     found.add('math');
   }
 
-  // 6. Source code / AST
-  if (kind.includes('code') || kind.includes('ast') || kind.includes('symbol') || kind.includes('function')) {
+  // 6. Source code / AST (never match Unicode "codepoint" or Tier-0 atoms)
+  if (
+    (entity.ref.tier ?? 0) > 0 &&
+    !kind.includes('codepoint') &&
+    (kind.includes('code') || kind.includes('ast') || kind.includes('symbol') || kind.includes('function'))
+  ) {
     found.add('code');
   }
 
@@ -69,13 +73,10 @@ export function resolveModalities(entity: EntitySheetBootstrap): ModalityId[] {
     found.add('world');
   }
 
-  // 8. Lexical / Concepts / CILI highways
-  if (
-    banks.upos ||
-    banks.lexfile ||
-    banks.wnframe ||
-    highways.some((h) => /^(i\d+|cili:|iso639:|pb:|vn:|fn:)/i.test(h))
-  ) {
+  // 8. Lexical / Concepts / CILI highways (skip empty lexical hero when chess-player has no lexical banks)
+  const hasLexicalBanks = Boolean(banks.upos || banks.lexfile || banks.wnframe);
+  const hasLexicalHighways = highways.some((h) => /^(i\d+|cili:|iso639:|pb:|vn:|fn:)/i.test(h));
+  if (hasLexicalBanks || hasLexicalHighways) {
     found.add('lexical');
   }
 

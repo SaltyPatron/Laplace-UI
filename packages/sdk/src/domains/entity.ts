@@ -24,11 +24,22 @@ import type {
 
 export * from './entityTypes.js';
 
-function strandState(mu?: number | null, witnesses?: number): StrandState {
+function strandState(
+  mu?: number | null,
+  witnesses?: number,
+  spiders?: { score?: number }[],
+): StrandState {
   if (!witnesses) return 'prior';
+  const scored = (spiders ?? []).filter((sp) => typeof sp.score === 'number' && Number.isFinite(sp.score));
+  if (scored.length > 0) {
+    const hasPos = scored.some((sp) => (sp.score as number) >= 0.5);
+    const hasNeg = scored.some((sp) => (sp.score as number) < 0.5);
+    if (hasPos && hasNeg) return 'contested';
+    if (hasNeg && !hasPos) return 'refuted';
+  }
   if (mu == null) return 'thin';
-  if (mu <= 1.5) return mu > 0.5 ? 'confirmed' : mu < 0.35 ? 'refuted' : 'thin';
-  return mu > 1500 ? 'confirmed' : mu < 1350 ? 'refuted' : 'thin';
+  if (mu <= 1.5) return mu >= 0.5 ? 'confirmed' : 'thin';
+  return mu >= 1500 ? 'confirmed' : 'thin';
 }
 
 export function mapConsensusToStrands(entity: RawEntityDetail): { strands: Strand[]; coverage: CoverageMeta } {
@@ -51,7 +62,7 @@ export function mapConsensusToStrands(entity: RawEntityDetail): { strands: Stran
       kind: `attested:${row.type}`,
       strength: row.eff_mu ?? null,
       uncertainty: null,
-      state: strandState(row.eff_mu, row.witnesses),
+      state: strandState(row.eff_mu, row.witnesses, row.spiders),
       spiders,
       claimId: row.claim_id_hex?.toLowerCase(),
     };
@@ -130,14 +141,38 @@ export class EntityApi {
     ]);
     const p = raw.physicalities?.[0];
     const resolvedTier = raw.tier ?? p?.tier ?? fast?.ref.tier ?? 0;
-    const standing = fast?.standing ?? (await this.fetchRecord(idHex, opts));
+    const rawStanding = fast?.standing ?? (await this.fetchRecord(idHex, opts));
+    const allRows = [...(raw.consensus_out ?? []), ...(raw.consensus_in ?? [])];
+    const distinctWitnesses = new Set<string>();
+    const highwaySet = new Set<string>(
+      fast?.highways?.length
+        ? fast.highways
+        : [
+            ...(raw.highway_list ? raw.highway_list.split(/[\s,;]+/).filter(Boolean) : []),
+            ...(raw.highway_say ? [raw.highway_say] : []),
+          ],
+    );
+    for (const row of allRows) {
+      for (const sp of row.spiders ?? []) {
+        if (sp.witness_id_hex) distinctWitnesses.add(sp.witness_id_hex.toLowerCase());
+      }
+      const lbl = (row.entity_label ?? '').trim();
+      const rel = (row.type ?? '').trim().toLowerCase();
+      if (/^Q\d+$/.test(lbl)) highwaySet.add(lbl);
+      const fideMatch = lbl.match(/^\[?FIDE\s*[·,:\s]\s*(\d+)\]?$/i);
+      if (fideMatch) highwaySet.add(`fide:${fideMatch[1]}`);
+      else if (rel === 'fide registered player name' || rel === 'chess.com username' || rel === 'lichess username') {
+        highwaySet.add('fide:linked');
+      }
+    }
+    const standing = rawStanding
+      ? {
+          ...rawStanding,
+          witnessCount: rawStanding.witnessCount > 0 ? rawStanding.witnessCount : distinctWitnesses.size,
+        }
+      : null;
     const media = fast ? fast.media : (resolvedTier >= 2 ? await this.fetchMediaMeta(idHex, opts) : null);
-    const highways = fast?.highways?.length
-      ? fast.highways
-      : [
-          ...(raw.highway_list ? raw.highway_list.split(/[\s,;]+/).filter(Boolean) : []),
-          ...(raw.highway_say ? [raw.highway_say] : []),
-        ];
+    const highways = [...highwaySet];
     const bootstrap: EntitySheetBootstrap = {
       ref: {
         id: raw.id_hex.toLowerCase(),
@@ -314,7 +349,7 @@ export class EntityApi {
   }
 
   fetchLexicon(idHex: EntityId, opts?: RequestOptions) {
-    return this.client.getJson<LexiconResponse>(`/v1/explore/lexicon?x=${encodeURIComponent(idHex)}`, opts);
+    return this.client.getJson<LexiconResponse>(`/v1/explore/lexicon?x=${encodeURIComponent(idHex)}&rounds=1`, opts);
   }
 
   fetchAdjacency(idHex: EntityId, limit = 40, opts?: RequestOptions) {

@@ -8,6 +8,7 @@ export * from './modality.js';
 export * from './domains/entity.js';
 export * from './domains/search.js';
 export * from './domains/chat.js';
+export * from './domains/receipts.js';
 export * from './domains/chess.js';
 export * from './domains/arena.js';
 export * from './domains/writer.js';

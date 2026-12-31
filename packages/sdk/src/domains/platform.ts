@@ -1,4 +1,6 @@
 import { defaultClient, type LaplaceClient, type RequestOptions } from '../client.js';
+import { codePageSize, mergeCodePage, type CodeHit, type CodeResults } from './codePage.js';
+export type { CodeHit, CodeResults } from './codePage.js';
 
 export interface IngestSourceEntry {
   kind: 'recipe_source' | 'direct_lane';
@@ -298,25 +300,23 @@ export class WorkspaceApi {
     return this.client.postBinary<Record<string, unknown>>(`/v1/content/${mode}/raw?${qs}`, body, 'application/octet-stream', opts);
   }
 
-  codeSearch(query: string, limit = 30, opts?: RequestOptions) {
+  codeSearch(query: string, limit = 30, opts: RequestOptions & { offset?: number } = {}) {
+    const { offset = 0, ...request } = opts;
     return this.client.postJson<{
       query_entity_id?: string;
       indexed_files?: number;
       indexed_chunks?: number;
-      rows?: {
-        file_id: string;
-        unit_id?: string;
-        path: string;
-        name: string;
-        kind: string;
-        snippet: string;
-        language: string;
-        matched_key_count?: number;
-        frechet_distance: number;
-        centroid_distance: number;
-        word_overlap: number;
-      }[];
-    }>('/v1/code/search', { query, limit }, opts);
+      rows?: CodeHit[];
+    }>('/v1/code/search', { query, limit, offset }, request);
+  }
+
+  async codeSearchPage(query: string, previous?: CodeResults, opts?: RequestOptions): Promise<CodeResults> {
+    if (previous && (previous.query !== query || !previous.nextFile)) {
+      throw new Error('This search has no matching continuation.');
+    }
+    // The endpoint counts files on this page only. One extra file proves continuation.
+    const { rows } = await this.codeSearch(query, codePageSize + 1, { ...opts, offset: previous?.rows.length ?? 0 });
+    return mergeCodePage(query, rows, previous);
   }
 
   codeComplete(payload: { prompt: string; path?: string; language?: string; ooda_rounds?: number }, opts?: RequestOptions) {

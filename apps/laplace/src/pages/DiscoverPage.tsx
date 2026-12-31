@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowUpRight, BookOpen, Code2, Compass, Crown, Gamepad2, Image, Search, Sigma, Sparkles } from 'lucide-react';
 import { defaultClient, searchApi, useResource } from '@laplace/sdk';
@@ -64,9 +64,8 @@ const MODALITY_PORTALS = [
 ];
 
 function isHumanReadableHighlight(subject: string, relation: string, object: string): boolean {
-  if (!subject || !object) return false;
+  if (!subject || !relation || !object) return false;
   if (subject.startsWith('[') || object.startsWith('[')) return false;
-  if (/cldr|word_relations|meronym\.n|holonym\.n/i.test(`${subject} ${relation} ${object}`)) return false;
   return true;
 }
 
@@ -75,14 +74,23 @@ export function DiscoverPage() {
   const navigate = useNavigate();
   const query = params.get('q') ?? '';
   const [draft, setDraft] = useState(query);
-  const [offset, setOffset] = useState(0);
+  useEffect(() => setDraft(query), [query]);
+  const requestedOffset = Number(params.get('offset'));
+  const offset = Number.isSafeInteger(requestedOffset) && requestedOffset > 0 ? requestedOffset : 0;
+  function setOffset(value: number) {
+    const next = new URLSearchParams(params);
+    if (value) next.set('offset', String(value));
+    else next.delete('offset');
+    setParams(next);
+  }
+  const [expandedMedia, setExpandedMedia] = useState(false);
   const [showAllBands, setShowAllBands] = useState(false);
   const limit = 36;
 
   const browse = useResource({
     key: `discover:browse:${query}:${offset}:${limit}`,
     enabled: query.trim().length > 0,
-    read: (signal) => searchApi.browse({ query: query.trim(), offset, limit, capacity: 2048 }, { signal }),
+    read: (signal) => searchApi.browse({ query, offset, limit, capacity: 2048 }, { signal }),
     isEmpty: (d) => (d.hits?.length ?? 0) === 0,
     isPartial: (d) => Boolean(d.receipt?.candidate_truncated),
   });
@@ -108,14 +116,14 @@ export function DiscoverPage() {
 
   function runSearch(term: string) {
     const clean = term.trim();
-    setOffset(0);
-    setDraft(clean);
+    setDraft(clean ? term : '');
     if (/^[0-9a-f]{32}$/i.test(clean)) {
       navigate(`/entity/${clean.toLowerCase()}`);
       return;
     }
     const next = new URLSearchParams(params);
-    if (clean) next.set('q', clean);
+    next.delete('offset');
+    if (clean) next.set('q', term);
     else next.delete('q');
     setParams(next);
   }
@@ -129,16 +137,8 @@ export function DiscoverPage() {
       .slice(0, showAllBands ? 6 : 3)
       .map((edge) => ({ band: band.name, edge })),
   );
-  const mediaItems = (() => {
-    const byLabel = new Map<string, (NonNullable<typeof mediaGallery.data>['items'])[number]>();
-    for (const item of mediaGallery.data?.items ?? []) {
-      const prev = byLabel.get(item.label);
-      if (!prev || (item.codec === 'lp-image-v2' && prev.codec !== 'lp-image-v2')) {
-        byLabel.set(item.label, item);
-      }
-    }
-    return [...byLabel.values()].slice(0, 12);
-  })();
+  const mediaItems = mediaGallery.data?.items ?? [];
+  const visibleMedia = expandedMedia ? mediaItems : mediaItems.slice(0, 12);
 
   return (
     <BentoGrid>
@@ -201,7 +201,7 @@ export function DiscoverPage() {
             title={`Results for “${query}”`}
             subtitle="Open any result to inspect its 4-plane Modality Character Sheet"
             coverage={
-              browse.data
+              browse.data && !browse.busy && !browse.error
                 ? {
                     loaded: hits.length,
                     total: browse.data.receipt.candidate_truncated ? null : browse.data.receipt.matched_entities,
@@ -216,7 +216,7 @@ export function DiscoverPage() {
               status={browse.status}
               error={browse.error}
               emptyMessage={
-                browse.data?.receipt.candidate_truncated
+                offset > 0 ? 'No results at this offset. Return to the first page.' : browse.data?.receipt.candidate_truncated
                   ? 'No matches in the examined frontier. Try refining the query.'
                   : `No witnessed entities matched “${query}”.`
               }
@@ -235,15 +235,16 @@ export function DiscoverPage() {
                   </Link>
                 ))}
               </div>
-              <div className={styles.rowBar}>
-                <Button size="sm" variant="ghost" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - limit))}>
-                  Previous
-                </Button>
-                <Button size="sm" variant="ghost" disabled={hits.length < limit} onClick={() => setOffset(offset + limit)}>
-                  Next page
-                </Button>
-              </div>
             </StateFrame>
+            <div className={styles.rowBar}>
+              {offset > 0 && <Button size="sm" variant="ghost" onClick={() => setOffset(0)}>First page</Button>}
+              <Button size="sm" variant="ghost" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - limit))}>
+                Previous
+              </Button>
+              <Button size="sm" variant="ghost" disabled={browse.busy || !!browse.error || hits.length < limit || offset + hits.length >= (browse.data?.receipt.matched_entities ?? 0)} onClick={() => setOffset(offset + limit)}>
+                Next page
+              </Button>
+            </div>
           </SheetCard>
         </BentoCell>
       ) : (
@@ -281,9 +282,9 @@ export function DiscoverPage() {
           <BentoCell span={12}>
             <SheetCard
               title="Realized Media Gallery"
-              subtitle="Discovered dynamically from substrate media witnesses · O(patch) thumbnails reconstructed live from PostgreSQL"
+              subtitle="Preview from media witnesses. Assets with the same label keep their own identity."
               icon={<Image size={16} />}
-              coverage={mediaGallery.data ? { loaded: mediaItems.length, total: mediaItems.length, truncated: false, scope: 'assets' } : null}
+              coverage={mediaGallery.data ? { loaded: visibleMedia.length, total: mediaItems.length, truncated: false, scope: 'assets in this preview' } : null}
             >
               <StateFrame
                 status={mediaGallery.status}
@@ -292,7 +293,7 @@ export function DiscoverPage() {
                 onRetry={() => mediaGallery.reload()}
               >
                 <div className={styles.mediaGallery}>
-                  {mediaItems.map((item) => (
+                  {visibleMedia.map((item) => (
                     <Link key={item.id_hex} to={`/entity/${item.id_hex}`} className={styles.mediaTile}>
                       <div className={styles.mediaThumbWrap}>
                         <img
@@ -314,6 +315,11 @@ export function DiscoverPage() {
                     </Link>
                   ))}
                 </div>
+                {mediaItems.length > 12 && (
+                  <Button size="sm" onClick={() => setExpandedMedia(!expandedMedia)}>
+                    {expandedMedia ? 'Show fewer assets' : `Show all ${mediaItems.length} preview assets`}
+                  </Button>
+                )}
               </StateFrame>
             </SheetCard>
           </BentoCell>
@@ -365,10 +371,10 @@ export function DiscoverPage() {
           </BentoCell>
 
           <BentoCell span={5}>
-            <SheetCard title="Witnessed Corpora" subtitle="Click any witness to open its provenance sheet" icon={<BookOpen size={16} />}>
+            <SheetCard title="Witnessed Corpora" subtitle={`${(sources.data?.sources?.length ?? 0).toLocaleString()} attested sources`} icon={<BookOpen size={16} />}>
               <StateFrame status={sources.status} error={sources.error} onRetry={() => sources.reload()}>
                 <div className={styles.rowBar}>
-                  {(sources.data?.sources ?? []).slice(0, 28).map((src, idx) => {
+                  {(sources.data?.sources ?? []).map((src, idx) => {
                     const label = src.name || src.key || src.source_slug || 'Source';
                     const kind = src.category || src.layer || src.stage;
                     return src.id_hex || src.source_id ? (

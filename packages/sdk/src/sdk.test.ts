@@ -4,7 +4,92 @@ import { SubstrateCache } from './cache.js';
 import { formatCoverageSummary, isHonestEmpty } from './coverage.js';
 import { resolveModalities } from './modality.js';
 import { useTrailStore } from './trail.js';
+import { codePageSize, mergeCodePage, type CodeHit } from './domains/codePage.js';
+import { mapConsensusToStrands } from './domains/entity.js';
+import { WorkspaceApi } from './domains/platform.js';
+import { exhaustedLimit, matchReceipt, proofOutcome, receiptTarget } from './domains/receipts.js';
 import type { EntitySheetBootstrap } from './types.js';
+
+describe('witnessed receipt contract', () => {
+  const session = 'test.session';
+  const turn_id = 'a'.repeat(32);
+  const response_id = 'b'.repeat(32);
+  const params = new URLSearchParams({ session, turn_id, response_id });
+  const target = receiptTarget(params);
+  const proof = { session, turn_id, response_id, witnessed: true, steps: [{ step: 1, event: 'resolve' }] };
+
+  it('requires all three IDs, a witnessed turn and the original response', () => {
+    const original = { proof, response: '' };
+    assert.deepEqual(matchReceipt(target, original), { session, original });
+    for (const change of [{ session: 'other' }, { turn_id: response_id }, { response_id: turn_id }, { witnessed: false }, { steps: undefined }]) {
+      assert.throws(() => matchReceipt(target, { response: '', proof: { ...proof, ...change } }));
+    }
+    assert.throws(() => matchReceipt(target, []));
+    assert.throws(() => receiptTarget(new URLSearchParams({ session, turn_id })));
+    assert.throws(() => receiptTarget(new URLSearchParams({ session, turn: '1' })));
+    assert.throws(() => receiptTarget(new URLSearchParams(params + '&session=other')));
+  });
+
+  it('keeps session lists distinct from single-turn receipts and rejects duplicates', () => {
+    const list = receiptTarget(new URLSearchParams({ session }));
+    const ref = { turnId: turn_id, responseId: response_id, recordedAt: '2026-12-30T12:00:00Z' };
+    assert.deepEqual(matchReceipt(list, [ref]), { session, items: [ref] });
+    assert.throws(() => matchReceipt(list, [ref, ref]));
+    assert.throws(() => matchReceipt(list, { proof, response: '' }));
+  });
+
+  it('never treats a trace, an error or an exhausted envelope as a completed answer', () => {
+    assert.equal(proofOutcome(proof), 'UNKNOWN');
+    assert.equal(proofOutcome({ ...proof, disposition: 'truncated: compute envelope exhausted' }), 'TRUNCATED');
+    assert.equal(proofOutcome({ ...proof, disposition: 'error: offline' }), 'ERROR');
+    assert.equal(proofOutcome({ ...proof, disposition: 'abstained: unknown entity' }), 'ABSTAINED');
+    const complete = { ...proof, disposition: 'complete: every obligation is grounded' };
+    assert.equal(proofOutcome({ ...complete, work: { truncated: '0', exhausted_reason: 0 } }), 'COMPLETE');
+    assert.equal(proofOutcome({ ...complete, work: { truncated: 1 } }), 'TRUNCATED');
+    assert.equal(proofOutcome({ ...complete, work: { exhausted_reason: '2' } }), 'TRUNCATED');
+    assert.equal(exhaustedLimit({ exhausted_reason: 2 }), 'Database probes');
+    assert.equal(exhaustedLimit({ exhausted_reason: 94 }), '94');
+  });
+});
+
+describe('code search pagination contract', () => {
+  const files: CodeHit[] = Array.from({ length: 2 * codePageSize + 1 }, (_, i) => ({
+    file_id: String(i), path: 'src/' + i, name: 'unit', kind: 'file', snippet: '', language: 'ts',
+    frechet_distance: 0, centroid_distance: 0, word_overlap: 0,
+  }));
+  const first = mergeCodePage('unit', files.slice(0, codePageSize + 1));
+
+  it('proves completion at zero, one full page or two full pages', () => {
+    assert.equal(mergeCodePage('unit', []).coverage.total, 0);
+    assert.equal(mergeCodePage('unit', files.slice(0, codePageSize)).coverage.total, codePageSize);
+    assert.equal(first.coverage.total, null);
+    assert.equal(first.coverage.cursor, String(codePageSize));
+    const last = mergeCodePage('unit', files.slice(codePageSize, -1), first);
+    assert.deepEqual(last.rows, files.slice(0, -1));
+    assert.equal(last.coverage.total, 2 * codePageSize);
+    assert.equal(last.coverage.truncated, false);
+    assert.equal(last.coverage.cursor, null);
+  });
+
+  it('rejects missing data, duplicated IDs and shifted pages without destroying the previous result', () => {
+    assert.throws(() => mergeCodePage('unit', undefined), /Invalid/);
+    assert.throws(() => mergeCodePage('unit', files), /Invalid/);
+    assert.throws(() => mergeCodePage('unit', [{ ...files[0]!, file_id: '' }]), /Invalid/);
+    assert.throws(() => mergeCodePage('unit', [files[0]!, files[0]!]), /order changed/);
+    assert.throws(() => mergeCodePage('unit', [], first), /order changed/);
+    assert.throws(() => mergeCodePage('unit', files.slice(codePageSize + 1), first), /order changed/);
+    assert.throws(() => mergeCodePage('unit', [files[codePageSize]!, files[0]!], first), /order changed/);
+    const retry = mergeCodePage('unit', files.slice(codePageSize), first);
+    assert.equal(first.rows.length, codePageSize);
+    assert.deepEqual(mergeCodePage('unit', files.slice(-1), retry).rows, files);
+  });
+
+  it('refuses to resume a different query or a finished search before sending requests', async () => {
+    const api = new WorkspaceApi();
+    await assert.rejects(api.codeSearchPage('other', first), /no matching continuation/);
+    await assert.rejects(api.codeSearchPage('unit', mergeCodePage('unit', [])), /no matching continuation/);
+  });
+});
 
 describe('@laplace/sdk core guarantees', () => {
   it('coalesces concurrent reads for the same key and preserves shared work if only one reader aborts', async () => {
@@ -69,6 +154,82 @@ describe('@laplace/sdk core guarantees', () => {
       standing: null,
     };
     assert.deepEqual(resolveModalities(dog), ['world', 'lexical']);
+
+    const codepointA: EntitySheetBootstrap = {
+      ref: { id: 'c'.repeat(32), label: 'A', tier: 0, kind: 'codepoint' },
+      exists: true,
+      coord: [0.1, 0.2, 0.3, 0.4],
+      hilbert: '04e6',
+      size: 0,
+      banks: {},
+      highways: [],
+      media: null,
+      standing: null,
+    };
+    assert.deepEqual(resolveModalities(codepointA), ['unicode']);
+
+    const carlsen: EntitySheetBootstrap = {
+      ref: { id: 'd'.repeat(32), label: 'MagnusCarlsen', tier: 1 },
+      exists: true,
+      coord: null,
+      hilbert: null,
+      size: 13,
+      banks: {},
+      highways: ['fide:1503014', 'Q106807'],
+      media: null,
+      standing: null,
+    };
+    assert.deepEqual(resolveModalities(carlsen), ['chess-player', 'world']);
+  });
+
+  it('classifies Glicko-2 conservative confidence strands without falsely marking positive thin claims refuted', () => {
+    const { strands } = mapConsensusToStrands({
+      id_hex: 'a'.repeat(32),
+      label: 'Albert Einstein',
+      exists: true,
+      consensus_out: [
+        {
+          direction: 'out',
+          type: 'author',
+          entity_id_hex: 'b'.repeat(32),
+          entity_label: 'Relativity',
+          eff_mu: 0.053,
+          witnesses: 1,
+          spiders: [{ witness_id_hex: '1'.repeat(32), witness_label: 'Wikidata', trust: 0.9, games: 1, score: 1 }],
+        },
+        {
+          direction: 'out',
+          type: 'instance of',
+          entity_id_hex: 'c'.repeat(32),
+          entity_label: 'human',
+          eff_mu: 0.78,
+          witnesses: 4,
+          spiders: [{ witness_id_hex: '1'.repeat(32), witness_label: 'Wikidata', trust: 0.9, games: 4, score: 1 }],
+        },
+        {
+          direction: 'out',
+          type: 'disputed',
+          entity_id_hex: 'd'.repeat(32),
+          entity_label: 'X',
+          eff_mu: 0.12,
+          witnesses: 2,
+          spiders: [
+            { witness_id_hex: '1'.repeat(32), witness_label: 'W1', trust: 0.9, games: 1, score: 1 },
+            { witness_id_hex: '2'.repeat(32), witness_label: 'W2', trust: 0.9, games: 1, score: 0 },
+          ],
+        },
+        {
+          direction: 'out',
+          type: 'falsehood',
+          entity_id_hex: 'e'.repeat(32),
+          entity_label: 'Y',
+          eff_mu: 0.04,
+          witnesses: 1,
+          spiders: [{ witness_id_hex: '2'.repeat(32), witness_label: 'W2', trust: 0.9, games: 1, score: 0 }],
+        },
+      ],
+    });
+    assert.deepEqual(strands.map((s) => s.state), ['thin', 'confirmed', 'contested', 'refuted']);
   });
 
   it('preserves trail entries and drafts across navigation', () => {

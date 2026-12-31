@@ -36,12 +36,21 @@ export function AdminActivityPanel() {
   const act = useResource({
     key: `admin:activity:${minSeconds}:${includeIdle}`,
     read: (s) => adminApi.activity(minSeconds, includeIdle, 500, { signal: s }),
+    isPartial: (data) => data.truncated_at != null,
+    isEmpty: (data) => data.truncated_at == null && data.rows?.length === 0,
   });
 
   const rows = useMemo(() => {
     const raw = (act.data?.rows ?? []) as unknown as ActivityRow[];
     return [...raw].sort((a, b) => (b.query_seconds ?? 0) - (a.query_seconds ?? 0));
   }, [act.data]);
+  const truncated = act.data?.truncated_at != null;
+  const coverage = act.data?.rows ? {
+    loaded: rows.length,
+    total: truncated ? null : rows.length,
+    truncated,
+    scope: 'backends matching the current filters',
+  } : undefined;
 
   async function signalBackend(row: ActivityRow, kind: 'cancel' | 'terminate') {
     setBusyPid(row.pid);
@@ -67,7 +76,8 @@ export function AdminActivityPanel() {
     <BentoGrid>
       <BentoCell span={12}>
         <SheetCard
-          title={`PostgreSQL Live Activity (${rows.length})`}
+          title="PostgreSQL Live Activity"
+          coverage={coverage}
           subtitle="Active & waiting substrate backends via ops.activity() — cancel slow queries or terminate stuck sessions"
           icon={<Activity size={16} />}
           actions={
@@ -96,6 +106,7 @@ export function AdminActivityPanel() {
             <DataGrid
               label="PostgreSQL backends"
               rows={rows}
+              coverage={coverage}
               rowKey={(r) => String(r.pid)}
               columns={[
                 { key: 'pid', label: 'PID', render: (r) => <code>{r.pid}{r.is_self ? ' (self)' : ''}</code> },

@@ -16,10 +16,10 @@ interface Turn {
   performance?: ChatPerformance;
 }
 
-export function AskPage() {
+export function AskPage({ initialMode = 'chat' }: { initialMode?: 'chat' | 'trace' }) {
   const [params] = useSearchParams();
   const subjectId = params.get('subject') ?? undefined;
-  const [mode, setMode] = useState<'chat' | 'trace'>('chat');
+  const [mode, setMode] = useState(initialMode);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [input, setInput] = useState('');
   const [firmware, setFirmware] = useState('program');
@@ -30,11 +30,12 @@ export function AskPage() {
   const abortRef = useRef<AbortController | null>(null);
 
   // PostgreSQL Reasoning Walk state
-  const [walkPrompt, setWalkPrompt] = useState('How does lightning work?');
-  const [walkSteps, setWalkSteps] = useState('32');
-  const [walkDepth, setWalkDepth] = useState('4');
-  const [walkBeam, setWalkBeam] = useState('8');
-  const [walkTrace, setWalkTrace] = useState<ForwardTraceStep[]>([]);
+  const [walkPrompt, setWalkPrompt] = useState(params.get('prompt') ?? params.get('q') ?? '');
+  const [walkSteps, setWalkSteps] = useState(params.get('steps') ?? '32');
+  const [walkDepth, setWalkDepth] = useState(params.get('depth') ?? '4');
+  const [walkBeam, setWalkBeam] = useState(params.get('beam') ?? params.get('fanout') ?? '8');
+  const [walkTopK, setWalkTopK] = useState(params.get('top_k') ?? '10');
+  const [walkTrace, setWalkTrace] = useState<ForwardTraceStep[]>();
   const [walkBusy, setWalkBusy] = useState(false);
   const [walkErr, setWalkErr] = useState<string | null>(null);
 
@@ -46,8 +47,8 @@ export function AskPage() {
   const fwList = firmwares.data?.data ?? firmwares.data?.firmwares ?? [];
 
   async function send() {
-    const prompt = input.trim();
-    if (!prompt || busy) return;
+    const prompt = input;
+    if (!prompt.trim() || busy) return;
     setInput('');
     setBusy(true);
     const userId = `u-${Date.now()}`;
@@ -102,16 +103,25 @@ export function AskPage() {
 
   async function runWalk() {
     if (!walkPrompt.trim() || walkBusy) return;
+    setWalkTrace(undefined);
+    if (![walkSteps, walkDepth, walkBeam, walkTopK].every(v => Number.isSafeInteger(Number(v)) && Number(v) > 0)) {
+      setWalkErr('Steps, depth, beam and top K must be positive whole numbers.');
+      return;
+    }
     setWalkBusy(true);
     setWalkErr(null);
     try {
       const res = await chatApi.explainReport({
-        prompt: walkPrompt.trim(),
-        steps: Number(walkSteps) || 32,
-        depth: Number(walkDepth) || 4,
-        beam: Number(walkBeam) || 8,
+        prompt: walkPrompt,
+        steps: Number(walkSteps),
+        depth: Number(walkDepth),
+        beam: Number(walkBeam),
+        top_k: Number(walkTopK),
       });
-      setWalkTrace(res.trace ?? []);
+      if (res.trace_origin !== 'postgres_forward_trace' || !Array.isArray(res.trace)) {
+        throw new Error('The response did not contain a PostgreSQL trace.');
+      }
+      setWalkTrace(res.trace);
     } catch (e) {
       setWalkErr(e instanceof Error ? e.message : String(e));
     } finally {
@@ -219,18 +229,20 @@ export function AskPage() {
         </>
       ) : (
         <BentoCell span={12}>
-          <SheetCard title="PostgreSQL Reasoning Walk (/v1/explain/report)" subtitle="Inspect every route and emission step across trajectories and attested relations" icon={<Compass size={16} />}>
-            <div className={styles.rowBar}>
+          <SheetCard title="PostgreSQL Reasoning Walk (/v1/explain/report)" subtitle="Run a new exploration with these limits. Saved receipts show the original chat turn." icon={<Compass size={16} />}>
+            <fieldset className={styles.rowBar} disabled={walkBusy} onChange={() => { setWalkTrace(undefined); setWalkErr(null); }}>
               <Input aria-label="Walk prompt" value={walkPrompt} onChange={(e) => setWalkPrompt(e.target.value)} placeholder="Prompt to trace…" />
               <Input aria-label="Steps" type="number" value={walkSteps} onChange={(e) => setWalkSteps(e.target.value)} />
               <Input aria-label="Depth" type="number" value={walkDepth} onChange={(e) => setWalkDepth(e.target.value)} />
               <Input aria-label="Beam" type="number" value={walkBeam} onChange={(e) => setWalkBeam(e.target.value)} />
+              <Input aria-label="Top K" type="number" min={1} value={walkTopK} onChange={(e) => setWalkTopK(e.target.value)} />
               <Button variant="primary" disabled={walkBusy || !walkPrompt.trim()} onClick={() => void runWalk()}>
                 {walkBusy ? 'Tracing…' : 'Run Trace'}
               </Button>
-            </div>
-            <StateFrame status={walkBusy ? 'loading' : walkErr ? 'error' : 'ready'} error={walkErr ? new Error(walkErr) : null}>
-              {walkTrace.length > 0 && (
+            </fieldset>
+            <StateFrame status={walkBusy ? 'loading' : walkErr ? 'error' : !walkTrace ? 'idle' : walkTrace.length ? 'ready' : 'empty'}
+              emptyMessage="PostgreSQL returned no trace steps for these inputs." error={walkErr ? new Error(walkErr) : null}>
+              {walkTrace && walkTrace.length > 0 && (
                 <DataGrid
                   label="PostgreSQL reasoning trace"
                   rows={walkTrace}
@@ -248,8 +260,8 @@ export function AskPage() {
                           <span>{s.entity ?? '—'}</span>
                         ),
                     },
-                    { key: 'relation', label: 'Support Relation', render: (s) => <span>{s.support_relation ?? 'sequence'}</span> },
-                    { key: 'cands', label: 'Candidates', render: (s) => <code>{(s.candidate_count ?? 0).toLocaleString()}</code> },
+                    { key: 'relation', label: 'Support Relation', render: (s) => <span>{s.support_relation ?? '—'}</span> },
+                    { key: 'cands', label: 'Candidates', render: (s) => <code>{s.candidate_count?.toLocaleString() ?? '—'}</code> },
                     { key: 'rating', label: 'Standing', render: (s) => <code>{s.support_rating != null ? `${Math.round(s.support_rating)}${s.support_rd != null ? ` ±${Math.round(s.support_rd)}` : ''}` : '—'}</code> },
                   ]}
                 />

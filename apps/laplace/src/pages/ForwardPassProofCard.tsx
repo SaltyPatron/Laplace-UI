@@ -1,16 +1,8 @@
 import { Link } from 'react-router-dom';
 import { ShieldCheck } from 'lucide-react';
-import type { ChatPerformance, ForwardPassProof } from '@laplace/sdk';
+import { exhaustedLimit, proofOutcome, type ChatPerformance, type ForwardPassProof } from '@laplace/sdk';
 import { Badge, DataGrid, SheetCard } from '@laplace/ui';
 import styles from './Pages.module.css';
-
-function resolveAction(proof: ForwardPassProof): { label: string; tone: 'confirmed' | 'contested' | 'refuted' } {
-  const raw = (proof.disposition ?? '').trim();
-  if (/refus|denied|blocked|forbid/i.test(raw)) return { label: 'REFUSE', tone: 'refuted' };
-  if (/abstain|unresolved|nothing emitted|no claim/i.test(raw)) return { label: 'ABSTAIN', tone: 'contested' };
-  if (proof.ooda?.unverified === true || /contest|unverified|disput|ambig/i.test(raw)) return { label: 'CONTESTED', tone: 'contested' };
-  return (proof.steps?.length ?? 0) > 0 || raw ? { label: 'ANSWER', tone: 'confirmed' } : { label: 'UNKNOWN', tone: 'contested' };
-}
 
 function formatWallUs(wallUs?: number | null): string {
   if (wallUs == null || !Number.isFinite(wallUs)) return '—';
@@ -24,7 +16,8 @@ export function ForwardPassProofCard({
   proof: ForwardPassProof;
   performance?: ChatPerformance;
 }) {
-  const action = resolveAction(proof);
+  const outcome = proofOutcome(proof);
+  const limit = exhaustedLimit(proof.work);
   const wallUs = proof.work?.wall_us ?? proof.wall_us;
   const dbProbes = proof.work?.db_probes ?? proof.db_probes;
   const oodaRounds = proof.ooda?.rounds_run ?? proof.ooda_rounds_run;
@@ -39,10 +32,11 @@ export function ForwardPassProofCard({
       icon={<ShieldCheck size={16} />}
       actions={
         <div className={styles.rowBar}>
-          <Badge tone={action.tone}>{action.label}</Badge>
+          <Badge tone={outcome === 'COMPLETE' ? 'confirmed' : outcome === 'ERROR' || outcome === 'REFUSED' ? 'refuted' : 'contested'}>{outcome}</Badge>
+          {limit && <Badge tone="contested">Limit reached · {limit}</Badge>}
           {proof.disposition && <Badge>{proof.disposition}</Badge>}
           {proof.firmware && <Badge tone="accent">firmware: {proof.firmware}</Badge>}
-          {proof.witnessed && <Badge tone="confirmed">witnessed #{proof.ordinal ?? 0}</Badge>}
+          {proof.witnessed && <Badge tone="confirmed">witnessed{proof.ordinal != null && ' #' + proof.ordinal}</Badge>}
         </div>
       }
     >
@@ -62,17 +56,22 @@ export function ForwardPassProofCard({
           </div>
           <div className={styles.proofStat}>
             <span className={styles.proofLabel}>OODA Rounds</span>
-            <strong>{oodaRounds ?? 0}</strong>
+            <strong>{oodaRounds ?? '—'}</strong>
           </div>
           {performance?.elapsed_ms != null && (
             <div className={styles.proofStat}>
               <span className={styles.proofLabel}>Elapsed / Tokens</span>
-              <strong>{Number(performance.elapsed_ms).toFixed(0)} ms · {performance.output_words ?? 0} words</strong>
+              <strong>{Number(performance.elapsed_ms).toFixed(0)} ms · {performance.output_words ?? '—'} words</strong>
             </div>
           )}
         </div>
 
         <div className={styles.rowBar}>
+          {proof.witnessed && proof.session && proof.turn_id && proof.response_id && (
+            <Link to={'/explore/walk?' + new URLSearchParams({
+              session: proof.session, turn_id: proof.turn_id, response_id: proof.response_id,
+            })}>Open original receipt</Link>
+          )}
           {proof.session && <Badge>session: {proof.session.slice(0, 12)}</Badge>}
           {proof.turn_id && <Link to={`/entity/${proof.turn_id}`}><Badge tone="accent">turn: {proof.turn_id.slice(0, 12)}…</Badge></Link>}
           {proof.prompt_id && <Link to={`/entity/${proof.prompt_id}`}><Badge>prompt: {proof.prompt_id.slice(0, 12)}…</Badge></Link>}

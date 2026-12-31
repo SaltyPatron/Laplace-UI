@@ -60,7 +60,15 @@ export interface ForwardPassProof {
   top_salience?: number | null;
   wall_us?: number | null;
   db_probes?: number | null;
-  work?: { wall_us?: number; db_probes?: number; preset?: string; rows?: number; truncated?: string | null } | null;
+  work?: {
+    wall_us?: number | string;
+    db_probes?: number | string;
+    preset?: string;
+    rows_scanned?: number | string;
+    rows?: number;
+    truncated?: boolean | number | string | null;
+    exhausted_reason?: number | string | null;
+  } | null;
   ooda?: { rounds_run?: number; verified?: number | boolean; unverified?: number | boolean; culprit_id?: string | null; culprit_contrast?: number | null } | null;
   ooda_rounds_run?: number | null;
   ooda_verified?: number | boolean | null;

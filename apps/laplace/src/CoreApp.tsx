@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Compass, Feather, FolderKanban, GitCompare, MessageSquare, Orbit, Settings } from 'lucide-react';
 import { defaultClient } from '@laplace/sdk';
 import { AppChrome, CommandBar } from '@laplace/ui';
@@ -11,11 +11,36 @@ import { EntitySheetPage } from './pages/EntitySheetPage.js';
 import { ExploreHubPage } from './pages/ExploreHubPage.js';
 import { NotFoundPage } from './pages/NotFoundPage.js';
 import { WorkspacePage } from './pages/WorkspacePage.js';
+import { SavedReceiptsPage } from './pages/SavedReceiptsPage.js';
 import { WriterPage } from './pages/WriterPage.js';
 
 function ExternalProductRedirect({ to }: { to: string }) {
-  if (typeof window !== 'undefined') window.location.replace(to);
+  const { pathname, search, hash } = useLocation();
+  const suffix = pathname.replace(/^\/[^/]*/, '');
+  useEffect(() => {
+    window.location.replace(to + suffix + search + hash);
+  }, [to, suffix, search, hash]);
   return null;
+}
+
+function WalkRoute() {
+  const { search } = useLocation();
+  const params = new URLSearchParams(search);
+  if (['turn', 'session', 'turn_id', 'response_id'].some((key) => params.has(key))) {
+    return <SavedReceiptsPage key={search} search={search} />;
+  }
+  return <AskPage key={search} initialMode="trace" />;
+}
+
+function TopicRedirect() {
+  const { ref } = useParams();
+  const { search, hash } = useLocation();
+  const params = new URLSearchParams(search);
+  if (ref && /^[a-f0-9]{32}$/i.test(ref)) {
+    return <Navigate to={{ pathname: '/entity/' + ref.toLowerCase(), search, hash }} replace />;
+  }
+  if (ref) params.set('q', ref);
+  return <Navigate to={{ pathname: '/query', search: params.toString(), hash }} replace />;
 }
 
 export function CoreApp() {
@@ -26,9 +51,9 @@ export function CoreApp() {
   const path = location.pathname;
 
   const navItems = [
-    { id: 'discover', label: 'Discover', href: '/', icon: <Compass size={16} />, active: path === '/' || path.startsWith('/entity') },
-    { id: 'ask', label: 'Ask & Proof', href: '/ask', icon: <MessageSquare size={16} />, active: path.startsWith('/ask') || path.startsWith('/chat') },
-    { id: 'explore', label: 'Glome & Highway', href: '/explore', icon: <Orbit size={16} />, active: path.startsWith('/explore') || path.startsWith('/unicode') || path.startsWith('/topic') },
+    { id: 'discover', label: 'Discover', href: '/', icon: <Compass size={16} />, active: path === '/' || path === '/query' || path.startsWith('/entity') },
+    { id: 'ask', label: 'Ask & Proof', href: '/ask', icon: <MessageSquare size={16} />, active: path.startsWith('/ask') || path.startsWith('/chat') || path === '/forward-proof' || path === '/explore/walk' },
+    { id: 'explore', label: 'Glome & Highway', href: '/explore', icon: <Orbit size={16} />, active: (path.startsWith('/explore') && path !== '/explore/walk') || path.startsWith('/unicode') },
     { id: 'compare', label: 'Compare', href: '/compare', icon: <GitCompare size={16} />, active: path.startsWith('/compare') },
     { id: 'writer', label: 'Scriptwriter', href: '/writer', icon: <Feather size={16} />, active: path.startsWith('/writer') },
     { id: 'workspace', label: 'Vault · Foundry · Code', href: '/workspace', icon: <FolderKanban size={16} />, active: path.startsWith('/workspace') || path.startsWith('/data') || path.startsWith('/foundry') || path.startsWith('/code') },
@@ -57,18 +82,21 @@ export function CoreApp() {
       >
         <Routes>
           <Route path="/" element={<DiscoverPage />} />
+          <Route path="/query" element={<DiscoverPage />} />
           <Route path="/entity/:idHex" element={<EntitySheetPage />} />
           <Route path="/ask" element={<AskPage />} />
           <Route path="/chat" element={<AskPage />} />
+          <Route path="/forward-proof" element={<WalkRoute />} />
+          <Route path="/explore/walk" element={<WalkRoute />} />
           <Route path="/compare" element={<ComparePage />} />
           <Route path="/explore/notfound/:ref" element={<NotFoundPage />} />
           <Route path="/explore/*" element={<ExploreHubPage />} />
-          <Route path="/unicode" element={<ExploreHubPage />} />
-          <Route path="/topic/:ref" element={<DiscoverPage />} />
+          <Route path="/unicode" element={<ExploreHubPage defaultTab="unicode" />} />
+          <Route path="/topic/:ref?" element={<TopicRedirect />} />
           <Route path="/workspace" element={<WorkspacePage />} />
           <Route path="/data" element={<WorkspacePage />} />
-          <Route path="/foundry" element={<WorkspacePage />} />
-          <Route path="/code" element={<WorkspacePage />} />
+          <Route path="/foundry" element={<WorkspacePage defaultTab="foundry" />} />
+          <Route path="/code" element={<WorkspacePage defaultTab="code" />} />
           <Route path="/account" element={<AccountPage />} />
           <Route path="/settings" element={<AccountPage />} />
           <Route path="/billing/*" element={<AccountPage />} />

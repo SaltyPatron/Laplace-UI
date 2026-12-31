@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeftRight } from 'lucide-react';
 import { entityApi, useResource } from '@laplace/sdk';
@@ -48,15 +48,17 @@ export function ComparePage() {
   const y = params.get('y') ?? 'cat';
   const [xDraft, setXDraft] = useState(x);
   const [yDraft, setYDraft] = useState(y);
+  useEffect(() => { setXDraft(x); setYDraft(y); }, [x, y]);
+  const canCompare = Boolean(xDraft.trim() && yDraft.trim());
 
   const ready = x.trim().length > 0 && y.trim().length > 0;
   const matchup = useResource({
-    key: `compare:matchup:${x}:${y}`,
+    key: JSON.stringify(['compare:matchup', x, y]),
     enabled: ready,
     read: (signal) => entityApi.fetchMatchup(x, y, { signal }),
   });
   const shape = useResource({
-    key: `compare:shape:${x}:${y}`,
+    key: JSON.stringify(['compare:shape', x, y]),
     enabled: ready,
     read: (signal) => entityApi.fetchShapeCompare(x, y, { signal }),
   });
@@ -64,9 +66,9 @@ export function ComparePage() {
   function apply(nx: string, ny: string) {
     setXDraft(nx);
     setYDraft(ny);
-    const next = new URLSearchParams();
-    if (nx.trim()) next.set('x', nx.trim());
-    if (ny.trim()) next.set('y', ny.trim());
+    const next = new URLSearchParams(params);
+    next.set('x', nx);
+    next.set('y', ny);
     setParams(next);
   }
 
@@ -84,13 +86,13 @@ export function ComparePage() {
             <div className={styles.searchInput}>
               <Input placeholder="First subject (word or 32-hex ID)…" value={xDraft} onChange={(e) => setXDraft(e.target.value)} />
             </div>
-            <Button variant="ghost" icon={<ArrowLeftRight size={15} />} onClick={() => apply(yDraft, xDraft)}>
+            <Button variant="ghost" disabled={!canCompare} icon={<ArrowLeftRight size={15} />} onClick={() => apply(yDraft, xDraft)}>
               Swap
             </Button>
             <div className={styles.searchInput}>
               <Input placeholder="Second subject (word or 32-hex ID)…" value={yDraft} onChange={(e) => setYDraft(e.target.value)} />
             </div>
-            <Button variant="primary" onClick={() => apply(xDraft, yDraft)}>
+            <Button variant="primary" disabled={!canCompare} onClick={() => apply(xDraft, yDraft)}>
               Compare
             </Button>
           </div>

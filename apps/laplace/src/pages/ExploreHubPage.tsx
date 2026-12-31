@@ -15,10 +15,14 @@ interface RelationBand {
   consensus_rows?: number;
 }
 
-export function ExploreHubPage() {
+type ExploreTab = 'glome' | 'unicode' | 'highway' | 'mesh' | 'catalog';
+
+export function ExploreHubPage({ defaultTab = 'glome' }: { defaultTab?: ExploreTab }) {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
-  const tab = (params.get('tab') as 'glome' | 'unicode' | 'highway' | 'mesh' | 'catalog') || 'glome';
+  const selected = params.get('tab');
+  const tab = selected === 'glome' || selected === 'unicode' || selected === 'highway' || selected === 'mesh' || selected === 'catalog'
+    ? selected : defaultTab;
   const activeDivision = params.get('division') || null;
   const divOffset = Math.max(0, Number(params.get('offset') ?? 0) || 0);
 
@@ -31,7 +35,7 @@ export function ExploreHubPage() {
     read: (s) => defaultClient.getJson<{ bands?: RelationBand[] }>('/v1/query/bands', { signal: s }),
   });
 
-  function setTab(next: 'glome' | 'unicode' | 'highway' | 'mesh' | 'catalog') {
+  function setTab(next: ExploreTab) {
     const p = new URLSearchParams(params);
     p.set('tab', next);
     if (next !== 'highway') {

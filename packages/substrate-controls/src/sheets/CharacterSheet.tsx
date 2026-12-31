@@ -141,9 +141,11 @@ export function CharacterSheet({
               subtitle="Grouped by predicate · Glicko-2 standing, hypernym/subclass tree & claim feedback"
               coverage={consensus?.coverage}
             >
-              {boot.data.bootstrap.statement?.parts && boot.data.bootstrap.statement.parts.length === 3 && (
-                <ClaimFeedbackBar claimId={id} parts={boot.data.bootstrap.statement.parts} />
-              )}
+              {boot.data.bootstrap.statement?.parts &&
+                boot.data.bootstrap.statement.parts.length === 3 &&
+                !resolveModalities(boot.data.bootstrap).includes('claim') && (
+                  <ClaimFeedbackBar claimId={id} parts={boot.data.bootstrap.statement.parts} />
+                )}
               <StrandList
                 subjectId={id}
                 subjectLabel={boot.data.bootstrap.ref.label}

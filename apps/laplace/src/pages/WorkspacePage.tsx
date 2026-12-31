@@ -1,26 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Code2, Cpu, Download, Eye, FileUp, Sparkles, Upload } from 'lucide-react';
-import { defaultClient, useResource, useTrailStore, workspaceApi } from '@laplace/sdk';
+import { Code2, Cpu, Download, Eye, FileUp, Upload } from 'lucide-react';
+import { defaultClient, useResource, workspaceApi } from '@laplace/sdk';
 import { Badge, BentoCell, BentoGrid, Button, DataGrid, FilePickerButton, Input, JsonInspector, Select, SheetCard, StateFrame, TextArea } from '@laplace/ui';
 import { WorkspaceAuthorityPanel } from './WorkspaceAuthorityPanel.js';
+import { WorkspaceCodePanel } from './WorkspaceCodePanel.js';
 import { WorkspaceCorpusStudio } from './WorkspaceCorpusStudio.js';
 import { WorkspaceFoundryPanel } from './WorkspaceFoundryPanel.js';
 import styles from './Pages.module.css';
-
-interface CodeHitRow {
-  file_id: string;
-  unit_id?: string;
-  path: string;
-  name: string;
-  kind: string;
-  snippet: string;
-  language: string;
-  matched_key_count?: number;
-  frechet_distance: number;
-  centroid_distance: number;
-  word_overlap: number;
-}
 
 interface UploadItem {
   name: string;
@@ -30,25 +17,18 @@ interface UploadItem {
   error?: string;
 }
 
-export function WorkspacePage() {
+type WorkspaceTab = 'data' | 'foundry' | 'code';
+
+export function WorkspacePage({ defaultTab = 'data' }: { defaultTab?: WorkspaceTab }) {
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
-  const tab = (params.get('tab') as 'data' | 'foundry' | 'code') || 'data';
-
-  const savedCode = useTrailStore((s) => s.getDraft('workspace:code'));
-  const saveDraft = useTrailStore((s) => s.saveDraft);
-  const [codeQuery, setCodeQuery] = useState(String(savedCode?.query ?? ''));
-  const [codeHits, setCodeHits] = useState<CodeHitRow[]>((savedCode?.hits as CodeHitRow[]) ?? []);
-  const [codeIndexed, setCodeIndexed] = useState<{ files: number; chunks: number } | null>(
-    (savedCode?.indexed as { files: number; chunks: number } | null) ?? null,
-  );
-  const [codeSearched, setCodeSearched] = useState(Boolean(savedCode?.searched));
-  const [codePrompt, setCodePrompt] = useState(String(savedCode?.prompt ?? ''));
-  const [codeCompletion, setCodeCompletion] = useState<Record<string, unknown> | null>(
-    (savedCode?.completion as Record<string, unknown> | null) ?? null,
-  );
-  const [codeBusy, setCodeBusy] = useState(false);
-  const [codeErr, setCodeErr] = useState<string | null>(null);
+  const requested = params.get('tab');
+  const tab = requested === 'data' || requested === 'code' || requested === 'foundry' ? requested : defaultTab;
+  function selectTab(next: WorkspaceTab) {
+    const updated = new URLSearchParams(params);
+    updated.set('tab', next);
+    setParams(updated);
+  }
 
   const [fileName, setFileName] = useState('note.txt');
   const [fileText, setFileText] = useState('');
@@ -69,47 +49,6 @@ export function WorkspacePage() {
     enabled: Boolean(previewId),
     read: (signal) => defaultClient.getJson<Record<string, unknown>>(`/v1/content/${encodeURIComponent(previewId!)}?compact=true`, { signal }),
   });
-
-  useEffect(() => {
-    saveDraft('workspace:code', {
-      query: codeQuery,
-      hits: codeHits,
-      indexed: codeIndexed,
-      searched: codeSearched,
-      prompt: codePrompt,
-      completion: codeCompletion,
-    });
-  }, [codeQuery, codeHits, codeIndexed, codeSearched, codePrompt, codeCompletion, saveDraft]);
-
-  async function runCodeSearch() {
-    if (!codeQuery.trim()) return;
-    setCodeBusy(true);
-    setCodeErr(null);
-    try {
-      const res = await workspaceApi.codeSearch(codeQuery.trim(), 30);
-      setCodeHits(res.rows ?? []);
-      setCodeIndexed({ files: res.indexed_files ?? 0, chunks: res.indexed_chunks ?? 0 });
-      setCodeSearched(true);
-    } catch (err) {
-      setCodeErr(err instanceof Error ? err.message : 'Code search failed.');
-    } finally {
-      setCodeBusy(false);
-    }
-  }
-
-  async function runCodeComplete() {
-    if (!codePrompt.trim()) return;
-    setCodeBusy(true);
-    setCodeErr(null);
-    try {
-      const res = await workspaceApi.codeComplete({ prompt: codePrompt.trim(), ooda_rounds: 1 });
-      setCodeCompletion(res);
-    } catch (err) {
-      setCodeErr(err instanceof Error ? err.message : 'Code completion failed.');
-    } finally {
-      setCodeBusy(false);
-    }
-  }
 
   async function admitFile() {
     if (!fileName.trim() || !fileText) return;
@@ -145,13 +84,13 @@ export function WorkspacePage() {
     <BentoGrid>
       <BentoCell span={12}>
         <div className={styles.rowBar}>
-          <Button variant={tab === 'data' ? 'primary' : 'secondary'} icon={<FileUp size={15} />} onClick={() => setParams({ tab: 'data' })}>
+          <Button variant={tab === 'data' ? 'primary' : 'secondary'} icon={<FileUp size={15} />} onClick={() => selectTab('data')}>
             My Data (Vault)
           </Button>
-          <Button variant={tab === 'foundry' ? 'primary' : 'secondary'} icon={<Cpu size={15} />} onClick={() => setParams({ tab: 'foundry' })}>
+          <Button variant={tab === 'foundry' ? 'primary' : 'secondary'} icon={<Cpu size={15} />} onClick={() => selectTab('foundry')}>
             Foundry &amp; Synthesis
           </Button>
-          <Button variant={tab === 'code' ? 'primary' : 'secondary'} icon={<Code2 size={15} />} onClick={() => setParams({ tab: 'code' })}>
+          <Button variant={tab === 'code' ? 'primary' : 'secondary'} icon={<Code2 size={15} />} onClick={() => selectTab('code')}>
             Code Intelligence
           </Button>
         </div>
@@ -290,105 +229,7 @@ export function WorkspacePage() {
         </>
       )}
 
-      {tab === 'code' && (
-        <>
-          <BentoCell span={7}>
-            <SheetCard
-              title="Substrate Code Search"
-              subtitle="Searches AST units & indexed workspace files with 4D Fréchet and lexical scoring"
-              coverage={codeHits.length > 0 ? { loaded: codeHits.length, total: codeHits.length, truncated: false } : null}
-            >
-              <div className={styles.searchRow}>
-                <div className={styles.searchInput}>
-                  <Input
-                    type="search"
-                    placeholder="Search indexed symbols, functions, files (e.g. laplace_salience)…"
-                    value={codeQuery}
-                    onChange={(e) => setCodeQuery(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') void runCodeSearch();
-                    }}
-                  />
-                </div>
-                <Button variant="primary" disabled={codeBusy} onClick={() => void runCodeSearch()}>
-                  {codeBusy ? 'Searching…' : 'Search Code'}
-                </Button>
-              </div>
-              {codeIndexed && (
-                <div className={styles.rowBar}>
-                  <Badge tone="accent">{codeIndexed.files.toLocaleString()} indexed files</Badge>
-                  <Badge>{codeIndexed.chunks.toLocaleString()} AST chunks</Badge>
-                  <Badge tone={codeHits.length > 0 ? 'confirmed' : 'neutral'}>{codeHits.length} matches</Badge>
-                </div>
-              )}
-              {codeErr && <StateFrame status="error" error={new Error(codeErr)} onRetry={() => void runCodeSearch()} />}
-              {codeSearched && !codeBusy && !codeErr && codeHits.length === 0 && (
-                <StateFrame
-                  status="empty"
-                  emptyMessage={`No indexed workspace code matched “${codeQuery}”. Admit code files in My Data or ingest workspace-code.`}
-                />
-              )}
-              {codeHits.length > 0 && (
-                <DataGrid
-                  label="Code search matches"
-                  rows={codeHits}
-                  rowKey={(r, i) => `${r.file_id}:${r.unit_id ?? r.name}:${i}`}
-                  columns={[
-                    { key: 'name', label: 'Symbol', render: (r) => <strong>{r.name || '—'}</strong> },
-                    { key: 'kind', label: 'Kind', render: (r) => <Badge tone="accent">{r.kind || r.language}</Badge> },
-                    { key: 'path', label: 'Path', render: (r) => <code>{r.path}</code> },
-                    {
-                      key: 'frechet',
-                      label: 'Fréchet',
-                      sortable: true,
-                      sortValue: (r) => r.frechet_distance,
-                      render: (r) => <code>{r.frechet_distance.toFixed(3)}</code>,
-                    },
-                    {
-                      key: 'open',
-                      label: 'Sheet',
-                      render: (r) => {
-                        const id = r.unit_id || r.file_id;
-                        return /^[0-9a-f]{32}$/i.test(id) ? (
-                          <Button size="sm" variant="ghost" onClick={() => navigate(`/entity/${id}`)}>
-                            Inspect
-                          </Button>
-                        ) : (
-                          '—'
-                        );
-                      },
-                    },
-                  ]}
-                />
-              )}
-            </SheetCard>
-          </BentoCell>
-
-          <BentoCell span={5}>
-            <SheetCard title="Grounded Code Completion" subtitle="OODA-verified completion preserved across navigation" icon={<Sparkles size={16} />}>
-              <TextArea
-                mono
-                placeholder="Describe a function or paste a signature to complete from substrate ASTs…"
-                value={codePrompt}
-                onChange={(e) => setCodePrompt(e.target.value)}
-              />
-              <Button variant="primary" size="sm" disabled={codeBusy || !codePrompt.trim()} onClick={() => void runCodeComplete()}>
-                Generate Completion
-              </Button>
-              {codeCompletion && (
-                <div>
-                  {typeof codeCompletion.text === 'string' && (
-                    <pre>
-                      <code>{codeCompletion.text}</code>
-                    </pre>
-                  )}
-                  <JsonInspector data={codeCompletion} label="Completion receipt" initialDepth={1} />
-                </div>
-              )}
-            </SheetCard>
-          </BentoCell>
-        </>
-      )}
+      {tab === 'code' && <WorkspaceCodePanel />}
     </BentoGrid>
   );
 }

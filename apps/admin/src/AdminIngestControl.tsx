@@ -181,9 +181,21 @@ export function AdminIngestControl() {
         </SheetCard>
       </BentoCell>
 
-      {(cartridges.data?.cartridges?.length ?? 0) > 0 && (
-        <BentoCell span={12}>
-          <SheetCard title="Wikidata Cartridges" subtitle={`Dump ${cartridges.data?.dump_present ? 'present' : 'not staged'} · Extractor ${cartridges.data?.extractor_available ? 'ready' : 'unavailable'}`}>
+      <BentoCell span={12}>
+        <SheetCard
+          title={`Wikidata Cartridges (${cartridges.data?.cartridges?.length ?? 0})`}
+          subtitle={
+            cartridges.data
+              ? `Dump ${cartridges.data.dump_present ? 'present' : 'not staged'} · Extractor ${cartridges.data.extractor_available ? 'ready' : 'unavailable'}`
+              : 'Bounded Wikidata cartridge extractors'
+          }
+          actions={
+            <Button size="sm" variant="ghost" icon={<RefreshCw size={13} />} onClick={() => cartridges.reload()}>
+              Refresh
+            </Button>
+          }
+        >
+          <StateFrame status={cartridges.status} error={cartridges.error} emptyMessage="No Wikidata cartridges configured on this host." onRetry={() => cartridges.reload()}>
             <DataGrid
               label="Wikidata cartridges"
               rows={cartridges.data?.cartridges ?? []}
@@ -217,9 +229,9 @@ export function AdminIngestControl() {
                 },
               ]}
             />
-          </SheetCard>
-        </BentoCell>
-      )}
+          </StateFrame>
+        </SheetCard>
+      </BentoCell>
 
       <ActionConfirmDialog
         open={confirmEvict !== null}

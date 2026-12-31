@@ -362,4 +362,16 @@
       box-shadow: var(--lp-shadow-lg);
     }
   }
+  @media (max-width: 640px) {
+    .searchTrigger {
+      flex: 0 0 auto;
+      width: var(--lp-control-height);
+      padding: 0;
+      justify-content: center;
+    }
+    .searchTrigger span,
+    .searchTrigger kbd {
+      display: none;
+    }
+  }
 }

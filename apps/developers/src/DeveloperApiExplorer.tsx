@@ -118,7 +118,7 @@ export function DeveloperApiExplorer() {
                       },
                     },
                     { key: 'returns', label: 'Returns', render: (o) => <Badge>{String(o.returns ?? '—')}</Badge> },
-                    { key: 'args', label: 'Args', render: (o) => <code>{String(o.args ?? '') || '()'}</code> },
+                    { key: 'args', label: 'Args', defaultVisible: false, render: (o) => <code>{String(o.args ?? '') || '()'}</code> },
                     {
                       key: 'access',
                       label: 'Access',

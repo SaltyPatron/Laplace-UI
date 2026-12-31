@@ -126,7 +126,7 @@ export function AdminRepairServicesPanel() {
                 Dry Run
               </Button>
               <Button size="sm" variant="primary" disabled={busy != null || invalidRows.length === 0} onClick={() => setConfirmOp('reindex')}>
-                Rebuild Invalid Indexes
+                Rebuild
               </Button>
               <Button size="sm" variant="ghost" icon={<RefreshCw size={13} />} onClick={() => health.reload()}>
                 Refresh

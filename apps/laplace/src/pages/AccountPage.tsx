@@ -3,6 +3,7 @@ import { KeyRound, Plus, Trash2 } from 'lucide-react';
 import { defaultClient, useResource, workspaceApi } from '@laplace/sdk';
 import { Badge, BentoCell, BentoGrid, Button, DataGrid, Input, SheetCard, StateFrame, ThemeStudio } from '@laplace/ui';
 import { AccountBillingPanel } from './AccountBillingPanel.js';
+import { AccountRoyaltiesPanel } from './AccountRoyaltiesPanel.js';
 import styles from './Pages.module.css';
 
 export function AccountPage() {
@@ -189,6 +190,11 @@ export function AccountPage() {
           onWorkspaceJoined={() => { account.reload(); me.reload(); }}
         />
       </BentoCell>
+
+      <AccountRoyaltiesPanel
+        tenantId={account.data?.tenantId ?? user?.tenantId}
+        userId={user?.id}
+      />
     </BentoGrid>
   );
 }

@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Compass, Globe, Layers, Network, Orbit, Sparkles } from 'lucide-react';
+import { Compass, Database, Globe, Layers, Network, Orbit, Sparkles } from 'lucide-react';
 import { defaultClient, searchApi, useResource } from '@laplace/sdk';
 import { Badge, BentoCell, BentoGrid, Button, DataGrid, Input, SheetCard, StateFrame } from '@laplace/ui';
 import { GlomeCard, UnicodeGlome3D } from '@laplace/substrate-controls';
+import { ExploreCatalogPanel } from './ExploreCatalogPanel.js';
 import { ExploreHighwayPanel } from './ExploreHighwayPanel.js';
 import { ExploreMeshPanel } from './ExploreMeshPanel.js';
 import styles from './Pages.module.css';
@@ -17,7 +18,7 @@ interface RelationBand {
 export function ExploreHubPage() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
-  const tab = (params.get('tab') as 'glome' | 'unicode' | 'highway' | 'mesh') || 'glome';
+  const tab = (params.get('tab') as 'glome' | 'unicode' | 'highway' | 'mesh' | 'catalog') || 'glome';
   const activeDivision = params.get('division') || null;
   const divOffset = Math.max(0, Number(params.get('offset') ?? 0) || 0);
 
@@ -30,7 +31,7 @@ export function ExploreHubPage() {
     read: (s) => defaultClient.getJson<{ bands?: RelationBand[] }>('/v1/query/bands', { signal: s }),
   });
 
-  function setTab(next: 'glome' | 'unicode' | 'highway' | 'mesh') {
+  function setTab(next: 'glome' | 'unicode' | 'highway' | 'mesh' | 'catalog') {
     const p = new URLSearchParams(params);
     p.set('tab', next);
     if (next !== 'highway') {
@@ -97,6 +98,9 @@ export function ExploreHubPage() {
             </Button>
             <Button variant={tab === 'mesh' ? 'primary' : 'secondary'} icon={<Network size={14} />} onClick={() => setTab('mesh')}>
               Substrate Mesh
+            </Button>
+            <Button variant={tab === 'catalog' ? 'primary' : 'secondary'} icon={<Database size={14} />} onClick={() => setTab('catalog')}>
+              Sources &amp; Leaderboards
             </Button>
           </div>
         </section>
@@ -214,6 +218,8 @@ export function ExploreHubPage() {
           />
         </BentoCell>
       )}
+
+      {tab === 'catalog' && <ExploreCatalogPanel />}
     </BentoGrid>
   );
 }

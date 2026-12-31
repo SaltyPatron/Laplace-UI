@@ -362,6 +362,11 @@
     text-transform: uppercase;
     letter-spacing: 0.06em;
   }
+  .stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--lp-space-3);
+  }
   @media (max-width: 1024px) {
     .askShell {
       grid-template-columns: minmax(0, 1fr);

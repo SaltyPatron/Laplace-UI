@@ -3,6 +3,8 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Code2, Cpu, Download, Eye, FileUp, Sparkles, Upload } from 'lucide-react';
 import { defaultClient, useResource, useTrailStore, workspaceApi } from '@laplace/sdk';
 import { Badge, BentoCell, BentoGrid, Button, DataGrid, FilePickerButton, Input, JsonInspector, Select, SheetCard, StateFrame, TextArea } from '@laplace/ui';
+import { WorkspaceAuthorityPanel } from './WorkspaceAuthorityPanel.js';
+import { WorkspaceCorpusStudio } from './WorkspaceCorpusStudio.js';
 import { WorkspaceFoundryPanel } from './WorkspaceFoundryPanel.js';
 import styles from './Pages.module.css';
 
@@ -275,13 +277,17 @@ export function WorkspacePage() {
               )}
             </SheetCard>
           </BentoCell>
+          <WorkspaceAuthorityPanel />
         </>
       )}
 
       {tab === 'foundry' && (
-        <BentoCell span={12}>
-          <WorkspaceFoundryPanel />
-        </BentoCell>
+        <>
+          <BentoCell span={12}>
+            <WorkspaceFoundryPanel />
+          </BentoCell>
+          <WorkspaceCorpusStudio />
+        </>
       )}
 
       {tab === 'code' && (

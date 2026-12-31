@@ -5,7 +5,7 @@
     padding: 0 var(--lp-space-3);
     border-radius: var(--lp-radius-sm);
     border: 1px solid var(--lp-border-default);
-    background: var(--lp-bg-surface);
+    background: color-mix(in srgb, var(--lp-bg-canvas) 65%, var(--lp-bg-surface));
     color: var(--lp-ink-primary);
     font-family: var(--lp-font-sans);
     font-size: var(--lp-text-sm);
@@ -17,7 +17,7 @@
     padding: var(--lp-space-2) var(--lp-space-3);
     border-radius: var(--lp-radius-sm);
     border: 1px solid var(--lp-border-default);
-    background: var(--lp-bg-surface);
+    background: color-mix(in srgb, var(--lp-bg-canvas) 65%, var(--lp-bg-surface));
     color: var(--lp-ink-primary);
     font-family: var(--lp-font-sans);
     font-size: var(--lp-text-sm);
@@ -27,5 +27,50 @@
   .mono {
     font-family: var(--lp-font-mono);
     font-size: var(--lp-text-xs);
+  }
+  .switchLabel {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--lp-space-2);
+    font-size: var(--lp-text-xs);
+    font-weight: var(--lp-weight-medium);
+    color: var(--lp-ink-secondary);
+    cursor: pointer;
+    user-select: none;
+  }
+  .disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .switchTrack {
+    position: relative;
+    width: 2.25rem;
+    height: 1.25rem;
+    padding: 0;
+    border-radius: var(--lp-radius-pill);
+    border: 1px solid var(--lp-border-default);
+    background: var(--lp-bg-subtle);
+    cursor: pointer;
+    transition:
+      background-color var(--lp-duration-fast) var(--lp-ease-standard),
+      border-color var(--lp-duration-fast) var(--lp-ease-standard);
+  }
+  .switchOn {
+    background: var(--lp-accent);
+    border-color: var(--lp-accent);
+  }
+  .switchThumb {
+    position: absolute;
+    inset-block-start: 2px;
+    inset-inline-start: 2px;
+    width: 0.875rem;
+    height: 0.875rem;
+    border-radius: var(--lp-radius-pill);
+    background: var(--lp-ink-primary);
+    transition: transform var(--lp-duration-fast) var(--lp-ease-standard);
+  }
+  .switchOn .switchThumb {
+    transform: translateX(1rem);
+    background: var(--lp-ink-on-accent);
   }
 }

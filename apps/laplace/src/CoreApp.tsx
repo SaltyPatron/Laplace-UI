@@ -3,10 +3,10 @@ import { Navigate, Route, Routes, useLocation, useNavigate, useSearchParams } fr
 import { Compass, Feather, FolderKanban, GitCompare, MessageSquare, Orbit, Settings } from 'lucide-react';
 import { defaultClient } from '@laplace/sdk';
 import { AppChrome, BentoCell, BentoGrid, Button, CommandBar, SheetCard, ThemeStudio } from '@laplace/ui';
-import { ChatView } from '@laplace/workspaces/chat';
 import { ExploreView, MatchupView, ShapeCompareView } from '@laplace/workspaces/explore';
 import { BillingReturnView, BillingView, CodeView, DataView, FoundryView, SettingsView, WorkspaceRuntime } from '@laplace/workspaces/platform';
 import { WriterView } from '@laplace/workspaces/writer';
+import { AskPage } from './pages/AskPage.js';
 import { DiscoverPage } from './pages/DiscoverPage.js';
 import { EntitySheetPage } from './pages/EntitySheetPage.js';
 
@@ -162,8 +162,8 @@ export function CoreApp() {
           <Routes>
             <Route path="/" element={<DiscoverPage />} />
             <Route path="/entity/:idHex" element={<EntitySheetPage />} />
-            <Route path="/ask" element={<ChatView />} />
-            <Route path="/chat" element={<ChatView />} />
+            <Route path="/ask" element={<AskPage />} />
+            <Route path="/chat" element={<AskPage />} />
             <Route path="/compare" element={<CompareHub />} />
             <Route path="/explore/*" element={<ExploreView />} />
             <Route path="/query" element={<ExploreView page="query" />} />

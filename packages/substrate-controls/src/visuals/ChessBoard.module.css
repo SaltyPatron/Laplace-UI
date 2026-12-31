@@ -1,16 +1,57 @@
 @layer composites {
-  .boardWrap {
-    display: grid;
+  .stage {
+    display: flex;
+    align-items: stretch;
     gap: var(--lp-space-2);
-    max-width: 28rem;
+    width: 100%;
+    max-width: 34rem;
+  }
+  .evalBar {
+    position: relative;
+    width: 1.75rem;
+    flex-shrink: 0;
+    border-radius: var(--lp-radius-sm);
+    border: 1px solid var(--lp-border-default);
+    background: var(--chess-frame);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+  }
+  .evalWhite {
+    width: 100%;
+    height: var(--eval-pct, 50%);
+    background: var(--chess-frame-light);
+    transition: height var(--lp-duration-slow) var(--lp-ease-standard);
+  }
+  .evalText {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: var(--lp-space-1);
+    text-align: center;
+    font-family: var(--lp-font-mono);
+    font-size: var(--lp-text-2xs);
+    font-weight: var(--lp-weight-bold);
+    color: var(--chess-ink);
+    pointer-events: none;
+    font-variant-numeric: tabular-nums;
+  }
+  .boardWrap {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    aspect-ratio: 1 / 1;
+    border-radius: var(--lp-radius-md);
+    border: 2px solid var(--lp-border-default);
+    box-shadow: var(--lp-shadow-md);
+    overflow: hidden;
   }
   .board {
     display: grid;
     grid-template-columns: repeat(8, minmax(0, 1fr));
-    aspect-ratio: 1 / 1;
-    border: 2px solid var(--lp-border-strong);
-    border-radius: var(--lp-radius-sm);
-    overflow: hidden;
+    grid-template-rows: repeat(8, minmax(0, 1fr));
+    width: 100%;
+    height: 100%;
   }
   .sq {
     position: relative;
@@ -18,36 +59,110 @@
     place-items: center;
     border: 0;
     padding: 0;
-    font-size: var(--lp-text-2xl);
     line-height: 1;
     cursor: pointer;
     user-select: none;
+    transition: filter var(--lp-duration-fast) var(--lp-ease-standard);
+  }
+  .sq:hover {
+    filter: brightness(1.06);
   }
   .light {
-    background: var(--lp-bg-subtle);
-    color: var(--lp-ink-primary);
+    background: var(--chess-square-light);
+    color: var(--chess-ink);
   }
   .dark {
-    background: var(--lp-bg-rail-hover);
-    color: var(--lp-ink-on-rail);
+    background: var(--chess-square-dark);
+    color: var(--chess-frame-light);
+  }
+  .lastMove {
+    box-shadow: inset 0 0 0 99px color-mix(in srgb, var(--chess-highlight) 32%, transparent);
   }
   .selected {
-    box-shadow: inset 0 0 0 3px var(--lp-accent);
+    box-shadow: inset 0 0 0 3px var(--lp-accent), inset 0 0 0 99px color-mix(in srgb, var(--lp-accent) 26%, transparent);
+  }
+  .marked {
+    box-shadow: inset 0 0 0 99px color-mix(in srgb, var(--lp-epistemic-refuted) 42%, transparent);
+  }
+  .inCheck {
+    box-shadow: inset 0 0 14px var(--lp-epistemic-refuted);
+  }
+  .piece {
+    position: relative;
+    z-index: 1;
+    font-size: var(--lp-text-piece);
+    line-height: 1;
+    pointer-events: none;
+  }
+  .pieceWhite {
+    color: var(--chess-frame-light);
+    text-shadow: 0 1px 3px var(--chess-ink);
+  }
+  .pieceBlack {
+    color: var(--chess-ink);
+    text-shadow: 0 1px 1px color-mix(in srgb, var(--chess-frame-light) 35%, transparent);
+  }
+  .moveDot {
+    position: absolute;
+    z-index: 2;
+    width: 30%;
+    height: 30%;
+    border-radius: var(--lp-radius-pill);
+    background: color-mix(in srgb, var(--lp-accent) 68%, transparent);
+    pointer-events: none;
+  }
+  .captureRing {
+    position: absolute;
+    z-index: 2;
+    inset: 8%;
+    border-radius: var(--lp-radius-pill);
+    border: 4px solid color-mix(in srgb, var(--lp-accent) 72%, transparent);
+    pointer-events: none;
   }
   .coordFile {
     position: absolute;
     inset-block-end: 2px;
-    inset-inline-end: 3px;
+    inset-inline-end: 4px;
     font-size: var(--lp-text-2xs);
     font-family: var(--lp-font-mono);
-    opacity: 0.7;
+    font-weight: var(--lp-weight-semibold);
+    opacity: 0.72;
+    pointer-events: none;
   }
   .coordRank {
     position: absolute;
     inset-block-start: 2px;
-    inset-inline-start: 3px;
+    inset-inline-start: 4px;
     font-size: var(--lp-text-2xs);
     font-family: var(--lp-font-mono);
-    opacity: 0.7;
+    font-weight: var(--lp-weight-semibold);
+    opacity: 0.72;
+    pointer-events: none;
+  }
+  .arrowLayer {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 4;
+  }
+  .arrowUser {
+    stroke: var(--chess-highlight);
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    opacity: 0.82;
+  }
+  .arrowHeadUser {
+    fill: var(--chess-highlight);
+  }
+  .arrowHint {
+    stroke: var(--chess-arrow);
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    opacity: 0.86;
+  }
+  .arrowHeadHint {
+    fill: var(--chess-arrow);
   }
 }

@@ -2,7 +2,8 @@ import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-
 import { Gamepad2, Trophy } from 'lucide-react';
 import { defaultClient } from '@laplace/sdk';
 import { AppChrome } from '@laplace/ui';
-import { ArenaView, EventsView, WorkspaceRuntime } from '@laplace/workspaces/arena';
+import { ArenaEventDetailPage, ArenaEventsListPage } from './ArenaEventsPage.js';
+import { ArenaGamesPage } from './ArenaGamesPage.js';
 
 export function ArenaApp() {
   const location = useLocation();
@@ -29,13 +30,13 @@ export function ArenaApp() {
         return { contentId: res.content_id || res.file_id };
       }}
     >
-      <WorkspaceRuntime resetKey={location.key}>
-        <Routes>
-          <Route path="/arena/events/*" element={<EventsView />} />
-          <Route path="/arena/*" element={<ArenaView />} />
-          <Route path="*" element={<Navigate to="/arena" replace />} />
-        </Routes>
-      </WorkspaceRuntime>
+      <Routes>
+        <Route path="/arena" element={<ArenaGamesPage />} />
+        <Route path="/arena/" element={<ArenaGamesPage />} />
+        <Route path="/arena/events" element={<ArenaEventsListPage />} />
+        <Route path="/arena/events/:id" element={<ArenaEventDetailPage />} />
+        <Route path="*" element={<Navigate to="/arena" replace />} />
+      </Routes>
     </AppChrome>
   );
 }

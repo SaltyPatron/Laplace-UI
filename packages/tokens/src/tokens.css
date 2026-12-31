@@ -50,6 +50,7 @@
     --lp-text-xl: 1.5rem;
     --lp-text-2xl: 2rem;
     --lp-text-3xl: 2.5rem;
+    --lp-text-piece: clamp(1.35rem, 3.6vw, 2.35rem);
 
     --lp-leading-tight: 1.18;
     --lp-leading-snug: 1.35;

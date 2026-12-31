@@ -336,6 +336,32 @@
     color: var(--lp-ink-muted);
     font-variant-numeric: tabular-nums;
   }
+  .proofStack {
+    display: grid;
+    gap: var(--lp-space-3);
+  }
+  .proofMetrics {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+    gap: var(--lp-space-2);
+  }
+  .proofStat {
+    display: grid;
+    gap: var(--lp-space-half);
+    padding: var(--lp-space-2) var(--lp-space-3);
+    border-radius: var(--lp-radius-sm);
+    border: 1px solid var(--lp-border-subtle);
+    background: color-mix(in srgb, var(--lp-bg-canvas) 45%, var(--lp-bg-elevated));
+    font-family: var(--lp-font-mono);
+    font-size: var(--lp-text-xs);
+  }
+  .proofLabel {
+    font-family: var(--lp-font-sans);
+    font-size: var(--lp-text-2xs);
+    color: var(--lp-ink-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
   @media (max-width: 1024px) {
     .askShell {
       grid-template-columns: minmax(0, 1fr);

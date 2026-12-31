@@ -142,4 +142,83 @@
     font-size: var(--lp-text-xs);
     color: var(--lp-ink-muted);
   }
+  .playBoardCol {
+    display: grid;
+    gap: var(--lp-space-3);
+    justify-items: start;
+  }
+  .navBar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--lp-space-2);
+  }
+  .promoBar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--lp-space-2);
+    padding: var(--lp-space-3);
+    border-radius: var(--lp-radius-sm);
+    border: 1px solid var(--lp-accent);
+    background: var(--lp-accent-subtle);
+  }
+  .sideStack {
+    display: grid;
+    gap: var(--lp-space-4);
+  }
+  .infoBox {
+    display: grid;
+    gap: var(--lp-space-2);
+    padding: var(--lp-space-3) var(--lp-space-4);
+    border-radius: var(--lp-radius-sm);
+    border: 1px solid var(--lp-border-subtle);
+    background: color-mix(in srgb, var(--lp-bg-canvas) 40%, var(--lp-bg-elevated));
+  }
+  .moveStrip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--lp-space-1);
+    margin-top: var(--lp-space-2);
+  }
+  .trainGrid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--lp-space-2);
+  }
+  .caveatList {
+    display: grid;
+    gap: var(--lp-space-2);
+  }
+  .caveatBox {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--lp-space-2);
+    padding: var(--lp-space-3);
+    border-radius: var(--lp-radius-sm);
+    border: 1px solid color-mix(in srgb, var(--lp-epistemic-contested) 35%, transparent);
+    background: color-mix(in srgb, var(--lp-epistemic-contested) 10%, transparent);
+    font-size: var(--lp-text-xs);
+    color: var(--lp-ink-primary);
+  }
+  .sigGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+    gap: var(--lp-space-3);
+  }
+  .sigCard {
+    display: grid;
+    gap: var(--lp-space-2);
+    align-content: start;
+    padding: var(--lp-space-3) var(--lp-space-4);
+    border-radius: var(--lp-radius-md);
+    border: 1px solid var(--lp-border-subtle);
+    background: color-mix(in srgb, var(--lp-bg-elevated) 75%, transparent);
+    color: var(--lp-ink-primary);
+    text-decoration: none;
+    transition: border-color var(--lp-duration-fast) var(--lp-ease-standard);
+  }
+  .sigCard:hover {
+    border-color: var(--lp-accent);
+  }
 }

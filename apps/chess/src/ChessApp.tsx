@@ -2,16 +2,11 @@ import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-
 import { Crown, FlaskConical, Play, Swords } from 'lucide-react';
 import { defaultClient } from '@laplace/sdk';
 import { AppChrome } from '@laplace/ui';
-import {
-  ChessSection,
-  ChessView,
-  GamePage,
-  LabView,
-  LaplaceGames,
-  PlayerPage,
-  WorkspaceRuntime,
-} from '@laplace/workspaces/chess';
+import { ChessGamePage } from './ChessGamePage.js';
 import { ChessHomePage } from './ChessHomePage.js';
+import { ChessLabPage, ChessLaplaceGamesPage } from './ChessLabPage.js';
+import { ChessPlayPage } from './ChessPlayPage.js';
+import { ChessPlayerPage } from './ChessPlayerPage.js';
 
 export function ChessApp() {
   const location = useLocation();
@@ -40,20 +35,16 @@ export function ChessApp() {
         return { contentId: res.content_id || res.file_id };
       }}
     >
-      <WorkspaceRuntime resetKey={location.key}>
-        <ChessSection>
-          <Routes>
-            <Route path="/chess" element={<ChessHomePage />} />
-            <Route path="/chess/" element={<ChessHomePage />} />
-            <Route path="/chess/players/:name" element={<PlayerPage />} />
-            <Route path="/chess/games/:idHex" element={<GamePage />} />
-            <Route path="/chess/laplace" element={<LaplaceGames />} />
-            <Route path="/chess/play" element={<ChessView />} />
-            <Route path="/chess/lab/*" element={<LabView />} />
-            <Route path="*" element={<Navigate to="/chess" replace />} />
-          </Routes>
-        </ChessSection>
-      </WorkspaceRuntime>
+      <Routes>
+        <Route path="/chess" element={<ChessHomePage />} />
+        <Route path="/chess/" element={<ChessHomePage />} />
+        <Route path="/chess/players/:name" element={<ChessPlayerPage />} />
+        <Route path="/chess/games/:idHex" element={<ChessGamePage />} />
+        <Route path="/chess/laplace" element={<ChessLaplaceGamesPage />} />
+        <Route path="/chess/play" element={<ChessPlayPage />} />
+        <Route path="/chess/lab/*" element={<ChessLabPage />} />
+        <Route path="*" element={<Navigate to="/chess" replace />} />
+      </Routes>
     </AppChrome>
   );
 }

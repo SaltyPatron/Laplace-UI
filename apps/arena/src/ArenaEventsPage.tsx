@@ -1,0 +1,180 @@
+import { useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Plus, Trophy, Users } from 'lucide-react';
+import { arenaApi, useResource } from '@laplace/sdk';
+import { Badge, BentoCell, BentoGrid, Button, DataGrid, Input, Select, SheetCard, StateFrame } from '@laplace/ui';
+
+export function ArenaEventsListPage() {
+  const navigate = useNavigate();
+  const [offset, setOffset] = useState(0);
+  const [title, setTitle] = useState('');
+  const [format, setFormat] = useState('single_elimination');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  const formats = useResource({ key: 'arena:formats', read: (s) => arenaApi.formats({ signal: s }) });
+  const events = useResource({ key: `arena:events:${offset}`, read: (s) => arenaApi.events(offset, { signal: s }) });
+
+  const formatRows = formats.data?.formats ?? [];
+  const eventRows = events.data?.competitions ?? [];
+
+  async function create() {
+    if (!title.trim() || busy) return;
+    setBusy(true);
+    setErr(null);
+    try {
+      const res = await arenaApi.createEvent(title.trim(), format);
+      setTitle('');
+      navigate(`/arena/events/${res.id}`);
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <BentoGrid>
+      <BentoCell span={5}>
+        <SheetCard title="Host a Tournament or Sweeper" subtitle="Create an event, share its link, register entrants, and track brackets" icon={<Plus size={16} />}>
+          <div>
+            <Input aria-label="Event title" placeholder="Friday Sweeper / Club Championship…" value={title} onChange={(e) => setTitle(e.target.value)} />
+            <Select aria-label="Event format" value={format} onChange={(e) => setFormat(e.target.value)}>
+              {formatRows.length > 0 ? (
+                formatRows.map((f) => <option key={f.id} value={f.id}>{f.title}</option>)
+              ) : (
+                <>
+                  <option value="single_elimination">Single Elimination</option>
+                  <option value="double_elimination">Double Elimination</option>
+                  <option value="round_robin">Round Robin</option>
+                  <option value="stepladder">Stepladder</option>
+                </>
+              )}
+            </Select>
+            <Button variant="primary" size="sm" disabled={busy || !title.trim()} onClick={() => void create()}>
+              Create Event
+            </Button>
+            {err && <Badge tone="refuted">{err}</Badge>}
+          </div>
+          {formats.data && (
+            <p>
+              Free up to {formats.data.free_entrants} entrants (max {formats.data.max_entrants}). Events in the same session share hosting for {formats.data.session_hours}h.
+            </p>
+          )}
+        </SheetCard>
+      </BentoCell>
+
+      <BentoCell span={7}>
+        <SheetCard title="Supported Event Formats" subtitle="Canonical tournament structures" icon={<Trophy size={16} />}>
+          <StateFrame status={formats.status} error={formats.error} onRetry={() => formats.reload()}>
+            <DataGrid
+              label="Event formats"
+              rows={formatRows}
+              rowKey={(f) => f.id}
+              columns={[
+                { key: 'title', label: 'Format', render: (f) => <strong>{f.title}</strong> },
+                { key: 'id', label: 'Key', render: (f) => <code>{f.id}</code> },
+                { key: 'summary', label: 'Description', render: (f) => <span>{f.summary}</span> },
+              ]}
+            />
+          </StateFrame>
+        </SheetCard>
+      </BentoCell>
+
+      <BentoCell span={12}>
+        <SheetCard
+          title="Hosted Tournaments, Leagues & Sweepers"
+          subtitle="Explicit coverage disclosure beyond bounded pages (#2176)"
+          icon={<Users size={16} />}
+          coverage={events.data ? { loaded: eventRows.length, total: events.data.has_more ? null : offset + eventRows.length, truncated: events.data.has_more } : null}
+        >
+          <StateFrame status={events.status} error={events.error} emptyMessage="No hosted competitions yet. Create one above." onRetry={() => events.reload()}>
+            <DataGrid
+              label="Hosted competitions"
+              rows={eventRows}
+              rowKey={(e) => e.id}
+              columns={[
+                { key: 'title', label: 'Event', render: (e) => <Link to={`/arena/events/${e.id}`}><strong>{e.title}</strong></Link> },
+                { key: 'format', label: 'Format', render: (e) => <Badge tone="accent">{e.format}</Badge> },
+                { key: 'status', label: 'Status', render: (e) => <Badge tone={e.status === 'running' ? 'confirmed' : 'neutral'}>{e.status}</Badge> },
+                { key: 'entrants', label: 'Entrants', render: (e) => <code>{e.entrants}</code> },
+                { key: 'open', label: 'Bracket', render: (e) => <Link to={`/arena/events/${e.id}`}>Open →</Link> },
+              ]}
+            />
+            {(offset > 0 || events.data?.has_more) && (
+              <div>
+                <Button size="sm" variant="secondary" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - (events.data?.page_size ?? 25)))}>Previous</Button>{' '}
+                <Button size="sm" variant="secondary" disabled={!events.data?.has_more} onClick={() => setOffset(offset + (events.data?.page_size ?? 25))}>Next</Button>
+              </div>
+            )}
+          </StateFrame>
+        </SheetCard>
+      </BentoCell>
+    </BentoGrid>
+  );
+}
+
+export function ArenaEventDetailPage() {
+  const { id = '' } = useParams();
+  const [entrant, setEntrant] = useState('');
+  const [msg, setMsg] = useState<string | null>(null);
+  const ev = useResource({ key: `arena:event:${id}`, enabled: id.length > 0, read: (s) => arenaApi.event(id, { signal: s }) });
+
+  return (
+    <BentoGrid>
+      <BentoCell span={12}>
+        <SheetCard
+          title={ev.data?.title ?? 'Event Bracket'}
+          subtitle={ev.data ? `${ev.data.format} · ${ev.data.status}` : 'Loading event…'}
+          actions={
+            <>
+              <Link to="/arena/events"><Button size="sm" variant="ghost">← All Events</Button></Link>
+              {ev.data?.host && ev.data.status === 'registration' && (
+                <Button
+                  size="sm"
+                  variant="primary"
+                  onClick={async () => {
+                    try { await arenaApi.startEvent(id); setMsg('Event started.'); ev.reload(); }
+                    catch (e) { setMsg(e instanceof Error ? e.message : String(e)); }
+                  }}
+                >
+                  Start Event
+                </Button>
+              )}
+            </>
+          }
+        >
+          <StateFrame status={ev.status} error={ev.error} onRetry={() => ev.reload()}>
+            {msg && <Badge tone="accent">{msg}</Badge>}
+            {ev.data?.status === 'registration' && (
+              <div>
+                <Input aria-label="Register entrant" placeholder="Entrant name…" value={entrant} onChange={(e) => setEntrant(e.target.value)} />
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={!entrant.trim()}
+                  onClick={async () => {
+                    try { await arenaApi.registerEntrant(id, entrant.trim()); setEntrant(''); setMsg('Registered entrant.'); ev.reload(); }
+                    catch (e) { setMsg(e instanceof Error ? e.message : String(e)); }
+                  }}
+                >
+                  Register
+                </Button>
+              </div>
+            )}
+            <DataGrid
+              label="Event standings"
+              rows={ev.data?.standings ?? ev.data?.entrants ?? []}
+              rowKey={(r, i) => String('id' in r && r.id ? r.id : r.name ?? i)}
+              columns={[
+                { key: 'name', label: 'Entrant', render: (r) => <strong>{r.name}</strong> },
+                { key: 'wins', label: 'Wins', render: (r) => <code>{'wins' in r && r.wins != null ? r.wins : '—'}</code> },
+                { key: 'losses', label: 'Losses', render: (r) => <code>{'losses' in r && r.losses != null ? r.losses : '—'}</code> },
+              ]}
+            />
+          </StateFrame>
+        </SheetCard>
+      </BentoCell>
+    </BentoGrid>
+  );
+}

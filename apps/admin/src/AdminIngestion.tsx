@@ -200,19 +200,19 @@ export function AdminIngestion() {
             </Button>
             {startStatus && <p>{startStatus}</p>}
             <StateFrame status={sources.status} error={sources.error}>
-              {(sources.data?.sources?.length ?? 0) > 0 && (
+              {(sources.data?.entries?.length ?? 0) > 0 && (
                 <DataGrid
                   label="Declared sources"
-                  rows={sources.data!.sources!}
-                  rowKey={(s, i) => String(s.name ?? s.slug ?? i)}
+                  rows={sources.data!.entries!}
+                  rowKey={(s, i) => String(s.name ?? i)}
                   columns={[
-                    { key: 'name', label: 'Source', render: (s) => <strong>{String(s.name ?? s.slug ?? '—')}</strong> },
+                    { key: 'name', label: 'Source', render: (s) => <strong>{String(s.name ?? '—')}</strong> },
                     { key: 'category', label: 'Category', render: (s) => <Badge>{String(s.category ?? '—')}</Badge> },
                     {
                       key: 'pick',
                       label: 'Select',
                       render: (s) => (
-                        <Button size="sm" variant="ghost" onClick={() => setSelectedSource(String(s.name ?? s.slug ?? ''))}>
+                        <Button size="sm" variant="ghost" onClick={() => setSelectedSource(String(s.name ?? ''))}>
                           Use
                         </Button>
                       ),
@@ -231,7 +231,7 @@ export function AdminIngestion() {
               onConfirm={() => {
                 setConfirmStart(false);
                 void adminApi
-                  .startIngest({ sources: [selectedSource.trim()] })
+                  .startIngest({ source: selectedSource.trim() })
                   .then((r) => {
                     setStartStatus(`Started: ${JSON.stringify(r)}`);
                     runs.reload();

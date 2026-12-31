@@ -1,17 +1,116 @@
 import { defaultClient, type LaplaceClient, type RequestOptions } from '../client.js';
 
+export interface IngestSourceEntry {
+  kind: 'recipe_source' | 'direct_lane';
+  order?: number;
+  name: string;
+  category?: string;
+  foundation?: boolean;
+  opt_in?: boolean;
+  witness?: string | null;
+  witness_id?: string | null;
+  staged_on_disk?: boolean;
+  stage_status?: string;
+  matched_path?: string | null;
+  trust_class?: string | null;
+  after?: string[];
+  recipes_count?: number;
+  fetchable?: boolean;
+  admitted_attestations?: number | null;
+  last_run_id?: string | null;
+  last_run_status?: string | null;
+  last_run_at?: string | null;
+}
+
+export interface IngestQueueItem {
+  queue_id: string;
+  position: number;
+  item_kind: string;
+  source: string;
+  status: string;
+  pid?: number | null;
+  exit_code?: number | null;
+  error?: string | null;
+  created_at: string;
+  started_at?: string | null;
+  ended_at?: string | null;
+}
+
+export interface IngestQueueSnapshot {
+  paused: boolean;
+  active: IngestQueueItem | null;
+  pending: IngestQueueItem[];
+  recent: IngestQueueItem[];
+}
+
 export class AdminApi {
   constructor(private readonly client: LaplaceClient = defaultClient) {}
 
   access(opts?: RequestOptions) {
-    return this.client.getJson<{
-      platform?: { role?: string; permissions?: string[] };
-      roles?: string[];
-    }>('/v1/access', opts);
+    return this.client.getJson<{ platform?: { role?: string; permissions?: string[] }; roles?: string[] }>('/v1/access', opts);
   }
 
   ingestSources(opts?: RequestOptions) {
-    return this.client.getJson<{ sources?: Record<string, unknown>[] }>('/v1/admin/ingest/sources', opts);
+    return this.client.getJson<{
+      sources?: string[];
+      entries?: IngestSourceEntry[];
+      categories?: { id: string; label: string; description: string; opt_in: boolean; source_count: number; staged_count: number; admitted_count: number; sources: string[] }[];
+      cliAvailable?: boolean;
+      host?: string;
+      scope?: string;
+    }>('/v1/admin/ingest/sources', opts);
+  }
+
+  ingestPlan(source: string, opts?: RequestOptions) {
+    return this.client.postJson<{ ok: boolean; stdout: string; stderr: string; elapsed_ms: number; exit_code: number | null }>('/v1/admin/ingest/plan', { source }, opts);
+  }
+
+  ingestProcesses(opts?: RequestOptions) {
+    return this.client.getJson<{ data: Record<string, unknown>[]; queue?: IngestQueueSnapshot; completed?: Record<string, unknown>[] }>('/v1/admin/ingest/processes', opts);
+  }
+
+  ingestQueue(opts?: RequestOptions) {
+    return this.client.getJson<IngestQueueSnapshot>('/v1/admin/ingest/queue', opts);
+  }
+
+  ingestEnqueue(items: { kind?: 'source' | 'category'; source: string }[], canonicalOrder = true, opts?: RequestOptions) {
+    return this.client.postJson<Record<string, unknown>>('/v1/admin/ingest/queue', { items, canonical_order: canonicalOrder }, opts);
+  }
+
+  ingestQueuePause(opts?: RequestOptions) {
+    return this.client.postJson<IngestQueueSnapshot>('/v1/admin/ingest/queue/pause', {}, opts);
+  }
+
+  ingestQueueResume(opts?: RequestOptions) {
+    return this.client.postJson<IngestQueueSnapshot>('/v1/admin/ingest/queue/resume', {}, opts);
+  }
+
+  ingestQueueMove(queueId: string, direction: 'up' | 'down' | 'top' | 'bottom', opts?: RequestOptions) {
+    return this.client.postJson<IngestQueueSnapshot>(`/v1/admin/ingest/queue/${encodeURIComponent(queueId)}/move`, { direction }, opts);
+  }
+
+  ingestQueueCancel(queueId: string, opts?: RequestOptions) {
+    return this.client.postJson<Record<string, unknown>>(`/v1/admin/ingest/queue/${encodeURIComponent(queueId)}/cancel`, {}, opts);
+  }
+
+  ingestQueueClear(scope: 'pending' | 'finished' | 'all' = 'finished', opts?: RequestOptions) {
+    return this.client.postJson<Record<string, unknown>>('/v1/admin/ingest/queue/clear', { scope }, opts);
+  }
+
+  startIngest(payload: { source: string; path?: string; arguments?: string[] }, opts?: RequestOptions) {
+    return this.client.postJson<Record<string, unknown>>('/v1/admin/ingest/start', payload, opts);
+  }
+
+  startCategoryIngest(category: string, opts?: RequestOptions) {
+    return this.client.postJson<Record<string, unknown>>('/v1/admin/ingest/category', { category }, opts);
+  }
+
+  fetchIngestSource(source: string, startIngest = false, opts?: RequestOptions) {
+    return this.client.postJson<Record<string, unknown>>('/v1/admin/ingest/fetch', { source, start_ingest: startIngest }, opts);
+  }
+
+  stopIngest(pid: number, opts?: RequestOptions) {
+    return this.client.postJson<Record<string, unknown>>('/v1/admin/ingest/stop', { pid }, opts);
   }
 
   ingestRuns(params: { sourceId?: string; limit?: number; offset?: number } = {}, opts?: RequestOptions) {
@@ -33,8 +132,8 @@ export class AdminApi {
     );
   }
 
-  startIngest(payload: { sources: string[]; allow_opt_in?: boolean }, opts?: RequestOptions) {
-    return this.client.postJson<Record<string, unknown>>('/v1/admin/ingest/start', payload, opts);
+  wikidataCartridges(opts?: RequestOptions) {
+    return this.client.getJson<{ cartridges?: Record<string, unknown>[]; dump_present?: boolean; extractor_available?: boolean }>('/v1/admin/ingest/wikidata/cartridges', opts);
   }
 
   pools(opts?: RequestOptions) {
@@ -113,11 +212,7 @@ export class WorkspaceApi {
   }
 
   selectWorkspace(tenantId: string, opts?: RequestOptions) {
-    return this.client.postJson<Record<string, unknown>>(
-      `/v1/account/workspaces/${encodeURIComponent(tenantId)}/select`,
-      {},
-      opts,
-    );
+    return this.client.postJson<Record<string, unknown>>(`/v1/account/workspaces/${encodeURIComponent(tenantId)}/select`, {}, opts);
   }
 
   logout(opts?: RequestOptions) {
@@ -133,11 +228,7 @@ export class WorkspaceApi {
   }
 
   codeSearch(query: string, limit = 30, opts?: RequestOptions) {
-    return this.client.postJson<{ hits?: Record<string, unknown>[]; total?: number | null; truncated?: boolean }>(
-      '/v1/code/search',
-      { query, limit },
-      opts,
-    );
+    return this.client.postJson<{ hits?: Record<string, unknown>[]; total?: number | null; truncated?: boolean }>('/v1/code/search', { query, limit }, opts);
   }
 
   codeComplete(payload: { prompt: string; path?: string; language?: string; ooda_rounds?: number }, opts?: RequestOptions) {
@@ -165,41 +256,5 @@ export class WorkspaceApi {
   }
 }
 
-export class ArenaApi {
-  constructor(private readonly client: LaplaceClient = defaultClient) {}
-
-  challenge(mode: string, opts?: RequestOptions) {
-    return this.client.getJson<Record<string, unknown>>(`/v1/arena/challenge?mode=${encodeURIComponent(mode)}`, opts);
-  }
-
-  combine(a: string, b: string, opts?: RequestOptions) {
-    return this.client.postJson<Record<string, unknown>>('/v1/arena/combine', { a, b }, opts);
-  }
-
-  highwayStep(payload: Record<string, unknown>, opts?: RequestOptions) {
-    return this.client.postJson<Record<string, unknown>>('/v1/arena/highway-step', payload, opts);
-  }
-
-  verify(payload: Record<string, unknown>, opts?: RequestOptions) {
-    return this.client.postJson<Record<string, unknown>>('/v1/arena/verify', payload, opts);
-  }
-
-  competitions(opts?: RequestOptions) {
-    return this.client.getJson<{ competitions?: Record<string, unknown>[]; total?: number | null; truncated?: boolean }>(
-      '/v1/competitions',
-      opts,
-    );
-  }
-
-  competitionFormats(opts?: RequestOptions) {
-    return this.client.getJson<{ formats?: Record<string, unknown>[] }>('/v1/competitions/formats', opts);
-  }
-
-  createCompetition(payload: Record<string, unknown>, opts?: RequestOptions) {
-    return this.client.postJson<Record<string, unknown>>('/v1/competitions', payload, opts);
-  }
-}
-
 export const adminApi = new AdminApi();
 export const workspaceApi = new WorkspaceApi();
-export const arenaApi = new ArenaApi();

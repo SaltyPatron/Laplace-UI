@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { BookOpen, Code2, Cpu, FlaskConical, KeyRound } from 'lucide-react';
-import { adminApi, defaultClient, entityApi, searchApi, useResource } from '@laplace/sdk';
+import { adminApi, defaultClient, entityApi, searchApi, useResource, workspaceApi } from '@laplace/sdk';
 import { AppChrome, Badge, BentoCell, BentoGrid, Button, DataGrid, Input, JsonInspector, SheetCard, StateFrame } from '@laplace/ui';
-import { ArchitectureView, StorageProofView } from '@laplace/workspaces/explore';
-import { DeveloperRead, SettingsView, WorkspaceRuntime } from '@laplace/workspaces/platform';
+import { ArchitecturePage } from './ArchitecturePage.js';
+import { ProofsPage } from './ProofsPage.js';
 
 function ApiExplorer() {
   const [params, setParams] = useSearchParams();
@@ -44,13 +44,10 @@ function ApiExplorer() {
 
   return (
     <BentoGrid>
-      <BentoCell span={12}>
-        <DeveloperRead />
-      </BentoCell>
       <BentoCell span={6}>
         <SheetCard
           title="Live Substrate Entity Read"
-          subtitle="Resolve any surface or BLAKE3 ID and inspect its exact API payload"
+          subtitle="Resolve any surface or BLAKE3 ID and inspect its exact API payload (#2152)"
         >
           <Input
             placeholder="Word, reference, or 32-hex entity ID (e.g. cumulonimbus)…"
@@ -73,10 +70,11 @@ function ApiExplorer() {
           </StateFrame>
         </SheetCard>
       </BentoCell>
+
       <BentoCell span={6}>
         <SheetCard
           title={`Native Operations Catalog (${ops.length})`}
-          subtitle="Queryable SQL, MCP, and HTTP substrate operators"
+          subtitle="Queryable SQL, MCP, and HTTP substrate operators (#2099)"
         >
           <Input
             type="search"
@@ -114,6 +112,34 @@ function ApiExplorer() {
   );
 }
 
+function CredentialsView() {
+  const keys = useResource({ key: 'dev:keys', read: (s) => workspaceApi.billingKeys({ signal: s }) });
+  const raw = keys.data as { keys?: Record<string, unknown>[]; items?: Record<string, unknown>[] } | null;
+  const rows = raw?.keys ?? raw?.items ?? [];
+
+  return (
+    <BentoGrid>
+      <BentoCell span={12}>
+        <SheetCard title="Scoped API Keys & Credentials" subtitle="Manage workload and MCP bearer credentials (#2098)">
+          <StateFrame status={keys.status} error={keys.error} emptyMessage="No active API keys issued for this workspace." onRetry={() => keys.reload()}>
+            <DataGrid
+              label="API keys"
+              rows={rows}
+              rowKey={(r, i) => String(r.id ?? r.keyId ?? i)}
+              columns={[
+                { key: 'name', label: 'Name', render: (r) => String(r.name ?? r.label ?? 'Unnamed key') },
+                { key: 'prefix', label: 'Prefix', render: (r) => <code>{String(r.prefix ?? r.keyPrefix ?? '—')}</code> },
+                { key: 'scope', label: 'Scope', render: (r) => <Badge tone="accent">{String(r.scope ?? r.role ?? 'standard')}</Badge> },
+                { key: 'status', label: 'Status', render: (r) => <Badge tone="confirmed">{String(r.status ?? 'active')}</Badge> },
+              ]}
+            />
+          </StateFrame>
+        </SheetCard>
+      </BentoCell>
+    </BentoGrid>
+  );
+}
+
 export function DevelopersApp() {
   const location = useLocation();
   const navigate = useNavigate();
@@ -123,7 +149,7 @@ export function DevelopersApp() {
     { id: 'explorer', label: 'API & Operations', href: '/developers', icon: <Code2 size={16} />, active: p === '/developers' || p === '/developers/' },
     { id: 'proofs', label: 'Storage Proofs', href: '/developers/proofs', icon: <FlaskConical size={16} />, active: p.startsWith('/developers/proofs') },
     { id: 'architecture', label: 'Architecture', href: '/developers/architecture', icon: <Cpu size={16} />, active: p.startsWith('/developers/architecture') },
-    { id: 'credentials', label: 'Keys & Settings', href: '/developers/credentials', icon: <KeyRound size={16} />, active: p.startsWith('/developers/credentials') },
+    { id: 'credentials', label: 'Credentials', href: '/developers/credentials', icon: <KeyRound size={16} />, active: p.startsWith('/developers/credentials') },
     { id: 'openapi', label: 'OpenAPI Spec', href: '/openapi/v1.json', icon: <BookOpen size={16} />, active: false },
   ];
 
@@ -142,16 +168,14 @@ export function DevelopersApp() {
         return { contentId: res.content_id || res.file_id };
       }}
     >
-      <WorkspaceRuntime resetKey={location.key}>
-        <Routes>
-          <Route path="/developers" element={<ApiExplorer />} />
-          <Route path="/developers/" element={<ApiExplorer />} />
-          <Route path="/developers/proofs" element={<StorageProofView />} />
-          <Route path="/developers/architecture" element={<ArchitectureView />} />
-          <Route path="/developers/credentials" element={<SettingsView />} />
-          <Route path="*" element={<Navigate to="/developers" replace />} />
-        </Routes>
-      </WorkspaceRuntime>
+      <Routes>
+        <Route path="/developers" element={<ApiExplorer />} />
+        <Route path="/developers/" element={<ApiExplorer />} />
+        <Route path="/developers/proofs" element={<ProofsPage />} />
+        <Route path="/developers/architecture" element={<ArchitecturePage />} />
+        <Route path="/developers/credentials" element={<CredentialsView />} />
+        <Route path="*" element={<Navigate to="/developers" replace />} />
+      </Routes>
     </AppChrome>
   );
 }

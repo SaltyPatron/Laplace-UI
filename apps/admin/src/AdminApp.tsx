@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
-import { Activity, Database, Play, ShieldCheck, Terminal, Users } from 'lucide-react';
+import { Activity, Database, Play, ShieldCheck, Terminal, Users, Wrench } from 'lucide-react';
 import { adminApi, defaultClient, useResource } from '@laplace/sdk';
 import { ActionConfirmDialog, AppChrome, Badge, BentoCell, BentoGrid, Button, DataGrid, Input, JsonInspector, SheetCard, StateFrame, TextArea } from '@laplace/ui';
+import { AdminActivityPanel } from './AdminActivityPanel.js';
 import { AdminIngestControl } from './AdminIngestControl.js';
 import { AdminIngestion } from './AdminIngestion.js';
+import { AdminRepairServicesPanel } from './AdminRepairServicesPanel.js';
 
 function AdminOverview() {
   const access = useResource({ key: 'admin:access', read: (s) => adminApi.access({ signal: s }) });
@@ -154,6 +156,8 @@ export function AdminApp() {
     { id: 'overview', label: 'System Overview', href: '/admin', icon: <ShieldCheck size={16} />, active: p === '/admin' || p === '/admin/' },
     { id: 'control', label: 'Ingest Control & Queue', href: '/admin/control', icon: <Database size={16} />, active: p.startsWith('/admin/control') },
     { id: 'journal', label: 'Runs Journal & Events', href: '/admin/ingestion', icon: <Activity size={16} />, active: p.startsWith('/admin/ingestion') },
+    { id: 'activity', label: 'DB Activity', href: '/admin/activity', icon: <Activity size={16} />, active: p.startsWith('/admin/activity') },
+    { id: 'repair', label: 'Repair & Services', href: '/admin/repair', icon: <Wrench size={16} />, active: p.startsWith('/admin/repair') },
     { id: 'access', label: 'People & Workspaces', href: '/admin/access', icon: <Users size={16} />, active: p.startsWith('/admin/access') },
     { id: 'ops', label: 'Operations Console', href: '/admin/ops', icon: <Terminal size={16} />, active: p.startsWith('/admin/ops') },
   ];
@@ -178,6 +182,8 @@ export function AdminApp() {
         <Route path="/admin/" element={<AdminOverview />} />
         <Route path="/admin/control" element={<AdminIngestControl />} />
         <Route path="/admin/ingestion" element={<AdminIngestion />} />
+        <Route path="/admin/activity" element={<AdminActivityPanel />} />
+        <Route path="/admin/repair" element={<AdminRepairServicesPanel />} />
         <Route path="/admin/access" element={<AccessView />} />
         <Route path="/admin/ops" element={<OpsConsoleView />} />
         <Route path="*" element={<Navigate to="/admin" replace />} />

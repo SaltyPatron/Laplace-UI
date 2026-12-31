@@ -4,6 +4,7 @@ import { ChevronFirst, ChevronLast, ChevronLeft, ChevronRight, FlipVertical2, Or
 import { chessApi, useResource } from '@laplace/sdk';
 import { Badge, BentoCell, BentoGrid, Button, DataGrid, SheetCard, StateFrame } from '@laplace/ui';
 import { ChessBoard } from '@laplace/substrate-controls';
+import { ChessGameEvalChart } from './ChessGameEvalChart.js';
 import styles from './ChessPages.module.css';
 
 const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
@@ -283,6 +284,8 @@ export function ChessGamePage() {
                       <span className={styles.mono}>{audit.data.summary.tactical_plies} tactical · {audit.data.summary.syzygy_plies} Syzygy plies</span>
                     </div>
                   </div>
+
+                  <ChessGameEvalChart plies={auditPlies} activePly={clampedPly} onSelectPly={(i) => { setAutoPlay(false); setPly(i); }} />
 
                   {audit.data.twins.length > 0 && (
                     <div>

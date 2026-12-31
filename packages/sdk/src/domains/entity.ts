@@ -149,50 +149,83 @@ export class EntityApi {
     return { bootstrap, raw };
   }
 
-  async fetchGraph(idHex: EntityId, params: { hops?: number; fanout?: number; maxNodes?: number } = {}, opts?: RequestOptions): Promise<GraphResponse> {
+  async fetchGraph(
+    idHex: EntityId,
+    params: {
+      hops?: number;
+      fanout?: number;
+      maxNodes?: number;
+      families?: ('consensus' | 'attestation' | 'path')[];
+      minTier?: number;
+      maxTier?: number;
+      minWitnesses?: number;
+    } = {},
+    opts?: RequestOptions,
+  ): Promise<GraphResponse> {
     const qs = new URLSearchParams();
     if (params.hops != null) qs.set('hops', String(params.hops));
     if (params.fanout != null) qs.set('fanout', String(params.fanout));
     if (params.maxNodes != null) qs.set('max_nodes', String(params.maxNodes));
+    if (params.families && params.families.length > 0 && params.families.length < 3) qs.set('families', params.families.join(','));
+    if (params.minTier != null && params.minTier >= 0) qs.set('min_tier', String(params.minTier));
+    if (params.maxTier != null && params.maxTier >= 0) qs.set('max_tier', String(params.maxTier));
+    if (params.minWitnesses != null && params.minWitnesses > 0) qs.set('min_witnesses', String(params.minWitnesses));
+
+    interface RawGraphEdge {
+      source?: string;
+      source_id_hex?: string;
+      target?: string;
+      target_id_hex?: string;
+      relation?: string;
+      type?: string;
+      kind?: 'consensus' | 'attestation' | 'path';
+      hop?: number;
+      ordinal?: number | null;
+      run_length?: number | null;
+      eff_mu?: number | null;
+      witnesses?: number;
+      complete_weight?: number | null;
+      refuted?: boolean;
+      rating?: number | null;
+      rd?: number | null;
+      claim_id_hex?: string | null;
+    }
     const raw = await this.client.getJson<{
       graph?: {
         id_hex?: string;
+        hops?: number;
+        fanout?: number;
+        max_nodes?: number;
         nodes?: GraphResponse['nodes'];
-        edges?: {
-          source?: string;
-          source_id_hex?: string;
-          target?: string;
-          target_id_hex?: string;
-          relation?: string;
-          type?: string;
-          eff_mu?: number | null;
-          witnesses?: number;
-        }[];
+        edges?: RawGraphEdge[];
         truncated?: boolean;
       };
       nodes?: GraphResponse['nodes'];
-      edges?: {
-        source?: string;
-        source_id_hex?: string;
-        target?: string;
-        target_id_hex?: string;
-        relation?: string;
-        type?: string;
-        eff_mu?: number | null;
-        witnesses?: number;
-      }[];
+      edges?: RawGraphEdge[];
       truncated?: boolean;
     }>(`/v1/explore/entities/${idHex.toLowerCase()}/graph?${qs}`, opts);
     const g = raw.graph ?? raw;
     return {
       center_id_hex: raw.graph?.id_hex ?? idHex.toLowerCase(),
+      hops: raw.graph?.hops ?? params.hops,
+      fanout: raw.graph?.fanout ?? params.fanout,
+      max_nodes: raw.graph?.max_nodes ?? params.maxNodes,
       nodes: g.nodes ?? [],
       edges: (g.edges ?? []).map((e) => ({
         source: (e.source ?? e.source_id_hex ?? '').toLowerCase(),
         target: (e.target ?? e.target_id_hex ?? '').toLowerCase(),
         relation: e.relation ?? e.type ?? 'related',
+        kind: e.kind ?? 'consensus',
+        hop: e.hop,
+        ordinal: e.ordinal,
+        run_length: e.run_length,
         eff_mu: e.eff_mu ?? null,
         witnesses: e.witnesses,
+        complete_weight: e.complete_weight ?? null,
+        refuted: e.refuted,
+        rating: e.rating ?? null,
+        rd: e.rd ?? null,
+        claim_id_hex: e.claim_id_hex ?? null,
       })),
       truncated: g.truncated,
     };
@@ -248,8 +281,8 @@ export class EntityApi {
     };
   }
 
-  fetchNeighbors(idHex: EntityId, limit = 12, opts?: RequestOptions) {
-    return this.client.getJson<NeighborsResponse>(`/v1/explore/entities/${idHex.toLowerCase()}/neighbors?limit=${limit}`, opts);
+  fetchNeighbors(idHex: EntityId, k = 16, opts?: RequestOptions) {
+    return this.client.getJson<NeighborsResponse>(`/v1/explore/entities/${idHex.toLowerCase()}/neighbors?k=${k}`, opts);
   }
 
   async fetchTaxonomy(idHex: EntityId, opts?: RequestOptions): Promise<TaxonomyResponse> {

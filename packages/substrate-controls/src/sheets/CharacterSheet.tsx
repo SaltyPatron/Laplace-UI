@@ -11,10 +11,12 @@ import {
 } from '@laplace/sdk';
 import { Badge, SheetCard, StateFrame } from '@laplace/ui';
 import { MerkleAnatomy } from '../anatomy/MerkleAnatomy.js';
+import { ClaimFeedbackBar } from '../core/ClaimFeedbackBar.js';
 import { StrandList } from '../core/StrandList.js';
 import { resolveModalityPlugins } from '../registry/modalityRegistry.js';
 import { GlomeCard } from '../visuals/GlomeCard.js';
 import { GraphCard } from '../visuals/GraphCard.js';
+import { TaxonomyCard } from '../visuals/TaxonomyCard.js';
 import { CharacterSheetLayout } from './CharacterSheetLayout.js';
 import { registerBuiltinModalities } from './ModalityHeroes.js';
 
@@ -134,16 +136,20 @@ export function CharacterSheet({
           }
           meaningsSlot={
             <SheetCard
-              title="Attested Relations & Consensus"
-              subtitle="Grouped by predicate · Glicko-2 standing & witness attribution"
+              title="Attested Relations, Taxonomy & Consensus"
+              subtitle="Grouped by predicate · Glicko-2 standing, hypernym/subclass tree & claim feedback"
               coverage={consensus?.coverage}
             >
+              {boot.data.bootstrap.statement?.parts && boot.data.bootstrap.statement.parts.length === 3 && (
+                <ClaimFeedbackBar claimId={id} parts={boot.data.bootstrap.statement.parts} />
+              )}
               <StrandList
                 subjectId={id}
                 subjectLabel={boot.data.bootstrap.ref.label}
                 strands={consensus?.strands ?? []}
                 onSelectEntity={onSelectEntity}
               />
+              <TaxonomyCard entityId={id} onSelectEntity={onSelectEntity} />
             </SheetCard>
           }
           formSlot={
@@ -156,6 +162,7 @@ export function CharacterSheet({
                 entityId={id}
                 label={boot.data.bootstrap.ref.label || id}
                 coord={boot.data.bootstrap.coord}
+                raw={boot.data.raw}
                 onSelectEntity={onSelectEntity}
               />
             </SheetCard>

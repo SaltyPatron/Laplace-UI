@@ -48,6 +48,7 @@ export interface RawEntityDetail {
     y: number;
     z: number;
     m: number;
+    radius?: number;
     vertices?: {
       ordinal: number;
       child_id_hex: string;
@@ -55,6 +56,26 @@ export interface RawEntityDetail {
       run_length: number;
       flags?: number;
     }[];
+  }[];
+  packed_vertices?: {
+    ordinal: number;
+    x: number;
+    y: number;
+    z: number;
+    m: number;
+    child_id_hex: string;
+    run_length: number;
+    flags?: number;
+  }[];
+  realized_vertices?: {
+    ordinal: number;
+    x: number;
+    y: number;
+    z: number;
+    m: number;
+    child_id_hex: string;
+    child_label?: string;
+    radius: number;
   }[];
   constituents?: {
     ordinal: number;
@@ -117,10 +138,40 @@ export interface RawEntityRecord {
   deviation?: number | null;
 }
 
+export type GraphEdgeFamily = 'consensus' | 'attestation' | 'path';
+
 export interface GraphResponse {
   center_id_hex?: string;
-  nodes: { id_hex: string; label: string; tier?: number; kind?: string; depth?: number }[];
-  edges: { source: string; target: string; relation: string; eff_mu?: number | null; witnesses?: number }[];
+  hops?: number;
+  fanout?: number;
+  max_nodes?: number;
+  nodes: {
+    id_hex: string;
+    label: string;
+    tier?: number | null;
+    kind?: string;
+    depth?: number;
+    hop?: number;
+    belief_x?: number | null;
+    belief_y?: number | null;
+    belief_z?: number | null;
+  }[];
+  edges: {
+    source: string;
+    target: string;
+    relation: string;
+    kind?: GraphEdgeFamily;
+    hop?: number;
+    ordinal?: number | null;
+    run_length?: number | null;
+    eff_mu?: number | null;
+    witnesses?: number;
+    complete_weight?: number | null;
+    refuted?: boolean;
+    rating?: number | null;
+    rd?: number | null;
+    claim_id_hex?: string | null;
+  }[];
   truncated?: boolean;
   elapsed_ms?: number;
 }

@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Compass, Globe, Layers, Orbit, Sparkles } from 'lucide-react';
+import { Compass, Globe, Layers, Network, Orbit, Sparkles } from 'lucide-react';
 import { defaultClient, searchApi, useResource } from '@laplace/sdk';
 import { Badge, BentoCell, BentoGrid, Button, DataGrid, Input, SheetCard, StateFrame } from '@laplace/ui';
 import { GlomeCard, UnicodeGlome3D } from '@laplace/substrate-controls';
 import { ExploreHighwayPanel } from './ExploreHighwayPanel.js';
+import { ExploreMeshPanel } from './ExploreMeshPanel.js';
 import styles from './Pages.module.css';
 
 interface RelationBand {
@@ -16,7 +17,7 @@ interface RelationBand {
 export function ExploreHubPage() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
-  const tab = (params.get('tab') as 'glome' | 'unicode' | 'highway') || 'glome';
+  const tab = (params.get('tab') as 'glome' | 'unicode' | 'highway' | 'mesh') || 'glome';
   const activeDivision = params.get('division') || null;
   const divOffset = Math.max(0, Number(params.get('offset') ?? 0) || 0);
 
@@ -29,7 +30,7 @@ export function ExploreHubPage() {
     read: (s) => defaultClient.getJson<{ bands?: RelationBand[] }>('/v1/query/bands', { signal: s }),
   });
 
-  function setTab(next: 'glome' | 'unicode' | 'highway') {
+  function setTab(next: 'glome' | 'unicode' | 'highway' | 'mesh') {
     const p = new URLSearchParams(params);
     p.set('tab', next);
     if (next !== 'highway') {
@@ -93,6 +94,9 @@ export function ExploreHubPage() {
             </Button>
             <Button variant={tab === 'highway' ? 'primary' : 'secondary'} icon={<Layers size={14} />} onClick={() => setTab('highway')}>
               Language Highway Divisions
+            </Button>
+            <Button variant={tab === 'mesh' ? 'primary' : 'secondary'} icon={<Network size={14} />} onClick={() => setTab('mesh')}>
+              Substrate Mesh
             </Button>
           </div>
         </section>
@@ -195,6 +199,20 @@ export function ExploreHubPage() {
           onOpenDivision={openDivision}
           onClearDivision={clearDivision}
         />
+      )}
+
+      {tab === 'mesh' && (
+        <BentoCell span={12}>
+          <ExploreMeshPanel
+            focusId={focusId}
+            focusLabel={focusLabel}
+            onRecenter={(id, label) => {
+              setFocusId(id);
+              setFocusLabel(label);
+              setFocusQuery(label);
+            }}
+          />
+        </BentoCell>
       )}
     </BentoGrid>
   );

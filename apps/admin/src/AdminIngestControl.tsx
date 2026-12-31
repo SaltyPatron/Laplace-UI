@@ -89,7 +89,12 @@ export function AdminIngestControl() {
                   label: 'Queue Action',
                   render: (q) =>
                     q.status === 'queued' ? (
-                      <Button size="sm" variant="ghost" onClick={async () => { await adminApi.ingestQueueCancel(q.queue_id); queue.reload(); }}>Cancel</Button>
+                      <>
+                        <Button size="sm" variant="ghost" onClick={async () => { await adminApi.ingestQueueMove(q.queue_id, 'top'); queue.reload(); }}>Top</Button>{' '}
+                        <Button size="sm" variant="ghost" onClick={async () => { await adminApi.ingestQueueMove(q.queue_id, 'up'); queue.reload(); }}>↑</Button>{' '}
+                        <Button size="sm" variant="ghost" onClick={async () => { await adminApi.ingestQueueMove(q.queue_id, 'down'); queue.reload(); }}>↓</Button>{' '}
+                        <Button size="sm" variant="ghost" onClick={async () => { await adminApi.ingestQueueCancel(q.queue_id); queue.reload(); }}>Cancel</Button>
+                      </>
                     ) : (
                       <span>{q.error ?? '—'}</span>
                     ),

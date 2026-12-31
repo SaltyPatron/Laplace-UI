@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Plus, Trophy, Users } from 'lucide-react';
+import { Plus, Shuffle, Trash2, Trophy, Users } from 'lucide-react';
 import { arenaApi, useResource } from '@laplace/sdk';
-import { Badge, BentoCell, BentoGrid, Button, DataGrid, Input, Select, SheetCard, StateFrame } from '@laplace/ui';
+import { Badge, BentoCell, BentoGrid, Button, DataGrid, Input, Select, SheetCard, StateFrame, TextArea } from '@laplace/ui';
+import { ArenaBracketView } from './ArenaBracketView.js';
+import styles from './ArenaEvents.module.css';
 
 export function ArenaEventsListPage() {
   const navigate = useNavigate();
@@ -37,7 +39,7 @@ export function ArenaEventsListPage() {
     <BentoGrid>
       <BentoCell span={5}>
         <SheetCard title="Host a Tournament or Sweeper" subtitle="Create an event, share its link, register entrants, and track brackets" icon={<Plus size={16} />}>
-          <div>
+          <div className={styles.rowBar}>
             <Input aria-label="Event title" placeholder="Friday Sweeper / Club Championship…" value={title} onChange={(e) => setTitle(e.target.value)} />
             <Select aria-label="Event format" value={format} onChange={(e) => setFormat(e.target.value)}>
               {formatRows.length > 0 ? (
@@ -102,8 +104,8 @@ export function ArenaEventsListPage() {
               ]}
             />
             {(offset > 0 || events.data?.has_more) && (
-              <div>
-                <Button size="sm" variant="secondary" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - (events.data?.page_size ?? 25)))}>Previous</Button>{' '}
+              <div className={styles.rowBar}>
+                <Button size="sm" variant="secondary" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - (events.data?.page_size ?? 25)))}>Previous</Button>
                 <Button size="sm" variant="secondary" disabled={!events.data?.has_more} onClick={() => setOffset(offset + (events.data?.page_size ?? 25))}>Next</Button>
               </div>
             )}
@@ -117,29 +119,44 @@ export function ArenaEventsListPage() {
 export function ArenaEventDetailPage() {
   const { id = '' } = useParams();
   const [entrant, setEntrant] = useState('');
+  const [batchText, setBatchText] = useState('');
   const [msg, setMsg] = useState<string | null>(null);
   const ev = useResource({ key: `arena:event:${id}`, enabled: id.length > 0, read: (s) => arenaApi.event(id, { signal: s }) });
+  const entrantMap = new Map((ev.data?.entrants ?? []).map((e) => [e.id, e.name]));
 
   return (
     <BentoGrid>
       <BentoCell span={12}>
         <SheetCard
           title={ev.data?.title ?? 'Event Bracket'}
-          subtitle={ev.data ? `${ev.data.format} · ${ev.data.status}` : 'Loading event…'}
+          subtitle={ev.data ? `${ev.data.format} · ${ev.data.status} · ${(ev.data.entrants ?? []).length} entrants` : 'Loading event…'}
           actions={
             <>
               <Link to="/arena/events"><Button size="sm" variant="ghost">← All Events</Button></Link>
               {ev.data?.host && ev.data.status === 'registration' && (
-                <Button
-                  size="sm"
-                  variant="primary"
-                  onClick={async () => {
-                    try { await arenaApi.startEvent(id); setMsg('Event started.'); ev.reload(); }
-                    catch (e) { setMsg(e instanceof Error ? e.message : String(e)); }
-                  }}
-                >
-                  Start Event
-                </Button>
+                <>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    icon={<Shuffle size={13} />}
+                    onClick={async () => {
+                      try { await arenaApi.changeDraw(id, { shuffle: true }); setMsg('Draw shuffled.'); ev.reload(); }
+                      catch (e) { setMsg(e instanceof Error ? e.message : String(e)); }
+                    }}
+                  >
+                    Shuffle Draw
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="primary"
+                    onClick={async () => {
+                      try { await arenaApi.startEvent(id); setMsg('Event started.'); ev.reload(); }
+                      catch (e) { setMsg(e instanceof Error ? e.message : String(e)); }
+                    }}
+                  >
+                    Start Event
+                  </Button>
+                </>
               )}
             </>
           }
@@ -147,7 +164,7 @@ export function ArenaEventDetailPage() {
           <StateFrame status={ev.status} error={ev.error} onRetry={() => ev.reload()}>
             {msg && <Badge tone="accent">{msg}</Badge>}
             {ev.data?.status === 'registration' && (
-              <div>
+              <div className={styles.rowBar}>
                 <Input aria-label="Register entrant" placeholder="Entrant name…" value={entrant} onChange={(e) => setEntrant(e.target.value)} />
                 <Button
                   size="sm"
@@ -162,19 +179,92 @@ export function ArenaEventDetailPage() {
                 </Button>
               </div>
             )}
+            {ev.data?.host && ev.data.status === 'registration' && (
+              <div>
+                <TextArea
+                  aria-label="Batch add entrants"
+                  placeholder="Or paste multiple entrant names (one per line)…"
+                  value={batchText}
+                  onChange={(e) => setBatchText(e.target.value)}
+                />
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={!batchText.trim()}
+                  onClick={async () => {
+                    const names = batchText.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+                    try {
+                      const r = await arenaApi.addEntrants(id, names);
+                      setBatchText('');
+                      setMsg(`Added ${r.added} entrants (${r.skipped} skipped).`);
+                      ev.reload();
+                    } catch (e) {
+                      setMsg(e instanceof Error ? e.message : String(e));
+                    }
+                  }}
+                >
+                  Batch Add Entrants
+                </Button>
+              </div>
+            )}
             <DataGrid
-              label="Event standings"
-              rows={ev.data?.standings ?? ev.data?.entrants ?? []}
-              rowKey={(r, i) => String('id' in r && r.id ? r.id : r.name ?? i)}
+              label="Registered entrants"
+              rows={ev.data?.entrants ?? []}
+              rowKey={(r) => r.id}
               columns={[
+                { key: 'seed', label: 'Seed', render: (r) => <code>{r.seed ?? '—'}</code> },
                 { key: 'name', label: 'Entrant', render: (r) => <strong>{r.name}</strong> },
-                { key: 'wins', label: 'Wins', render: (r) => <code>{'wins' in r && r.wins != null ? r.wins : '—'}</code> },
-                { key: 'losses', label: 'Losses', render: (r) => <code>{'losses' in r && r.losses != null ? r.losses : '—'}</code> },
+                {
+                  key: 'rm',
+                  label: 'Action',
+                  render: (r) =>
+                    ev.data?.host && ev.data.status === 'registration' ? (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        icon={<Trash2 size={12} />}
+                        onClick={async () => {
+                          await arenaApi.withdrawEntrant(id, r.id);
+                          ev.reload();
+                        }}
+                      >
+                        Withdraw
+                      </Button>
+                    ) : (
+                      '—'
+                    ),
+                },
               ]}
             />
           </StateFrame>
         </SheetCard>
       </BentoCell>
+
+      {ev.data && (ev.data.matches?.length ?? 0) > 0 && (
+        <BentoCell span={12}>
+          <ArenaBracketView event={ev.data} onUpdated={() => ev.reload()} />
+        </BentoCell>
+      )}
+
+      {(ev.data?.standings ?? []).map((st) => (
+        <BentoCell span={12} key={st.stage}>
+          <SheetCard title={`Standings · ${st.stage}`}>
+            <DataGrid
+              label={`Standings ${st.stage}`}
+              rows={st.rows}
+              rowKey={(r) => r.entrant}
+              columns={[
+                { key: 'entrant', label: 'Entrant', render: (r) => <strong>{entrantMap.get(r.entrant) ?? r.entrant}</strong> },
+                ...st.columns.map((col, idx) => ({
+                  key: `c${idx}`,
+                  label: col,
+                  render: (r: { entrant: string; cells: string[] }) => <code>{r.cells[idx] ?? '—'}</code>,
+                })),
+              ]}
+            />
+          </SheetCard>
+        </BentoCell>
+      ))}
     </BentoGrid>
   );
 }

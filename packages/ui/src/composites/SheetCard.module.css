@@ -28,8 +28,8 @@
   }
   .header {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
+    flex-wrap: nowrap;
+    align-items: flex-start;
     justify-content: space-between;
     gap: var(--lp-space-3);
     padding: var(--lp-space-4) var(--lp-card-pad) var(--lp-space-3);
@@ -37,8 +37,9 @@
   }
   .titleGroup {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: var(--lp-space-2);
+    flex: 1 1 auto;
     min-width: 0;
   }
   .title {
@@ -60,6 +61,8 @@
     align-items: center;
     gap: var(--lp-space-1);
     flex-wrap: wrap;
+    flex-shrink: 0;
+    justify-content: flex-end;
   }
   .chromeAction {
     opacity: 0.45;

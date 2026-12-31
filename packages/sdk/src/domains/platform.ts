@@ -141,7 +141,46 @@ export class AdminApi {
   }
 
   serviceStatus(service: string, opts?: RequestOptions) {
-    return this.client.getJson<Record<string, unknown>>(`/v1/admin/services/${encodeURIComponent(service)}`, opts);
+    return this.client.getJson<{ service: string; activeState: string; subState: string; unit: string; result: string; operatorStopped: boolean }>(`/v1/admin/services/${encodeURIComponent(service)}`, opts);
+  }
+
+  serviceAction(service: string, action: 'start' | 'stop' | 'restart', opts?: RequestOptions) {
+    return this.client.postJson<Record<string, unknown>>(`/v1/admin/services/${encodeURIComponent(service)}/${action}`, {}, opts);
+  }
+
+  activity(minSeconds = 0, includeIdle = true, limit = 500, opts?: RequestOptions) {
+    return this.client.postJson<{ rows?: Record<string, unknown>[]; truncated_at?: number | null }>('/v1/op', {
+      name: 'ops.activity',
+      args: { p_min_seconds: minSeconds, p_include_idle: includeIdle },
+      max_rows: limit,
+    }, opts);
+  }
+
+  cancelBackend(pid: number, opts?: RequestOptions) {
+    return this.client.postJson<{ rows?: Record<string, unknown>[] }>('/v1/op', { name: 'ops.cancel_backend', args: { p_pid: pid }, max_rows: 1 }, opts);
+  }
+
+  terminateBackend(pid: number, opts?: RequestOptions) {
+    return this.client.postJson<{ rows?: Record<string, unknown>[] }>('/v1/op', { name: 'ops.terminate_backend', args: { p_pid: pid }, max_rows: 1 }, opts);
+  }
+
+  indexHealth(opts?: RequestOptions) {
+    return this.client.postJson<{ rows?: { index_name: string; table_name: string; schema_name: string; valid: boolean; is_partitioned_parent: boolean; leaf_count: number }[]; truncated_at?: number | null }>('/v1/op', {
+      name: 'ops.index_health',
+      max_rows: 500,
+    }, opts);
+  }
+
+  reindexInvalid(dryRun: boolean, opts?: RequestOptions) {
+    return this.client.postJson<Record<string, unknown>>('/v1/op', { name: 'ops.reindex_invalid', args: { p_dry_run: dryRun }, max_rows: 1, timeout_seconds: 3600 }, { timeoutMs: 120_000, ...opts });
+  }
+
+  analyzeSubstrate(opts?: RequestOptions) {
+    return this.client.postJson<Record<string, unknown>>('/v1/op', { name: 'ops.analyze_substrate', max_rows: 1, timeout_seconds: 3600 }, { timeoutMs: 120_000, ...opts });
+  }
+
+  vacuum(body: { table?: string; full?: boolean; analyze?: boolean; timeout_seconds?: number }, opts?: RequestOptions) {
+    return this.client.postJson<{ statement?: string; elapsed_ms?: number }>('/v1/admin/maintenance/vacuum', body, { timeoutMs: 120_000, ...opts });
   }
 
   people(opts?: RequestOptions) {

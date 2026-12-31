@@ -140,7 +140,12 @@ export function buildEditionPayload(story: StoryDoc) {
     return group('scene', sc.title, group('heading', sc.slug), group('beats', ...beatNodes));
   });
 
+  const timeline = group('timeline', ...sceneNodes);
+  const dialogue = group('conversations', ...sceneNodes);
+  const castGroup = group('cast', ...story.cast.map((a) => actorMap.get(a.id)));
   const world = group('world', ...story.facts.map((f) => group(factMap.get(f.id), f.truth)));
-  const root = group(group(story.title, story.format, group('premise', story.premise)), 'contains', group('scenes', ...sceneNodes), world);
+  const cutNode = group('cut', 'Draft 1', timeline, dialogue, castGroup, world);
+  const header = group(story.title, story.format, group('premise', story.premise), group('languages', group('story language', 'English')));
+  const root = group(header, 'contains', group('cuts', cutNode));
   return { project: story.id, nodes, accounts, languages: [] as number[], root };
 }

@@ -229,6 +229,47 @@ export class SearchApi {
       }[];
     }>(`/v1/query/leaders?${qs}`, opts);
   }
+
+  taxonomy(idHex: string, opts?: RequestOptions) {
+    return this.client.getJson<{
+      up: { id: string; label: string; eff_mu?: number | null }[];
+      children: { id: string; label: string; eff_mu?: number | null }[];
+    }>(`/v1/query/taxonomy/${encodeURIComponent(idHex.toLowerCase())}`, opts);
+  }
+
+  mesh(idHex: string, relations = 40, members = 60, opts?: RequestOptions) {
+    return this.client.getJson<{
+      id: string;
+      label: string;
+      hub_type?: string | null;
+      belongs_to: { id: string; label: string; relation: string; hub_type?: string | null }[];
+      roster: { id: string; label: string; relation: string; hub_type?: string | null }[];
+    }>(`/v1/explore/entities/${encodeURIComponent(idHex.toLowerCase())}/mesh?relations=${relations}&members=${members}`, opts);
+  }
+
+  submitFeedback(
+    payload: {
+      subject: string;
+      relation: string;
+      object: string;
+      verdict: 'confirm' | 'refute';
+      preview: boolean;
+      expected_claim_id?: string;
+    },
+    opts?: RequestOptions,
+  ) {
+    return this.client.postJson<{
+      object: string;
+      claim_id: string;
+      verdict: string;
+      subject: string;
+      relation: string;
+      claim_object: string;
+      witness_id?: string;
+      standing_before?: { rating: number; deviation: number; matches: number; confidence: number } | null;
+      standing_after?: { rating: number; deviation: number; matches: number; confidence: number } | null;
+    }>('/v1/feedback', payload, opts);
+  }
 }
 
 export const searchApi = new SearchApi();

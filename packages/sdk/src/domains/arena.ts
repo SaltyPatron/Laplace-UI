@@ -98,16 +98,46 @@ export interface CompetitionSummary {
   session_title?: string | null;
 }
 
+export interface CompetitionSlot {
+  entrant?: string;
+  from?: { match: string; place: number };
+  score?: string | null;
+  place?: number;
+}
+
+export interface CompetitionMatch {
+  id: string;
+  stage: string;
+  round: number;
+  name?: string;
+  when?: string;
+  state: 'scheduled' | 'live' | 'final';
+  slots: CompetitionSlot[];
+}
+
+export interface CompetitionStage {
+  id: string;
+  title: string;
+  rounds?: string[];
+}
+
+export interface CompetitionStandingsTable {
+  stage: string;
+  columns: string[];
+  rows: { entrant: string; cells: string[] }[];
+}
+
 export interface CompetitionDetail {
   id: string;
   title: string;
   format: string;
-  status: string;
+  status: 'registration' | 'running' | string;
   host: boolean;
   pairing?: string;
   entrants?: { id: string; name: string; seed?: number }[];
-  standings?: { name: string; rank?: number; wins?: number; losses?: number; points?: number }[];
-  stages?: { id: string; name?: string; rounds?: { name?: string; matches?: { id: string; slots?: { name?: string; score?: string | null }[] }[] }[] }[];
+  stages?: CompetitionStage[];
+  matches?: CompetitionMatch[];
+  standings?: CompetitionStandingsTable[];
 }
 
 export class ArenaApi {
@@ -155,6 +185,30 @@ export class ArenaApi {
 
   registerEntrant(id: string, name: string, opts?: RequestOptions) {
     return this.client.postJson<{ id: string; name: string }>(`/v1/competitions/${encodeURIComponent(id)}/entrants`, { name }, opts);
+  }
+
+  addEntrants(id: string, names: string[], opts?: RequestOptions) {
+    return this.client.postJson<{ added: number; skipped: number }>(`/v1/competitions/${encodeURIComponent(id)}/entrants/batch`, { names }, opts);
+  }
+
+  withdrawEntrant(id: string, entrantId: string, opts?: RequestOptions) {
+    return this.client.deleteJson<Record<string, unknown>>(`/v1/competitions/${encodeURIComponent(id)}/entrants/${encodeURIComponent(entrantId)}`, opts);
+  }
+
+  changeDraw(id: string, change: { order?: string[]; shuffle?: boolean; format?: string; pairing?: string }, opts?: RequestOptions) {
+    return this.client.putJson<Record<string, unknown>>(`/v1/competitions/${encodeURIComponent(id)}/draw`, change, opts);
+  }
+
+  recordResult(id: string, matchId: string, slots: { score: string | null; place: number }[], opts?: RequestOptions) {
+    return this.client.putJson<Record<string, unknown>>(
+      `/v1/competitions/${encodeURIComponent(id)}/matches/${encodeURIComponent(matchId)}/result`,
+      { slots },
+      opts,
+    );
+  }
+
+  deleteEvent(id: string, opts?: RequestOptions) {
+    return this.client.deleteJson<Record<string, unknown>>(`/v1/competitions/${encodeURIComponent(id)}`, opts);
   }
 
   startEvent(id: string, opts?: RequestOptions) {

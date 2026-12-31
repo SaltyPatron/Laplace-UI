@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Copy, Play } from 'lucide-react';
 import { adminApi, defaultClient, entityApi, searchApi, useResource } from '@laplace/sdk';
 import { Badge, BentoCell, BentoGrid, Button, DataGrid, Input, JsonInspector, SheetCard, SplitPane, StateFrame, TextArea } from '@laplace/ui';
+import styles from './DevelopersApp.module.css';
 
 export function DeveloperApiExplorer() {
   const [draft, setDraft] = useState('dog');
@@ -24,6 +25,17 @@ export function DeveloperApiExplorer() {
     key: 'dev:ops-catalog',
     read: (s) => adminApi.opsCatalog({ signal: s }),
   });
+
+  const allOps = catalog.data?.operations ?? [];
+  const ops = useMemo(() => {
+    const q = catalogFilter.trim().toLowerCase();
+    return q ? allOps.filter((o) => JSON.stringify(o).toLowerCase().includes(q)) : allOps;
+  }, [allOps, catalogFilter]);
+
+  const activeOpMeta = useMemo(
+    () => allOps.find((o) => String(o.name ?? '') === selectedOp.trim()) ?? null,
+    [allOps, selectedOp],
+  );
 
   async function lookup() {
     const clean = draft.trim();
@@ -66,10 +78,6 @@ export function DeveloperApiExplorer() {
           )
         : `laplace op ${selectedOp} --args '${safeJson(opArgs)}'`;
 
-  const ops = (catalog.data?.operations ?? []).filter(
-    (o) => !catalogFilter.trim() || JSON.stringify(o).toLowerCase().includes(catalogFilter.trim().toLowerCase()),
-  );
-
   async function copySnippet() {
     try {
       await navigator.clipboard.writeText(snippet);
@@ -82,107 +90,127 @@ export function DeveloperApiExplorer() {
     <BentoGrid>
       <BentoCell span={12}>
         <SplitPane
-          leftPercent={52}
+          leftPercent={54}
           left={
             <SheetCard
-              title={`Native Operations Catalog (${ops.length})`}
-              subtitle="Click any operation to load it into the Split-Pane Invoker & HTTP/MCP/CLI generator (#2099)"
-              actions={
+              title={`Native Operations Catalog (${ops.length}${ops.length !== allOps.length ? ` of ${allOps.length}` : ''})`}
+              subtitle="Select any operation to inspect its signature, run it live, or copy HTTP, MCP, and CLI snippets"
+            >
+              <div className={styles.stack}>
                 <Input
                   type="search"
                   aria-label="Filter operations"
-                  placeholder="Filter ops (salience, chess, highway, realize)…"
+                  placeholder="Filter operations (salience, chess, highway, realize, blake3)…"
                   value={catalogFilter}
                   onChange={(e) => setCatalogFilter(e.target.value)}
                 />
-              }
-            >
-              <StateFrame status={catalog.status} error={catalog.error} onRetry={() => catalog.reload()}>
-                <DataGrid
-                  label="Operations catalog"
-                  rows={ops.slice(0, 150)}
-                  rowKey={(o, i) => String(o.name ?? i)}
-                  columns={[
-                    {
-                      key: 'name',
-                      label: 'Operation',
-                      sortable: true,
-                      sortValue: (o) => String(o.name ?? ''),
-                      render: (o) => {
-                        const nm = String(o.name ?? '');
-                        return (
-                          <Button size="sm" variant={selectedOp === nm ? 'primary' : 'ghost'} onClick={() => { setSelectedOp(nm); setOpRes(null); setOpErr(null); }}>
-                            <code>{nm}</code>
-                          </Button>
-                        );
-                      },
-                    },
-                    { key: 'returns', label: 'Returns', render: (o) => <Badge>{String(o.returns ?? '—')}</Badge> },
-                    { key: 'args', label: 'Args', defaultVisible: false, render: (o) => <code>{String(o.args ?? '') || '()'}</code> },
-                    {
-                      key: 'access',
-                      label: 'Access',
-                      render: (o) =>
-                        o.destructive ? <Badge tone="refuted">destructive</Badge> : o.writable ? <Badge tone="contested">write</Badge> : <Badge tone="confirmed">read</Badge>,
-                    },
-                  ]}
-                />
-              </StateFrame>
+                <StateFrame status={catalog.status} error={catalog.error} onRetry={() => catalog.reload()}>
+                  <div className={styles.catalogScroll}>
+                    <DataGrid
+                      label="Operations catalog"
+                      rows={ops}
+                      rowKey={(o, i) => String(o.name ?? i)}
+                      coverage={{ loaded: ops.length, total: allOps.length, truncated: false, scope: 'Registered substrate operations' }}
+                      columns={[
+                        {
+                          key: 'name',
+                          label: 'Operation',
+                          sortable: true,
+                          sortValue: (o) => String(o.name ?? ''),
+                          render: (o) => {
+                            const nm = String(o.name ?? '');
+                            return (
+                              <Button size="sm" variant={selectedOp === nm ? 'primary' : 'ghost'} onClick={() => { setSelectedOp(nm); setOpRes(null); setOpErr(null); }}>
+                                <code className={styles.opNameCode}>{nm}</code>
+                              </Button>
+                            );
+                          },
+                        },
+                        { key: 'returns', label: 'Returns', render: (o) => <Badge>{String(o.returns ?? '—')}</Badge> },
+                        { key: 'args', label: 'Args', defaultVisible: false, render: (o) => <code>{String(o.args ?? '') || '()'}</code> },
+                        {
+                          key: 'access',
+                          label: 'Access',
+                          render: (o) =>
+                            o.destructive ? <Badge tone="refuted">destructive</Badge> : o.writable ? <Badge tone="contested">write</Badge> : <Badge tone="confirmed">read</Badge>,
+                        },
+                      ]}
+                    />
+                  </div>
+                </StateFrame>
+              </div>
             </SheetCard>
           }
           right={
-            <SheetCard
-              title={`Operation Invoker & Snippets · ${selectedOp}`}
-              subtitle="Run read operations live and copy exact HTTP, MCP JSON-RPC, or CLI equivalents (#2099, #2152)"
-              actions={
-                <>
-                  {(['http', 'mcp', 'cli'] as const).map((t) => (
-                    <Button key={t} size="sm" variant={snippetTab === t ? 'primary' : 'ghost'} onClick={() => setSnippetTab(t)}>
-                      {t.toUpperCase()}
+            <div className={styles.rightCol}>
+              <SheetCard
+                title={`Operation Invoker · ${selectedOp}`}
+                subtitle="Execute read operations live and copy HTTP, MCP JSON-RPC, or CLI equivalents"
+                actions={
+                  <>
+                    {(['http', 'mcp', 'cli'] as const).map((t) => (
+                      <Button key={t} size="sm" variant={snippetTab === t ? 'primary' : 'ghost'} onClick={() => setSnippetTab(t)}>
+                        {t.toUpperCase()}
+                      </Button>
+                    ))}
+                    <Button size="sm" variant="ghost" icon={<Copy size={12} />} onClick={() => void copySnippet()}>
+                      {copied ? 'Copied' : 'Copy'}
                     </Button>
-                  ))}
-                  <Button size="sm" variant="ghost" icon={<Copy size={12} />} onClick={() => void copySnippet()}>
-                    {copied ? 'Copied' : 'Copy'}
-                  </Button>
-                </>
-              }
-            >
-              <pre>
-                <code>{snippet}</code>
-              </pre>
-              <Input aria-label="Operation name" value={selectedOp} onChange={(e) => setSelectedOp(e.target.value)} />
-              <TextArea mono aria-label="Operation JSON args" value={opArgs} onChange={(e) => setOpArgs(e.target.value)} />
-              <Button variant="primary" size="sm" icon={<Play size={13} />} disabled={opBusy} onClick={() => void runOp()}>
-                {opBusy ? 'Running…' : `Run ${selectedOp}`}
-              </Button>
-              {opErr && <Badge tone="refuted">{opErr}</Badge>}
-              {opRes && <JsonInspector data={opRes} label={`${selectedOp} response`} initialDepth={1} />}
-            </SheetCard>
+                  </>
+                }
+              >
+                <div className={styles.stack}>
+                  {activeOpMeta && (
+                    <div className={styles.sigBox}>
+                      <Badge tone={activeOpMeta.destructive ? 'refuted' : activeOpMeta.writable ? 'contested' : 'confirmed'}>
+                        {activeOpMeta.destructive ? 'destructive' : activeOpMeta.writable ? 'write' : 'read'}
+                      </Badge>
+                      <Badge>returns {String(activeOpMeta.returns ?? '—')}</Badge>
+                      <code>({String(activeOpMeta.args ?? '')})</code>
+                    </div>
+                  )}
+                  <pre>
+                    <code>{snippet}</code>
+                  </pre>
+                  <Input aria-label="Operation name" value={selectedOp} onChange={(e) => setSelectedOp(e.target.value)} />
+                  <TextArea mono aria-label="Operation JSON args" value={opArgs} onChange={(e) => setOpArgs(e.target.value)} />
+                  <div className={styles.inlineBar}>
+                    <Button variant="primary" size="sm" icon={<Play size={13} />} disabled={opBusy} onClick={() => void runOp()}>
+                      {opBusy ? 'Running…' : `Run ${selectedOp}`}
+                    </Button>
+                    {opErr && <Badge tone="refuted">{opErr}</Badge>}
+                  </div>
+                  {opRes && <JsonInspector data={opRes} label={`${selectedOp} response`} initialDepth={1} />}
+                </div>
+              </SheetCard>
+
+              <SheetCard title="Live Substrate Entity Read" subtitle="Resolve any surface or 32-hex BLAKE3 handle and inspect the raw JSON contract">
+                <div className={styles.stack}>
+                  <div className={styles.inlineBar}>
+                    <div className={styles.growInput}>
+                      <Input
+                        aria-label="Entity reference or BLAKE3 ID"
+                        placeholder="Word, reference, or 32-hex entity ID (e.g. cumulonimbus)…"
+                        value={draft}
+                        onChange={(e) => setDraft(e.target.value)}
+                        onKeyDown={(e) => { if (e.key === 'Enter') void lookup(); }}
+                      />
+                    </div>
+                    <Button variant="primary" size="sm" onClick={() => void lookup()}>Read Entity JSON</Button>
+                  </div>
+                  {resolved && (
+                    <pre>
+                      <code>{`curl -s "${origin}/v1/explore/entities/${resolved}"`}</code>
+                    </pre>
+                  )}
+                  <StateFrame status={read.status} error={read.error} onRetry={() => read.reload()}>
+                    {read.data && <JsonInspector data={read.data} label="Entity JSON payload" />}
+                  </StateFrame>
+                </div>
+              </SheetCard>
+            </div>
           }
         />
-      </BentoCell>
-
-      <BentoCell span={12}>
-        <SheetCard title="Live Substrate Entity Read" subtitle="Resolve any surface or 32-hex BLAKE3 handle and inspect the raw JSON contract (#2152)">
-          <div>
-            <Input
-              aria-label="Entity reference or BLAKE3 ID"
-              placeholder="Word, reference, or 32-hex entity ID (e.g. cumulonimbus)…"
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-              onKeyDown={(e) => { if (e.key === 'Enter') void lookup(); }}
-            />
-            <Button variant="primary" size="sm" onClick={() => void lookup()}>Read Entity JSON</Button>
-          </div>
-          {resolved && (
-            <pre>
-              <code>{`curl -s "${origin}/v1/explore/entities/${resolved}"`}</code>
-            </pre>
-          )}
-          <StateFrame status={read.status} error={read.error} onRetry={() => read.reload()}>
-            {read.data && <JsonInspector data={read.data} label="Entity JSON payload" />}
-          </StateFrame>
-        </SheetCard>
       </BentoCell>
     </BentoGrid>
   );

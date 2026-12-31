@@ -16,7 +16,7 @@
     font-size: var(--lp-text-xs);
     text-transform: uppercase;
     letter-spacing: 0.06em;
-    color: var(--lp-ink-2);
+    color: var(--lp-ink-muted);
   }
   .matchCard {
     display: flex;
@@ -24,7 +24,7 @@
     gap: var(--lp-space-2);
     padding: var(--lp-space-3);
     border-radius: var(--lp-radius-md);
-    background: var(--lp-canvas-1);
+    background: var(--lp-bg-subtle);
     border: 1px solid var(--lp-border-subtle);
   }
   .matchHead {
@@ -33,7 +33,7 @@
     justify-content: space-between;
     gap: var(--lp-space-2);
     font-size: var(--lp-text-xs);
-    color: var(--lp-ink-2);
+    color: var(--lp-ink-muted);
   }
   .slotRow {
     display: flex;
@@ -42,11 +42,11 @@
     gap: var(--lp-space-2);
     padding: var(--lp-space-1) var(--lp-space-2);
     border-radius: var(--lp-radius-sm);
-    background: var(--lp-canvas-0);
+    background: var(--lp-bg-canvas);
     font-size: var(--lp-text-sm);
   }
   .slotWinner {
-    border-left: 3px solid var(--lp-status-confirmed);
+    border-left: 3px solid var(--lp-epistemic-confirmed);
   }
   .rowBar {
     display: flex;

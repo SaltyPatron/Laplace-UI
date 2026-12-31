@@ -9,7 +9,7 @@
     flex-direction: column;
     border-radius: var(--lp-radius-md);
     border: 1px solid var(--lp-border-subtle);
-    background: var(--lp-canvas-0);
+    background: var(--lp-bg-canvas);
     overflow: hidden;
   }
   .diffHead {
@@ -17,8 +17,8 @@
     border-bottom: 1px solid var(--lp-border-subtle);
     font-size: var(--lp-text-xs);
     font-weight: 600;
-    color: var(--lp-ink-1);
-    background: var(--lp-canvas-1);
+    color: var(--lp-ink-secondary);
+    background: var(--lp-bg-subtle);
   }
   .diffBody {
     margin: 0;
@@ -37,17 +37,17 @@
     word-break: break-word;
   }
   .diffAdd {
-    background: color-mix(in srgb, var(--lp-status-confirmed) 16%, transparent);
-    color: var(--lp-ink-0);
+    background: color-mix(in srgb, var(--lp-epistemic-confirmed) 16%, transparent);
+    color: var(--lp-ink-primary);
   }
   .diffDel {
-    background: color-mix(in srgb, var(--lp-status-refuted) 16%, transparent);
-    color: var(--lp-ink-0);
+    background: color-mix(in srgb, var(--lp-epistemic-refuted) 16%, transparent);
+    color: var(--lp-ink-primary);
   }
   .diffNum {
     min-width: 2.2rem;
     text-align: right;
-    color: var(--lp-ink-2);
+    color: var(--lp-ink-muted);
     user-select: none;
   }
   .logWrap {
@@ -69,11 +69,11 @@
     overflow: auto;
     border-radius: var(--lp-radius-md);
     border: 1px solid var(--lp-border-subtle);
-    background: var(--lp-canvas-0);
+    background: var(--lp-bg-canvas);
     font-family: var(--lp-font-mono);
     font-size: var(--lp-text-xs);
     line-height: 1.55;
-    color: var(--lp-ink-1);
+    color: var(--lp-ink-secondary);
   }
   .splitWrap {
     display: grid;
@@ -88,7 +88,7 @@
     gap: var(--lp-space-2);
     padding: var(--lp-space-2) var(--lp-space-3);
     border-radius: var(--lp-radius-md);
-    background: var(--lp-canvas-1);
+    background: var(--lp-bg-subtle);
     border: 1px solid var(--lp-border-subtle);
   }
   @media (max-width: 1024px) {

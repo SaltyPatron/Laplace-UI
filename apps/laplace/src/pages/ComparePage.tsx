@@ -111,7 +111,7 @@ export function ComparePage() {
             {sharedRows.length > 0 ? (
               <DataGrid
                 label="Shared matchup links"
-                rows={sharedRows.slice(0, 60)}
+                rows={sharedRows}
                 rowKey={(r, i) => String(r.entity_id_hex ?? r.id_hex ?? r.target ?? i)}
                 columns={[
                   {

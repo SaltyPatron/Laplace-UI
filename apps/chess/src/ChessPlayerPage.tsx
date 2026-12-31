@@ -162,7 +162,7 @@ export function ChessPlayerPage() {
           <StateFrame status={player.status} error={player.error} emptyMessage="No opponent head-to-head records yet.">
             <DataGrid
               label="Top opponents"
-              rows={(d?.opponents ?? []).slice(0, 15)}
+              rows={d?.opponents ?? []}
               rowKey={(o) => o.name}
               columns={[
                 { key: 'name', label: 'Opponent', render: (o) => <Link className={styles.playerLink} to={`/chess/players/${encodeURIComponent(o.name)}`}>{o.name}</Link> },
@@ -178,7 +178,7 @@ export function ChessPlayerPage() {
       <BentoCell span={12}>
         <SheetCard
           title="Recorded Games"
-          subtitle="Remains stable while 4-plane career analysis computes (#2155)"
+          subtitle="Remains stable while 4-plane career analysis computes"
           icon={<Swords size={16} />}
           coverage={d ? { loaded: d.games.length, total: totalGames, truncated: offset + d.games.length < totalGames, scope: 'games' } : null}
         >
@@ -237,7 +237,7 @@ export function ChessPlayerPage() {
       <ActionConfirmDialog
         open={importTarget !== null}
         title={`Import ${importTarget?.kind ?? ''} archive for ${importTarget?.handle ?? ''}?`}
-        summary="Fetches online archive games for this linked account and admits valid PGN trajectories into the substrate (#2160–#2162)."
+        summary="Fetches online archive games for this linked account and admits valid PGN trajectories into the substrate."
         effects={[
           `Provider: ${importTarget?.kind}`,
           `Handle: ${importTarget?.handle}`,

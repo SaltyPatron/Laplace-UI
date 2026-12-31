@@ -289,7 +289,7 @@ export function WorkspacePage() {
           <BentoCell span={7}>
             <SheetCard
               title="Substrate Code Search"
-              subtitle="Searches AST units & indexed workspace files with 4D Fréchet + lexical scoring (#2181, #2182)"
+              subtitle="Searches AST units & indexed workspace files with 4D Fréchet and lexical scoring"
               coverage={codeHits.length > 0 ? { loaded: codeHits.length, total: codeHits.length, truncated: false } : null}
             >
               <div className={styles.searchRow}>
@@ -359,7 +359,7 @@ export function WorkspacePage() {
           </BentoCell>
 
           <BentoCell span={5}>
-            <SheetCard title="Grounded Code Completion" subtitle="OODA-verified completion preserved across navigation (#2181)" icon={<Sparkles size={16} />}>
+            <SheetCard title="Grounded Code Completion" subtitle="OODA-verified completion preserved across navigation" icon={<Sparkles size={16} />}>
               <TextArea
                 mono
                 placeholder="Describe a function or paste a signature to complete from substrate ASTs…"

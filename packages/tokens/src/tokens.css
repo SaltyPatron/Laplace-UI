@@ -474,6 +474,20 @@
   code, pre, kbd {
     font-family: var(--lp-font-mono);
   }
+  pre {
+    margin: 0;
+    padding: var(--lp-space-3);
+    border-radius: var(--lp-radius-sm);
+    border: 1px solid var(--lp-border-subtle);
+    background: var(--lp-bg-canvas);
+    color: var(--lp-ink-primary);
+    font-size: var(--lp-text-xs);
+    line-height: var(--lp-leading-normal);
+    overflow-x: auto;
+    max-width: 100%;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
   * {
     scrollbar-width: thin;
     scrollbar-color: var(--lp-border-default) transparent;

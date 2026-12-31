@@ -23,7 +23,7 @@
   }
   .mutedText {
     margin: 0;
-    color: var(--lp-ink-2);
+    color: var(--lp-ink-muted);
     font-size: var(--lp-text-xs);
   }
   .bitPacking {
@@ -38,7 +38,7 @@
     gap: var(--lp-space-2);
     padding: var(--lp-space-3);
     border-radius: var(--lp-radius-md);
-    background: var(--lp-canvas-1);
+    background: var(--lp-bg-subtle);
     border: 1px solid var(--lp-border-subtle);
   }
   .bitLaneHead {
@@ -47,10 +47,10 @@
     align-items: center;
     gap: var(--lp-space-3);
     font-size: var(--lp-text-xs);
-    color: var(--lp-ink-2);
+    color: var(--lp-ink-muted);
   }
   .bitLaneHead strong {
-    color: var(--lp-ink-0);
+    color: var(--lp-ink-primary);
   }
   .bitSegments {
     display: flex;
@@ -63,12 +63,12 @@
     gap: 2px;
     padding: var(--lp-space-1) var(--lp-space-2);
     border-radius: var(--lp-radius-sm);
-    background: var(--lp-canvas-0);
+    background: var(--lp-bg-canvas);
     border: 1px solid var(--lp-border-subtle);
   }
   .bitSegment span {
     font-size: var(--lp-text-2xs);
-    color: var(--lp-ink-2);
+    color: var(--lp-ink-muted);
     text-transform: uppercase;
   }
   .bitSegment code {
@@ -81,7 +81,7 @@
     overflow: auto;
     padding: var(--lp-space-3);
     border-radius: var(--lp-radius-md);
-    background: var(--lp-canvas-0);
+    background: var(--lp-bg-canvas);
     border: 1px solid var(--lp-border-subtle);
   }
   .diagramImgFit {
@@ -95,5 +95,45 @@
     max-width: none;
     height: auto;
     border-radius: var(--lp-radius-sm);
+  }
+  .stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--lp-space-3);
+  }
+  .rightCol {
+    display: flex;
+    flex-direction: column;
+    gap: var(--lp-space-4);
+  }
+  .inlineBar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--lp-space-2);
+  }
+  .growInput {
+    flex: 1 1 14rem;
+    min-width: 0;
+  }
+  .sigBox {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--lp-space-2);
+    padding: var(--lp-space-2) var(--lp-space-3);
+    border-radius: var(--lp-radius-sm);
+    background: var(--lp-bg-subtle);
+    border: 1px solid var(--lp-border-subtle);
+    font-size: var(--lp-text-xs);
+  }
+  .opNameCode {
+    font-size: var(--lp-text-xs);
+    word-break: break-word;
+    text-align: left;
+  }
+  .catalogScroll {
+    max-height: 44rem;
+    overflow-y: auto;
   }
 }

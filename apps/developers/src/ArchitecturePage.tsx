@@ -173,8 +173,9 @@ export function ArchitecturePage() {
           >
             <DataGrid
               label="Source registrations"
-              rows={regs.slice(0, 200)}
+              rows={regs}
               rowKey={(r, i) => `${r.id}:${i}`}
+              coverage={{ loaded: regs.length, total: catalog.data.registrations.length, truncated: false, scope: 'Source registrations' }}
               columns={[
                 { key: 'name', label: 'Symbol', sortable: true, sortValue: (r) => r.name, render: (r) => <code>{r.name}</code> },
                 { key: 'family', label: 'Family', render: (r) => <Badge tone="accent">{r.family}</Badge> },

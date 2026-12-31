@@ -26,7 +26,7 @@
   gap: var(--lp-space-3);
   padding: var(--lp-space-2) var(--lp-space-3);
   border-radius: var(--lp-radius-md);
-  background: var(--lp-canvas-1);
+  background: var(--lp-bg-subtle);
   border: 1px solid var(--lp-border-subtle);
 }
 
@@ -38,7 +38,7 @@
   border-radius: var(--lp-radius-lg);
   overflow: hidden;
   border: 1px solid var(--lp-border-subtle);
-  background: var(--lp-canvas-0);
+  background: var(--lp-bg-canvas);
 }
 
 .stage {
@@ -57,8 +57,8 @@
   display: inline-block;
   padding: 1px 5px;
   border-radius: var(--lp-radius-sm);
-  background: color-mix(in srgb, var(--lp-canvas-0) 82%, transparent);
-  color: var(--lp-ink-0);
+  background: color-mix(in srgb, var(--lp-bg-canvas) 86%, transparent);
+  color: var(--lp-ink-primary);
   font-size: var(--lp-text-2xs);
   font-family: var(--lp-font-mono);
   white-space: nowrap;
@@ -70,16 +70,16 @@
   font-size: var(--lp-text-2xs);
   font-family: var(--lp-font-mono);
   font-weight: 600;
-  color: var(--lp-ink-2);
+  color: var(--lp-ink-muted);
   pointer-events: none;
 }
 
 .tooltip {
   padding: var(--lp-space-2) var(--lp-space-3);
   border-radius: var(--lp-radius-md);
-  background: color-mix(in srgb, var(--lp-canvas-2) 94%, transparent);
+  background: color-mix(in srgb, var(--lp-bg-elevated) 95%, transparent);
   border: 1px solid var(--lp-border-strong);
-  color: var(--lp-ink-0);
+  color: var(--lp-ink-primary);
   font-size: var(--lp-text-xs);
   font-family: var(--lp-font-mono);
   white-space: nowrap;
@@ -90,7 +90,7 @@
 .note {
   margin: 0;
   font-size: var(--lp-text-xs);
-  color: var(--lp-ink-2);
+  color: var(--lp-ink-muted);
 }
 
 @media (max-width: 640px) {

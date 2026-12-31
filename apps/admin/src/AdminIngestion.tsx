@@ -104,7 +104,7 @@ export function AdminIngestion() {
       <BentoCell span={12}>
         <SheetCard
           title={sourceId ? `Ingestion Runs · Filtered by ${sourceId.slice(0, 12)}…` : 'Ingestion Runs'}
-          subtitle="Read-only run history lands first; floating searchable Column Picker keeps table in view (#2153, #2154)"
+          subtitle="Read-only run history with floating searchable column picker"
           actions={
             <>
               {sourceId && (
@@ -154,7 +154,7 @@ export function AdminIngestion() {
         <BentoCell span={12}>
           <SheetCard
             title={`Run Drill-Down · ${selectedRunId.slice(0, 12)}…`}
-            subtitle="Paged event stream (#2175) & per-file work units"
+            subtitle="Paged event stream and per-file ingestion work units"
             actions={
               <>
                 <Button size="sm" variant={runTab === 'events' ? 'primary' : 'ghost'} onClick={() => setRunTab('events')}>Events</Button>

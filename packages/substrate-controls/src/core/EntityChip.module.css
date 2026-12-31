@@ -44,14 +44,14 @@
     padding: var(--lp-space-2) var(--lp-space-3);
     border-radius: var(--lp-radius-md);
     border: 1px solid var(--lp-border-strong);
-    background: var(--lp-canvas-2);
-    color: var(--lp-ink-0);
+    background: var(--lp-bg-elevated);
+    color: var(--lp-ink-primary);
     box-shadow: var(--lp-shadow-md);
     pointer-events: none;
     font-size: var(--lp-text-xs);
   }
   .hoverMeta {
-    color: var(--lp-ink-2);
+    color: var(--lp-ink-muted);
     font-size: var(--lp-text-2xs);
   }
   .hoverId {

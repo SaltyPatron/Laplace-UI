@@ -241,7 +241,7 @@ export function ChessLabPage() {
       {tab === 'import' && (
         <>
           <BentoCell span={6}>
-            <SheetCard title="Import Player Archive (Write Operation)" subtitle="Fetch Chess.com, Lichess, or FIDE archives into the substrate (#2162, #2164)" icon={<Download size={16} />}>
+            <SheetCard title="Import Player Archive (Write Operation)" subtitle="Fetch Chess.com, Lichess, or FIDE archives into the substrate" icon={<Download size={16} />}>
               <div className={styles.sideStack}>
                 <Select aria-label="Import provider" value={provider} onChange={(e) => setProvider(e.target.value as 'chesscom' | 'lichess' | 'fide')}>
                   <option value="chesscom">Chess.com</option>
@@ -273,7 +273,7 @@ export function ChessLabPage() {
           </BentoCell>
 
           <BentoCell span={6}>
-            <SheetCard title="FIDE Cohort Population Sync (Write Operation)" subtitle="Full linked FIDE population or top-ranked cohort (#2161, #2166)" icon={<Activity size={16} />}>
+            <SheetCard title="FIDE Cohort Population Sync (Write Operation)" subtitle="Full linked FIDE population or top-ranked cohort" icon={<Activity size={16} />}>
               <div className={styles.sideStack}>
                 <Select aria-label="FIDE cohort" value={cohort} onChange={(e) => setCohort(e.target.value as typeof cohort)}>
                   <option value="open">World Open</option>

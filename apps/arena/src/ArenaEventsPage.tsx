@@ -86,7 +86,7 @@ export function ArenaEventsListPage() {
       <BentoCell span={12}>
         <SheetCard
           title="Hosted Tournaments, Leagues & Sweepers"
-          subtitle="Explicit coverage disclosure beyond bounded pages (#2176)"
+          subtitle="Active and completed competitions with full pagination and coverage disclosure"
           icon={<Users size={16} />}
           coverage={events.data ? { loaded: eventRows.length, total: events.data.has_more ? null : offset + eventRows.length, truncated: events.data.has_more } : null}
         >

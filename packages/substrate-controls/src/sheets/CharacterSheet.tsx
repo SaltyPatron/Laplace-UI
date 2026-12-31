@@ -184,7 +184,7 @@ export function CharacterSheet({
           witnessesSlot={
             <SheetCard
               title="Witnesses, Provenance & Export"
-              subtitle="Sources testifying on loaded strands · JSON bundle export (#2174)"
+              subtitle="Sources testifying on loaded strands and JSON bundle export"
             >
               {witnesses.length === 0 ? (
                 <p>No witness records attached to the currently loaded strands.</p>

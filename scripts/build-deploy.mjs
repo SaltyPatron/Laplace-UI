@@ -22,6 +22,7 @@ const APPS = [
   { name: 'developers', mount: 'developers' },
   { name: 'chess', mount: 'chess' },
   { name: 'arena', mount: 'arena' },
+  { name: 'writer', mount: 'writer' },
 ];
 
 fs.rmSync(OUT, { recursive: true, force: true });

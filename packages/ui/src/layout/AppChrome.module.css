@@ -319,6 +319,25 @@
     min-width: 0;
     padding: var(--lp-space-5) var(--lp-page-gutter) var(--lp-space-7);
   }
+  .shell:has([data-workspace-fill]) {
+    height: 100dvh;
+    overflow: hidden;
+  }
+  .shell:has([data-workspace-fill]) .column {
+    min-height: 0;
+    overflow: hidden;
+  }
+  .shell:has([data-workspace-fill]) .main {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    padding: var(--lp-space-3);
+    overflow: hidden;
+  }
+  .shell:has([data-workspace-fill]) .main > * {
+    flex: 1;
+    min-height: 0;
+  }
   .themeDrawer {
     position: fixed;
     inset-block: 0;

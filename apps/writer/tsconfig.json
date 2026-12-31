@@ -1,0 +1,22 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "dist",
+    "noEmit": true,
+    "composite": false,
+    "verbatimModuleSyntax": false,
+    "noUnusedLocals": false,
+    "noUnusedParameters": false,
+    "noUncheckedIndexedAccess": false,
+    "paths": {
+      "@writer-host": ["./src/WriterHost.tsx"]
+    }
+  },
+  "references": [
+    { "path": "../../packages/tokens" },
+    { "path": "../../packages/sdk" },
+    { "path": "../../packages/ui" }
+  ],
+  "include": ["src"]
+}

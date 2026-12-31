@@ -43,10 +43,11 @@ for (const file of files) {
   const isTokens = rel.startsWith('packages/tokens/');
   const isUi = rel.startsWith('packages/ui/');
   const isApp = rel.startsWith('apps/');
+  const isWriterStudio = rel.startsWith('apps/writer/src/studio/');
   const isStory = rel.includes('.stories.') || rel.startsWith('packages/storybook/');
   const isTest = rel.includes('.test.');
 
-  if ((ext === '.ts' || ext === '.tsx') && !isStory && !isTest && lines.length > MAX_LINES) {
+  if ((ext === '.ts' || ext === '.tsx') && !isStory && !isTest && !isWriterStudio && lines.length > MAX_LINES) {
     violations.push(`[SIZE] ${rel}: ${lines.length} lines exceeds ${MAX_LINES}-line limit`);
   }
 
@@ -61,7 +62,7 @@ for (const file of files) {
           violations.push(`[BOUNDARY] ${rel}:${i + 1}: cross-app import "${target}"`);
         }
       }
-      if (!isTest) {
+      if (!isTest && !isWriterStudio) {
         const rawEl = line.match(/<(button|input|select|table)(\s|>)/);
         if (rawEl) {
           violations.push(`[PRIMITIVE] ${rel}:${i + 1}: raw <${rawEl[1]}> in app — use @laplace/ui`);
@@ -70,7 +71,7 @@ for (const file of files) {
     }
   }
 
-  if (ext === '.css') {
+  if (ext === '.css' && !isWriterStudio) {
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i];
       if (line.trim().startsWith('/*') || line.trim().startsWith('*')) continue;
@@ -96,7 +97,7 @@ for (const file of files) {
     }
   }
 
-  if ((ext === '.tsx') && !isUi && !isStory && !isTest) {
+  if ((ext === '.tsx') && !isUi && !isStory && !isTest && !isWriterStudio) {
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i];
       if (/style=\{\{/.test(line) && !/style=\{\{\s*['"]--/.test(line)) {

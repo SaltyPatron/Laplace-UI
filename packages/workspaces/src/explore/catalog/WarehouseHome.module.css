@@ -1,0 +1,96 @@
+@layer components {
+  .home {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+  }
+
+  .hero h2 {
+    margin: 0 0 var(--space-2);
+  }
+
+  .registrations { display: block; width: 100%; min-width: 0; padding: var(--space-2); }
+  .facets { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+  .facets > * { flex: 1 1 14rem; }
+  .facets:empty { display: none; }
+  .sourceId { display: block; max-width: 15rem; overflow-wrap: anywhere; color: var(--color-text-muted); margin-top: var(--space-1); }
+  .sourceFacts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+  .sourceFacts dt { color: var(--color-text-muted); font-size: var(--text-sm); }
+  .sourceFacts dd { margin: var(--space-1) 0 0; }
+  .selected { background: color-mix(in srgb, var(--color-accent) 12%, var(--color-bg-panel)); }
+  .selected a { font-weight: 700; }
+
+  .statGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+    gap: var(--space-3);
+  }
+
+  .stageGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+    gap: var(--space-2);
+  }
+
+  .stageCard {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    padding: var(--space-3);
+    background: var(--color-bg-panel);
+    border: 1px solid var(--color-border-default);
+    border-radius: var(--radius-md);
+    text-decoration: none;
+    color: var(--color-text-primary);
+  }
+
+  .stageCard:hover {
+    border-color: var(--color-accent);
+  }
+
+  .chipRow {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .chip {
+    padding: var(--space-1) var(--space-3);
+    border-radius: 99px;
+    background: var(--color-bg-panel-2);
+    border: 1px solid var(--color-border-default);
+    color: var(--color-text-primary);
+    text-decoration: none;
+    font-size: var(--text-sm);
+  }
+
+  .sectionTitle {
+    margin: 0 0 var(--space-3);
+    font-size: var(--text-base);
+  }
+
+  .tableTools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    margin-bottom: var(--space-3);
+  }
+
+  .tableTools input {
+    width: min(100%, 32rem);
+  }
+}
+
+@container page (max-width: 36rem) {
+  .tableTools {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}
+@container page (max-width: 36rem) {
+  .hasSelection > .hero, .hasSelection > .tableTools, .hasSelection > .facets { display: none; }
+}

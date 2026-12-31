@@ -1,0 +1,24 @@
+@layer components {
+  .root {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .label {
+    color: var(--color-text-muted);
+    font-size: var(--text-xs);
+  }
+
+  .input {
+    width: 11rem;
+    font-size: var(--text-sm);
+    padding: var(--space-1) var(--space-2);
+  }
+
+  @media (max-width: 40rem) {
+    .input {
+      width: 8rem;
+    }
+  }
+}

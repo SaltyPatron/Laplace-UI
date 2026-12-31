@@ -65,10 +65,13 @@ export function ChessHomePage() {
               </p>
             </div>
             <div className={styles.actions}>
-              <Button variant="primary" icon={<Play size={15} />} onClick={() => navigate('/play')}>
+              <Button variant="primary" icon={<Play size={15} />} onClick={() => navigate('/chess/play')}>
                 Play vs Laplace
               </Button>
-              <Button variant="secondary" icon={<FlaskConical size={15} />} onClick={() => navigate('/lab')}>
+              <Button variant="secondary" icon={<Swords size={15} />} onClick={() => navigate('/chess/laplace')}>
+                Laplace Games
+              </Button>
+              <Button variant="secondary" icon={<FlaskConical size={15} />} onClick={() => navigate('/chess/lab')}>
                 Chess Lab
               </Button>
             </div>
@@ -167,7 +170,7 @@ export function ChessHomePage() {
                   render: (r) => {
                     const target = r.chesscom || r.lichess || r.name;
                     return (
-                      <Link className={styles.playerLink} to={`/players/${encodeURIComponent(target)}`}>
+                      <Link className={styles.playerLink} to={`/chess/players/${encodeURIComponent(target)}`}>
                         {r.name}
                       </Link>
                     );
@@ -183,12 +186,12 @@ export function ChessHomePage() {
                   render: (r) => (
                     <span className={styles.actions}>
                       {r.chesscom && (
-                        <Link to={`/players/${encodeURIComponent(r.chesscom)}`}>
+                        <Link to={`/chess/players/${encodeURIComponent(r.chesscom)}`}>
                           <Badge tone="confirmed">Chess.com: {r.chesscom}</Badge>
                         </Link>
                       )}
                       {r.lichess && (
-                        <Link to={`/players/${encodeURIComponent(r.lichess)}`}>
+                        <Link to={`/chess/players/${encodeURIComponent(r.lichess)}`}>
                           <Badge tone="structural">Lichess: {r.lichess}</Badge>
                         </Link>
                       )}
@@ -225,7 +228,7 @@ export function ChessHomePage() {
                   sortable: true,
                   sortValue: (r) => r.name,
                   render: (r) => (
-                    <Link className={styles.playerLink} to={`/players/${encodeURIComponent(r.name)}`}>
+                    <Link className={styles.playerLink} to={`/chess/players/${encodeURIComponent(r.name)}`}>
                       {r.name}
                     </Link>
                   ),
@@ -253,7 +256,7 @@ export function ChessHomePage() {
           subtitle="Click any game to launch the interactive SAN board replay"
           icon={<Swords size={16} />}
           actions={
-            <Link to={`/players/${encodeURIComponent(spotlightName)}`}>
+            <Link to={`/chess/players/${encodeURIComponent(spotlightName)}`}>
               <Button size="sm" variant="secondary">
                 Career Sheet
               </Button>
@@ -270,7 +273,7 @@ export function ChessHomePage() {
           <StateFrame status={spotlight.status} error={spotlight.error} emptyMessage="No recorded games for this player." onRetry={() => spotlight.reload()}>
             <div className={styles.gameCardList}>
               {spotlightGames.map((g) => (
-                <Link key={g.id} to={`/games/${g.id}`} className={styles.gameCard}>
+                <Link key={g.id} to={`/chess/games/${g.id}`} className={styles.gameCard}>
                   <div>
                     <strong>
                       {g.white} vs {g.black}

@@ -1,0 +1,84 @@
+@layer components {
+  .evidence {
+    /* evidence block container */
+  }
+
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: var(--space-3);
+    margin: var(--space-3) 0 var(--space-2);
+    padding-bottom: var(--space-2);
+    border-bottom: 1px solid var(--color-border-default);
+  }
+
+  .headerActions {
+    display: flex;
+    gap: var(--space-2);
+    flex-shrink: 0;
+  }
+
+  .entityId {
+    display: block;
+    color: var(--color-text-muted);
+    font-size: var(--text-2xs);
+    font-family: var(--font-mono);
+    font-weight: 400;
+    overflow-wrap: anywhere;
+    margin-top: var(--space-1);
+    cursor: default;
+  }
+
+  .group {
+    margin-top: var(--space-4);
+  }
+
+  .groupTitle {
+    margin: 0 0 var(--space-1);
+    font-size: var(--text-xs);
+    color: var(--color-accent);
+    font-family: var(--font-mono);
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .groupCount {
+    font-size: var(--text-2xs);
+    color: var(--color-text-muted);
+    background: var(--color-bg-panel-2);
+    border: 1px solid var(--color-border-default);
+    border-radius: var(--radius-pill);
+    padding: 0 var(--space-2);
+  }
+
+  .table {
+    table-layout: fixed;
+    font-size: var(--text-xs);
+  }
+
+  .table th:nth-child(2),
+  .table th:nth-child(3),
+  .num {
+    width: 2.5rem;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .table th:last-child,
+  .actions {
+    width: 1.5rem;
+    text-align: center;
+  }
+
+  .object {
+    word-break: break-word;
+  }
+
+  .sources {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+  }
+}

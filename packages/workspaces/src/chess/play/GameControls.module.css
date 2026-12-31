@@ -1,0 +1,134 @@
+@layer components {
+  .panel {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    flex: 0 0 auto;
+  }
+
+  .statusBlock {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+
+  .status {
+    text-align: center;
+    font-weight: 700;
+    font-size: var(--text-sm);
+    letter-spacing: 0.01em;
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-md);
+    border: 1px solid var(--color-border-default);
+    background: var(--color-bg-panel-2);
+    color: var(--color-text-primary);
+  }
+
+  .actionRow {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-2);
+  }
+
+  .toggleRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    flex-wrap: wrap;
+    font-size: var(--text-xs);
+  }
+
+  .settingsStack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+
+  .fenBox {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    padding: var(--space-2);
+    border: 1px solid var(--color-border-default);
+    border-radius: var(--radius-sm);
+    background: var(--color-bg-panel-2);
+  }
+
+  .thinking {
+    color: var(--color-accent);
+  }
+
+  .over {
+    border: none;
+    color: white;
+    animation: status-pop 0.25s ease-out;
+  }
+
+  .overWin {
+    background: linear-gradient(90deg, var(--color-go-deep), var(--color-go));
+    box-shadow: 0 0 0 1px var(--color-go), 0 6px 22px color-mix(in srgb, var(--color-go) 35%, transparent);
+  }
+
+  .overDraw {
+    color: var(--color-gold-ink);
+    background: linear-gradient(90deg, var(--color-gold-deep), var(--color-gold));
+    box-shadow: 0 0 0 1px var(--color-gold), 0 6px 22px color-mix(in srgb, var(--color-gold) 30%, transparent);
+  }
+
+  @keyframes status-pop {
+    from {
+      transform: scale(0.97);
+      opacity: 0.4;
+    }
+    to {
+      transform: scale(1);
+      opacity: 1;
+    }
+  }
+
+  .feedbackSlot {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 1.45rem;
+  }
+
+  .feedbackSlot > * {
+    margin: 0;
+    width: 100%;
+  }
+
+  .feedbackSlot p {
+    text-align: center;
+  }
+
+  .motifs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+  }
+
+  .motifChip {
+    font-size: var(--text-xs);
+    padding: var(--space-half) var(--space-2);
+    border-radius: var(--radius-pill);
+    background: color-mix(in srgb, var(--chess-hint) 18%, transparent);
+    color: var(--chess-hint);
+    border: 1px solid color-mix(in srgb, var(--chess-hint) 40%, transparent);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+
+  .fen {
+    color: var(--color-text-muted);
+    font-size: var(--text-xs);
+    flex-basis: 100%;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    display: block;
+  }
+}

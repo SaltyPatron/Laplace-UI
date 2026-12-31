@@ -23,7 +23,7 @@ const breakpoints = new Set();
 function walk(dir, out = []) {
   if (!fs.existsSync(dir)) return out;
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (['node_modules', 'dist', 'storybook-static', '.git', 'generated'].includes(entry.name)) continue;
+    if (['node_modules', 'dist', 'storybook-static', '.git', 'generated', 'workspaces'].includes(entry.name)) continue;
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) walk(full, out);
     else out.push(full);

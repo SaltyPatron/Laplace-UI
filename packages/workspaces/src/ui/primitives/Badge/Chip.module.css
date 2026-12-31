@@ -1,0 +1,45 @@
+@layer components {
+  .base {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    font-size: var(--text-xs);
+    padding: var(--space-half) var(--space-2);
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--color-border-default);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.4;
+  }
+
+  .default {
+    background: var(--color-bg-elevated);
+    color: var(--color-text-primary);
+  }
+
+  .confirm {
+    background: color-mix(in srgb, var(--color-go) 15%, transparent);
+    color: var(--color-confirm);
+    border-color: color-mix(in srgb, var(--color-go) 40%, transparent);
+  }
+
+  .refute {
+    background: color-mix(in srgb, var(--color-danger-soft) 15%, transparent);
+    color: var(--color-refute);
+  }
+
+  .draw {
+    background: color-mix(in srgb, var(--color-gold) 15%, transparent);
+    color: var(--color-draw);
+  }
+
+  .engineOk {
+    color: var(--color-confirm);
+    border-color: color-mix(in srgb, var(--color-go) 40%, transparent);
+    background: color-mix(in srgb, var(--color-go) 8%, transparent);
+  }
+
+  .engineMissing {
+    color: var(--color-text-muted);
+    opacity: 0.85;
+  }
+}

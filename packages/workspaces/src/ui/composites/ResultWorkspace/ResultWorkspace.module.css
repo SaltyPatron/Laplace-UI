@@ -1,0 +1,47 @@
+@layer components {
+  .sort { border: 0; background: transparent; font: inherit; color: inherit; text-align: left; padding: var(--space-1) 0; cursor: pointer; }
+  .sort:hover { text-decoration: underline; }
+  .workspace { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; max-width: 100%; }
+  .workspace p, .workspace h4 { margin: 0; }
+  .boundary { font-size: var(--text-sm); }
+  .meta { color: var(--color-text-muted); font-size: var(--text-xs); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-size: var(--text-sm); }
+  .toolbar select { color: var(--color-text-primary); background: var(--color-bg-panel); border: 1px solid var(--color-border-default); border-radius: var(--radius-sm, 4px); padding: var(--space-1); }
+  .columns { border: 1px solid var(--color-border-default); border-radius: var(--radius-sm, 4px); padding: var(--space-1) var(--space-2); }
+  .toolbar > * { max-width: 100%; min-width: 0; }
+  .columns[open] { flex: 1 0 100%; box-sizing: border-box; }
+  .columns summary { cursor: pointer; }
+  .columnTools { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; margin-block: var(--space-2); }
+  .columnTools input { min-width: 0; max-width: 100%; }
+  .columnOptions { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(14rem,100%),1fr)); max-height: min(14rem,24dvh); overflow: auto; overscroll-behavior: contain; }
+  .columnOptions label { overflow-wrap: anywhere; cursor: pointer; }
+  .columnOptions small { display: block; color: var(--color-text-muted); }
+  .columns label { display: flex; gap: var(--space-2); align-items: center; padding: var(--space-1); }
+
+  /* Result sets must scroll horizontally instead of crushing operational data into
+     unreadable columns. This is intentionally a generic workspace invariant: callers
+     may return dozens of fields and the table must never reflow them into a pseudo-list. */
+  .scroll { max-width: 100%; max-height: 60vh; overflow: auto; overscroll-behavior: contain; border: 1px solid var(--color-border-default); border-radius: var(--radius-sm, 4px); }
+  .table { width: max-content; min-width: 100%; border-collapse: separate; border-spacing: 0; font-size: var(--text-sm); }
+  .table caption { text-align: left; padding: var(--space-2); color: var(--color-text-muted); position: sticky; left: 0; max-width: min(70vw, 70rem); }
+  .table th, .table td { text-align: left; vertical-align: top; padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--color-border-default); min-width: 7rem; max-width: 32ch; overflow-wrap: anywhere; }
+  .table thead th { position: sticky; top: 0; background: var(--color-bg-panel); z-index: 2; white-space: normal; }
+  .table th:first-child, .table td:first-child,
+  .table th:nth-child(2), .table td:nth-child(2) { min-width: auto; width: 1%; white-space: nowrap; }
+  .table tbody tr:hover { background: color-mix(in srgb, var(--color-accent) 5%, transparent); }
+  .table small { display: block; font-weight: normal; color: var(--color-text-muted); }
+  .table tr[data-selected] { background: color-mix(in srgb, var(--color-accent) 10%, transparent); }
+  .cellValue, .fullValue { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .fullValue { margin: var(--space-2) 0; max-height: 18rem; overflow: auto; }
+  .inspector { border-top: 1px solid var(--color-border-default); padding-top: var(--space-3); }
+  .values { display: grid; gap: var(--space-2); margin: var(--space-3) 0; }
+  .values > div { display: grid; grid-template-columns: minmax(7rem, 1fr) minmax(0, 3fr); gap: var(--space-3); border-bottom: 1px solid var(--color-border-default); padding-bottom: var(--space-2); }
+  .values dt { font-weight: 600; overflow-wrap: anywhere; }
+  .values dd { margin: 0; min-width: 0; }
+  .values pre { margin: 0; max-height: 24rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .error { color: var(--color-error); }
+  @container page (max-width: 36rem) {
+    .values > div { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); }
+    .table th, .table td { min-width: 6rem; max-width: 24ch; }
+  }
+}

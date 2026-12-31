@@ -9,7 +9,7 @@ import { DevelopersApp } from './DevelopersApp.js';
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ThemeProvider>
-      <BrowserRouter basename="/developers">
+      <BrowserRouter>
         <DevelopersApp />
       </BrowserRouter>
     </ThemeProvider>

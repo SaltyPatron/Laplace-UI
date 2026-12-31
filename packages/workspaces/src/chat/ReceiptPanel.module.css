@@ -1,0 +1,116 @@
+@layer components {
+  .panel {
+    position: relative;
+    border: 1px solid var(--color-border-default);
+    border-radius: var(--radius-lg);
+    background: var(--color-bg-panel);
+    box-shadow: var(--shadow-instrument);
+    flex-shrink: 0;
+    min-height: 0;
+    max-height: 100%;
+    display: flex;
+    min-width: 280px;
+    max-width: 60vw;
+  }
+
+  .collapsed {
+    flex: 0 0 2.5rem;
+    width: 2.5rem;
+    min-width: 2.5rem;
+    border: 1px solid var(--color-border-default);
+    border-radius: var(--radius-lg);
+    background: var(--color-bg-panel);
+    box-shadow: var(--shadow-instrument);
+    display: flex;
+    align-items: stretch;
+    overflow: hidden;
+  }
+
+  .reopen {
+    width: 100%;
+    border: 0;
+    background: transparent;
+    color: var(--color-text-muted);
+    font: inherit;
+    font-size: var(--text-xs);
+    letter-spacing: .04em;
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    cursor: pointer;
+    padding: var(--space-3) var(--space-1);
+  }
+
+  .reopen:hover,
+  .reopen:focus-visible {
+    color: var(--color-text-primary);
+    background: color-mix(in srgb, var(--color-accent) 8%, transparent);
+  }
+
+  .resizeHandle {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 6px;
+    cursor: col-resize;
+    z-index: 2;
+    transform: translateX(-3px);
+  }
+
+  .resizeHandle:hover,
+  :global(body[data-receipt-resizing]) .resizeHandle {
+    background: color-mix(in srgb, var(--color-info-soft) 35%, transparent);
+  }
+
+  :global(body[data-receipt-resizing]) {
+    cursor: col-resize;
+    user-select: none;
+  }
+
+  .body {
+    flex: 1;
+    min-width: 0;
+    padding: var(--space-3);
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    overflow-wrap: anywhere;
+    overflow-x: hidden;
+  }
+
+  .heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    margin-bottom: var(--space-1);
+  }
+
+  .body h2 {
+    margin: 0;
+    font-size: var(--text-base);
+  }
+
+  .body h3 { font-size: var(--text-base); margin: 0; }
+  .body header { flex-wrap: wrap; }
+  .body header > div { min-width: 0; }
+  .claims { list-style: none; margin: 0; padding: 0; }
+  .claims li { border-bottom: 1px solid var(--color-border-default); padding: var(--space-2) 0; }
+  .claims summary { cursor: pointer; font-size: var(--text-sm); }
+  .claims code, .feedback { overflow-wrap: anywhere; user-select: all; }
+  .object { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: var(--space-2); align-items: center; }
+  .object > :first-child { white-space: normal; overflow-wrap: anywhere; }
+  .feedback { position: sticky; top: 0; z-index: 1; background: var(--color-bg-panel); }
+}
+
+@container page (max-width: 52rem) {
+  .panel, .collapsed {
+    width: 100% !important;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .panel { flex: 0 1 40%; max-height: 40dvh; }
+  .collapsed { flex: 0 0 auto; }
+  .reopen { writing-mode: horizontal-tb; transform: none; }
+  .resizeHandle { display: none; }
+}

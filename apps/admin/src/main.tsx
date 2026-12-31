@@ -9,7 +9,7 @@ import { AdminApp } from './AdminApp.js';
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ThemeProvider>
-      <BrowserRouter basename="/admin">
+      <BrowserRouter>
         <AdminApp />
       </BrowserRouter>
     </ThemeProvider>

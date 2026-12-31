@@ -9,7 +9,7 @@ import { ChessApp } from './ChessApp.js';
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ThemeProvider>
-      <BrowserRouter basename="/chess">
+      <BrowserRouter>
         <ChessApp />
       </BrowserRouter>
     </ThemeProvider>

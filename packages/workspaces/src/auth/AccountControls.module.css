@@ -1,0 +1,34 @@
+@layer components {
+  .account {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-2);
+    flex-wrap: wrap;
+  }
+
+  .identity {
+    display: grid;
+    text-align: right;
+    line-height: 1.15;
+    max-width: 18rem;
+  }
+
+  .identity > span,
+  .identity > :last-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .identity > :last-child {
+    font-size: var(--text-xs);
+  }
+
+  .identity > a {
+    color: var(--color-text-primary);
+  }
+  .workspace { display: grid; gap: var(--space-1); font-size: var(--text-xs); color: var(--color-text-muted); max-width: min(100%, 17rem); min-width: 0; }
+  .workspace select { max-width: 100%; }
+  .workspaceName { color: var(--color-text-primary); font-size: var(--text-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}

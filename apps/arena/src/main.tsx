@@ -9,7 +9,7 @@ import { ArenaApp } from './ArenaApp.js';
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ThemeProvider>
-      <BrowserRouter basename="/arena">
+      <BrowserRouter>
         <ArenaApp />
       </BrowserRouter>
     </ThemeProvider>

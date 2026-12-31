@@ -1,0 +1,165 @@
+@layer components {
+  .root {
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .rootFill {
+    flex: 1 1 auto;
+    height: auto;
+    min-height: 0;
+  }
+
+  .root:fullscreen,
+  .rootFullscreen {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-modal, 1000);
+    width: 100vw;
+    height: 100dvh;
+    margin: 0;
+    padding: var(--space-3);
+    background: var(--color-bg-panel);
+    overflow: hidden;
+  }
+
+  .canvas {
+    width: 100%;
+    min-height: 28rem;
+    height: 72dvh;
+    border: 1px solid var(--color-border-default);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    background: var(--color-viz-bg);
+  }
+
+  .canvasFill {
+    flex: 1 1 auto;
+    min-height: max(28rem, 62dvh);
+    height: 100%;
+  }
+
+  .root:fullscreen .canvas,
+  .canvasFullscreen {
+    flex: 1 1 auto;
+    min-height: 0;
+    height: 100%;
+  }
+
+  .empty,
+  .note {
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+    margin-top: var(--space-2);
+    flex: 0 0 auto;
+  }
+
+  .referenceLabel {
+    display: inline-block;
+    padding: var(--space-hair) var(--space-half);
+    border: 1px solid color-mix(in srgb, var(--color-viz-text, var(--color-text-primary)) 65%, transparent);
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--color-viz-bg, var(--color-navy)) 82%, transparent);
+    color: var(--color-viz-text, var(--color-text-primary));
+    font-size: var(--text-2xs);
+    font-weight: 750;
+    line-height: 1;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+    pointer-events: none;
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-viz-bg, var(--color-navy)) 60%, transparent);
+  }
+
+  .viewControls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-4);
+    margin: 0 0 var(--space-2);
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+  }
+
+  .viewControls label {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+
+  .viewHint {
+    font-size: var(--text-xs);
+  }
+
+  .fullscreenButton {
+    margin-inline-start: auto;
+  }
+
+  .pointLabel {
+    display: inline-block;
+    transform: translate(0.35rem, -50%);
+    padding: var(--space-hair) var(--space-1);
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--color-viz-bg, var(--color-navy)) 78%, transparent);
+    color: var(--color-viz-text, var(--color-text-primary));
+    font-size: var(--text-2xs);
+    line-height: 1.1;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+
+  .tooltip {
+    background: var(--color-bg-panel);
+    color: var(--color-text-primary);
+    border: 1px solid var(--color-border-default);
+    padding: var(--space-1) var(--space-2);
+    border-radius: 4px;
+    font-size: var(--text-xs);
+    white-space: nowrap;
+    box-shadow: var(--shadow-instrument);
+  }
+
+  .cap {
+    margin-bottom: var(--space-1);
+    flex: 0 0 auto;
+  }
+
+  .rotationControls {
+    display: grid;
+    gap: var(--space-1);
+    margin: 0 0 var(--space-2);
+  }
+
+  .rotationControl {
+    display: grid;
+    grid-template-columns: 6.5rem minmax(8rem, 1fr) 3.5rem;
+    align-items: center;
+    gap: var(--space-3);
+    color: var(--color-text-muted);
+    font-size: var(--text-xs);
+  }
+
+  .rotationControl input {
+    width: 100%;
+  }
+
+  .rotationControl output {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@container page (max-width: 36rem) {
+  .canvas,
+  .canvasFill {
+    min-height: 22rem;
+    height: 60dvh;
+  }
+
+  .rotationControl {
+    grid-template-columns: 5.5rem minmax(6rem, 1fr) 3.25rem;
+    gap: var(--space-2);
+  }
+}

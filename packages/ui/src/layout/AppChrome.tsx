@@ -24,11 +24,12 @@ export interface RailNavItem {
 }
 
 export const LAPLACE_PRODUCTS: readonly ProductAppEntry[] = [
-  { id: 'laplace', label: 'Laplace', description: 'Character Sheets, Ask, Compare & Workspace', href: '/' },
-  { id: 'chess', label: 'Laplace Chess', description: 'Players, Games, Openings, Play & Lab', href: '/chess' },
+  { id: 'laplace', label: 'Laplace', description: 'Character Sheets, Ask, 3D Glome, Compare & Workspace', href: '/' },
+  { id: 'chess', label: 'Laplace Chess', description: 'FIDE Leaders, Career Audits, Play, Openings & Lab', href: '/chess' },
+  { id: 'writer', label: 'Scriptwriter', description: 'Investigative Desk, Timeline, Production & Evidence', href: '/writer' },
   { id: 'arena', label: 'Arena & Events', description: 'Graphle, Highway Race, Craft & Tournaments', href: '/arena' },
-  { id: 'developers', label: 'Developers', description: 'API Explorer, MCP/CLI Catalog, Keys & Proofs', href: '/developers' },
-  { id: 'admin', label: 'Admin Portal', description: 'Ingestion, System Activity, Access & Ops', href: '/admin' },
+  { id: 'developers', label: 'Developers', description: 'API Explorer, 302 Ops, Architecture & Storage Proofs', href: '/developers' },
+  { id: 'admin', label: 'Admin Portal', description: 'Ingest Control, Journal, Repair, Access & Ops', href: '/admin' },
 ];
 
 function LaplaceEmblem() {

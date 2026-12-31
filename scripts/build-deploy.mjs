@@ -77,7 +77,6 @@ const manifest = {
   product: 'Laplace-UI',
   version: JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version,
   git_sha: gitSha,
-  built_at: new Date().toISOString(),
   apps: appHashes,
 };
 

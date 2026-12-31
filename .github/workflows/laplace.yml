@@ -1,0 +1,45 @@
+name: Laplace-UI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+concurrency:
+  group: laplace-ui-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  ui:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: [self-hosted, laplace, Laplace-UI]
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Enforce workspace boundaries and controls contract
+        run: npm run lint:boundaries
+      - name: Typecheck all packages and apps
+        run: npm run typecheck
+      - name: Run unit tests
+        run: npm run test:unit
+      - name: Build deterministic multi-app deployment bundle
+        run: npm run build:deploy
+  deploy:
+    needs: ui
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, laplace, Laplace-UI]
+    timeout-minutes: 10
+    steps:
+      - name: Deploy this exact revision through Operations
+        env:
+          GH_TOKEN: ${{ secrets.LAPLACE_CHECKOUT }}
+          OWNER: ${{ github.repository_owner }}
+          REPOSITORY: ${{ github.repository }}
+          REVISION: ${{ github.sha }}
+        run: |
+          gh api "repos/$OWNER/Laplace-Operations/dispatches" -f event_type=main-merged \
+            -f "client_payload[repository]=$REPOSITORY" -f "client_payload[sha]=$REVISION"

@@ -9,9 +9,13 @@ import {
   BentoGrid,
   Button,
   DataGrid,
+  DiffViewer,
+  FilterBar,
   JsonInspector,
+  LiveLogStream,
   NumericSlider,
   SheetCard,
+  SplitPane,
   StateFrame,
   ThemeStudio,
   type DataGridColumn,
@@ -244,6 +248,32 @@ export function WorkbenchApp() {
                 destructive
                 onConfirm={() => setConfirmOpen(false)}
                 onCancel={() => setConfirmOpen(false)}
+              />
+            </SheetCard>
+          </BentoCell>
+
+          <BentoCell span={12}>
+            <SheetCard title="Enterprise Controls: SplitPane, DiffViewer, LiveLogStream & FilterBar" subtitle="Unified control kit primitives shared across all 5 apps">
+              <FilterBar label="Workbench filters">
+                <Badge tone="accent">All Primitives</Badge>
+                <Badge>Zero Inline Colors</Badge>
+                <Badge>WCAG AA</Badge>
+              </FilterBar>
+              <SplitPane
+                left={
+                  <DiffViewer
+                    leftLabel="Edition A"
+                    rightLabel="Edition B"
+                    leftText={'entity: sabotage\ntier: 1\nrating: 1710'}
+                    rightText={'entity: sabotage\ntier: 1\nrating: 1742'}
+                  />
+                }
+                right={
+                  <LiveLogStream
+                    label="Sample Ingest Stream"
+                    lines={['[00:00.12] resolve: 11 assets decomposed', '[00:00.41] merge: 91.4% Merkle deduplication', '[00:00.89] publish: 0 mismatches']}
+                  />
+                }
               />
             </SheetCard>
           </BentoCell>

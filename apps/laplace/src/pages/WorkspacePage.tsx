@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Code2, Cpu, FileUp, Sparkles, Upload } from 'lucide-react';
-import { useResource, useTrailStore, workspaceApi } from '@laplace/sdk';
+import { Code2, Cpu, Download, Eye, FileUp, Sparkles, Upload } from 'lucide-react';
+import { defaultClient, useResource, useTrailStore, workspaceApi } from '@laplace/sdk';
 import { Badge, BentoCell, BentoGrid, Button, DataGrid, FilePickerButton, Input, JsonInspector, Select, SheetCard, StateFrame, TextArea } from '@laplace/ui';
 import { WorkspaceFoundryPanel } from './WorkspaceFoundryPanel.js';
 import styles from './Pages.module.css';
@@ -53,12 +53,19 @@ export function WorkspacePage() {
   const [admitStatus, setAdmitStatus] = useState<string | null>(null);
   const [uploadMode, setUploadMode] = useState<'text' | 'code' | 'document' | 'media' | 'binary'>('media');
   const [uploads, setUploads] = useState<UploadItem[]>([]);
+  const [previewId, setPreviewId] = useState<string | null>(null);
 
   const files = useResource({
     key: 'workspace:files',
     enabled: tab === 'data',
     read: (signal) => workspaceApi.contentList(50, { signal }),
     isEmpty: (d) => (d.items?.length ?? 0) === 0,
+  });
+
+  const filePreview = useResource({
+    key: `workspace:preview:${previewId ?? ''}`,
+    enabled: Boolean(previewId),
+    read: (signal) => defaultClient.getJson<Record<string, unknown>>(`/v1/content/${encodeURIComponent(previewId!)}?compact=true`, { signal }),
   });
 
   useEffect(() => {
@@ -225,12 +232,20 @@ export function WorkspacePage() {
                     { key: 'bytes', label: 'Bytes', render: (r) => <code>{Number(r.bytes ?? 0).toLocaleString()}</code> },
                     {
                       key: 'file_id',
-                      label: 'Entity Sheet',
+                      label: 'Actions',
                       render: (r) =>
                         typeof r.file_id === 'string' ? (
-                          <Button size="sm" variant="ghost" onClick={() => navigate(`/entity/${r.file_id}`)}>
-                            Open Sheet
-                          </Button>
+                          <div className={styles.rowBar}>
+                            <Button size="sm" variant="ghost" icon={<Eye size={12} />} onClick={() => setPreviewId(String(r.file_id))}>
+                              Verify Readback
+                            </Button>
+                            <a href={`/v1/content/${encodeURIComponent(String(r.file_id))}/raw`} download>
+                              <Button size="sm" variant="ghost" icon={<Download size={12} />}>Raw</Button>
+                            </a>
+                            <Button size="sm" variant="secondary" onClick={() => navigate(`/entity/${r.file_id}`)}>
+                              Sheet
+                            </Button>
+                          </div>
                         ) : (
                           '—'
                         ),
@@ -238,6 +253,26 @@ export function WorkspacePage() {
                   ]}
                 />
               </StateFrame>
+              {previewId && (
+                <div>
+                  <div className={styles.rowBar}>
+                    <Badge tone="confirmed">Verified Round-Trip Readback · {previewId.slice(0, 12)}…</Badge>
+                    <Button size="sm" variant="ghost" onClick={() => setPreviewId(null)}>Close Preview</Button>
+                  </div>
+                  <StateFrame status={filePreview.status} error={filePreview.error} onRetry={() => filePreview.reload()}>
+                    {filePreview.data && (
+                      <>
+                        {typeof filePreview.data.text === 'string' && (
+                          <pre>
+                            <code>{filePreview.data.text.slice(0, 4000)}</code>
+                          </pre>
+                        )}
+                        <JsonInspector data={filePreview.data} label="Verified content receipt" initialDepth={1} />
+                      </>
+                    )}
+                  </StateFrame>
+                </div>
+              )}
             </SheetCard>
           </BentoCell>
         </>

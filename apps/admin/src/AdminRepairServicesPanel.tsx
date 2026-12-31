@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { RefreshCw, Server, Wrench } from 'lucide-react';
 import { adminApi, useResource } from '@laplace/sdk';
 import { ActionConfirmDialog, Badge, BentoCell, BentoGrid, Button, DataGrid, Input, SheetCard, StateFrame, Switch } from '@laplace/ui';
+import styles from './AdminRepair.module.css';
 
 function ManagedServiceCard({ name, title, description }: { name: string; title: string; description: string }) {
   const status = useResource({ key: `admin:svc:${name}`, read: (s) => adminApi.serviceStatus(name, { signal: s }) });
@@ -35,23 +36,25 @@ function ManagedServiceCard({ name, title, description }: { name: string; title:
         </Button>
       }
     >
-      {msg && <Badge tone="accent">{msg}</Badge>}
-      <StateFrame status={status.status} error={status.error} onRetry={() => status.reload()}>
-        {status.data && (
-          <div>
-            <Badge tone={status.data.activeState === 'active' ? 'confirmed' : 'contested'}>
-              {status.data.activeState} · {status.data.subState}
-            </Badge>{' '}
-            <code>{status.data.unit}</code>
-          </div>
-        )}
-      </StateFrame>
-      <div>
-        {(['start', 'stop', 'restart'] as const).map((verb) => (
-          <Button key={verb} size="sm" variant={verb === 'stop' ? 'danger' : 'secondary'} disabled={busy} onClick={() => setConfirmAct(verb)}>
-            {verb[0]!.toUpperCase() + verb.slice(1)} {title}
-          </Button>
-        ))}
+      <div className={styles.stack}>
+        {msg && <Badge tone="accent">{msg}</Badge>}
+        <StateFrame status={status.status} error={status.error} onRetry={() => status.reload()}>
+          {status.data && (
+            <div className={styles.statusRow}>
+              <Badge tone={status.data.activeState === 'active' ? 'confirmed' : 'contested'}>
+                {status.data.activeState} · {status.data.subState}
+              </Badge>
+              <code>{status.data.unit}</code>
+            </div>
+          )}
+        </StateFrame>
+        <div className={styles.row}>
+          {(['start', 'stop', 'restart'] as const).map((verb) => (
+            <Button key={verb} size="sm" variant={verb === 'stop' ? 'danger' : 'secondary'} disabled={busy} onClick={() => setConfirmAct(verb)}>
+              {verb[0]!.toUpperCase() + verb.slice(1)} {title}
+            </Button>
+          ))}
+        </div>
       </div>
       <ActionConfirmDialog
         open={confirmAct !== null}
@@ -153,16 +156,24 @@ export function AdminRepairServicesPanel() {
       </BentoCell>
 
       <BentoCell span={5}>
-        <SheetCard title="Database Maintenance (ANALYZE & VACUUM)" subtitle="Requires platform.maintain — affects shared database across workspaces">
-          <Button size="sm" variant="secondary" disabled={busy != null} onClick={() => setConfirmOp('analyze')}>
-            Refresh Statistics (ANALYZE)
-          </Button>
-          <Input aria-label="Target table for VACUUM" placeholder="Table name (leave blank for entire database)" value={vacTable} onChange={(e) => setVacTable(e.target.value)} />
-          <Switch checked={vacAnalyze} onChange={setVacAnalyze} label="Also ANALYZE" />
-          <Switch checked={vacFull} onChange={setVacFull} label="VACUUM FULL (locks table)" />
-          <Button size="sm" variant={vacFull ? 'danger' : 'primary'} disabled={busy != null} onClick={() => setConfirmOp('vacuum')}>
-            {busy === 'vacuum' ? 'Running VACUUM…' : 'Run VACUUM'}
-          </Button>
+        <SheetCard title="Database Maintenance (ANALYZE & VACUUM)" subtitle="Requires platform.maintain — affects shared database">
+          <div className={styles.stack}>
+            <div className={styles.row}>
+              <Button size="sm" variant="secondary" disabled={busy != null} onClick={() => setConfirmOp('analyze')}>
+                Refresh Statistics (ANALYZE)
+              </Button>
+            </div>
+            <Input aria-label="Target table for VACUUM" placeholder="Table name (leave blank for entire database)" value={vacTable} onChange={(e) => setVacTable(e.target.value)} />
+            <div className={styles.row}>
+              <Switch checked={vacAnalyze} onChange={setVacAnalyze} label="Also ANALYZE" />
+              <Switch checked={vacFull} onChange={setVacFull} label="VACUUM FULL (locks table)" />
+            </div>
+            <div className={styles.row}>
+              <Button size="sm" variant={vacFull ? 'danger' : 'primary'} disabled={busy != null} onClick={() => setConfirmOp('vacuum')}>
+                {busy === 'vacuum' ? 'Running VACUUM…' : 'Run VACUUM'}
+              </Button>
+            </div>
+          </div>
         </SheetCard>
       </BentoCell>
 

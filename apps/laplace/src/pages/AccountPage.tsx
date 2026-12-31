@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { KeyRound, Plus, Trash2 } from 'lucide-react';
 import { defaultClient, useResource, workspaceApi } from '@laplace/sdk';
-import { Badge, BentoCell, BentoGrid, Button, DataGrid, Input, JsonInspector, SheetCard, StateFrame, ThemeStudio } from '@laplace/ui';
+import { Badge, BentoCell, BentoGrid, Button, DataGrid, Input, SheetCard, StateFrame, ThemeStudio } from '@laplace/ui';
+import { AccountBillingPanel } from './AccountBillingPanel.js';
 import styles from './Pages.module.css';
 
 export function AccountPage() {
@@ -22,11 +23,7 @@ export function AccountPage() {
     enabled: Boolean(me.data?.user),
     read: (s) => workspaceApi.billingKeys({ signal: s }),
   });
-  const plans = useResource({ key: 'account:plans', read: (s) => workspaceApi.billingPlans({ signal: s }) });
-  const usage = useResource({ key: 'account:usage', read: (s) => workspaceApi.billingUsage({ signal: s }) });
-  const royalties = useResource({ key: 'account:royalties', read: (s) => workspaceApi.royalties({ signal: s }) });
 
-  const planRows = (plans.data as { plans?: Record<string, unknown>[] } | null)?.plans ?? [];
   const keyRows = (keys.data?.keys ?? (Array.isArray(keys.data) ? keys.data : [])) as Record<string, unknown>[];
   const user = me.data?.user;
 
@@ -186,23 +183,11 @@ export function AccountPage() {
       </BentoCell>
 
       <BentoCell span={12}>
-        <SheetCard title="Plans, Metered Usage & Publisher Royalties" subtitle="Billing entitlements and evidence settlement">
-          <StateFrame status={usage.status} error={usage.error} onRetry={() => usage.reload()}>
-            {planRows.length > 0 && (
-              <DataGrid
-                label="Available plans"
-                rows={planRows}
-                rowKey={(p, i) => String(p.id ?? p.planId ?? i)}
-                columns={[
-                  { key: 'name', label: 'Plan', render: (p) => <strong>{String(p.name ?? p.displayName ?? p.id ?? '—')}</strong> },
-                  { key: 'tier', label: 'Tier', render: (p) => <Badge tone="accent">{String(p.tier ?? p.code ?? 'standard')}</Badge> },
-                  { key: 'price', label: 'Price', render: (p) => String(p.price ?? p.monthlyUsd ?? '—') },
-                ]}
-              />
-            )}
-            <JsonInspector data={{ usage: usage.data, royalties: royalties.data }} label="Usage & Publisher Royalties" initialDepth={2} />
-          </StateFrame>
-        </SheetCard>
+        <AccountBillingPanel
+          tenantId={account.data?.tenantId ?? user?.tenantId}
+          userId={user?.id}
+          onWorkspaceJoined={() => { account.reload(); me.reload(); }}
+        />
       </BentoCell>
     </BentoGrid>
   );

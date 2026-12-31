@@ -30,10 +30,15 @@ function PhaseStatCard({ label, stats }: { label: string; stats: ChessPhaseStats
   );
 }
 
+type AuditSortKey = 'mutual' | 'blunders' | 'opp_elo' | 'craft' | 'punish' | 'comeback' | 'endgame' | 'salience';
+
 export function ChessPlayerAuditPanel({ playerName, recorded }: { playerName: string; recorded: number }) {
   const [tab, setTab] = useState<'signatures' | 'repertoire' | 'style' | 'corpus'>('signatures');
+  const [sortBy, setSortBy] = useState<AuditSortKey>('mutual');
   const [paretoOnly, setParetoOnly] = useState(false);
   const [colorFilter, setColorFilter] = useState<'all' | 'white' | 'black'>('all');
+  const [speedFilter, setSpeedFilter] = useState<string>('all');
+  const [minPlies, setMinPlies] = useState(0);
   const [repSide, setRepSide] = useState<'all' | 'white' | 'black'>('all');
   const [repKind, setRepKind] = useState<'all' | 'book' | 'system'>('all');
 
@@ -42,14 +47,40 @@ export function ChessPlayerAuditPanel({ playerName, recorded }: { playerName: st
     read: (s) => chessApi.playerAudit(playerName, 60, { signal: s }),
   });
 
+  const availableSpeeds = useMemo(() => {
+    const s = new Set<string>();
+    for (const g of audit.data?.candidates ?? []) {
+      if (g.speed) s.add(g.speed);
+    }
+    return [...s].sort();
+  }, [audit.data]);
+
   const filteredCandidates = useMemo(() => {
     const src = audit.data ? (paretoOnly ? audit.data.pareto_frontier : audit.data.candidates) : [];
-    return src.filter((g) => {
+    const list = src.filter((g) => {
       if (colorFilter === 'white' && !g.as_white) return false;
       if (colorFilter === 'black' && g.as_white) return false;
+      if (speedFilter !== 'all' && g.speed !== speedFilter) return false;
+      if (minPlies > 0 && g.plies < minPlies) return false;
       return true;
     });
-  }, [audit.data, paretoOnly, colorFilter]);
+    return [...list].sort((a, b) => {
+      switch (sortBy) {
+        case 'blunders': return (a.self_blunder_rate ?? a.self_hanging_rate) - (b.self_blunder_rate ?? b.self_hanging_rate);
+        case 'opp_elo': return b.opp_elo - a.opp_elo;
+        case 'craft': return (b.craft_density + (b.self_sacrifices ?? 0) * 0.4) - (a.craft_density + (a.self_sacrifices ?? 0) * 0.4);
+        case 'punish': return (b.punish_rate ?? 0) - (a.punish_rate ?? 0);
+        case 'comeback': return b.plies_down_material - a.plies_down_material;
+        case 'endgame': return b.syzygy_plies - a.syzygy_plies || b.endgame_plies - a.endgame_plies;
+        case 'salience': return (b.mean_salience_bits ?? 0) - (a.mean_salience_bits ?? 0);
+        default: {
+          const sa = (a.self_blunder_rate ?? a.self_hanging_rate) * 2.2 + a.self_hanging_rate * 0.5 + a.opp_hanging_rate * 0.5;
+          const sb = (b.self_blunder_rate ?? b.self_hanging_rate) * 2.2 + b.self_hanging_rate * 0.5 + b.opp_hanging_rate * 0.5;
+          return sa - sb || b.opp_elo - a.opp_elo;
+        }
+      }
+    });
+  }, [audit.data, paretoOnly, colorFilter, speedFilter, minPlies, sortBy]);
 
   const filteredRep = useMemo(() => {
     return (audit.data?.repertoire ?? []).filter((r) => {
@@ -154,6 +185,34 @@ export function ChessPlayerAuditPanel({ playerName, recorded }: { playerName: st
                     <option value="white">White only</option>
                     <option value="black">Black only</option>
                   </Select>
+                  {availableSpeeds.length > 1 && (
+                    <Select aria-label="Filter by speed" value={speedFilter} onChange={(e) => setSpeedFilter(e.target.value)}>
+                      <option value="all">All speeds</option>
+                      {availableSpeeds.map((sp) => <option key={sp} value={sp}>{sp}</option>)}
+                    </Select>
+                  )}
+                  <Select aria-label="Minimum plies" value={String(minPlies)} onChange={(e) => setMinPlies(Number(e.target.value))}>
+                    <option value="0">Any length</option>
+                    <option value="30">30+ plies</option>
+                    <option value="50">50+ plies</option>
+                    <option value="80">80+ plies</option>
+                  </Select>
+                </div>
+                <div className={styles.filterBar}>
+                  {([
+                    ['mutual', 'Multi-plane'],
+                    ['blunders', 'Fewest blunders'],
+                    ['opp_elo', 'Opp Elo'],
+                    ['craft', 'Craft & sacs'],
+                    ['punish', 'Punish %'],
+                    ['comeback', 'Comeback'],
+                    ['endgame', 'Endgame / TB'],
+                    ['salience', 'Originality'],
+                  ] as [AuditSortKey, string][]).map(([k, lbl]) => (
+                    <Button key={k} size="sm" variant={sortBy === k ? 'primary' : 'ghost'} onClick={() => setSortBy(k)}>
+                      {lbl}
+                    </Button>
+                  ))}
                 </div>
 
                 <DataGrid

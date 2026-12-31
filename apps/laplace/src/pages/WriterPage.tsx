@@ -91,12 +91,19 @@ export function WriterPage() {
     setEditionErr(null);
     try {
       const payload = buildEditionPayload(story);
-      const res = await writerApi.edition(action, {
-        project: payload.project,
-        nodes: payload.nodes,
-        accounts: payload.accounts,
-        languages: payload.languages,
-      });
+      const expected = action === 'inspect' ? undefined : (editionRes?.ids?.at(-1) ?? undefined);
+      const witness = action === 'forget' ? editionRes?.editions?.[0]?.witness : undefined;
+      const res = await writerApi.edition(
+        action,
+        {
+          project: payload.project,
+          nodes: payload.nodes,
+          accounts: payload.accounts,
+          languages: payload.languages,
+          expected,
+        },
+        witness,
+      );
       setEditionRes(res);
     } catch (err) {
       setEditionErr(err instanceof Error ? err.message : String(err));

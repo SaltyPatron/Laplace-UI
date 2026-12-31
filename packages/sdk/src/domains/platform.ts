@@ -132,6 +132,33 @@ export class AdminApi {
     );
   }
 
+  ingestRunFiles(runId: string, limit = 200, opts?: RequestOptions) {
+    return this.client.getJson<{ rows?: Record<string, unknown>[]; files?: Record<string, unknown>[] }>(
+      `/v1/admin/ingest/runs/${encodeURIComponent(runId)}/files?limit=${limit}`,
+      opts,
+    );
+  }
+
+  closeIngestRun(runId: string, status = 'cancelled', opts?: RequestOptions) {
+    return this.client.postJson<Record<string, unknown>>(`/v1/admin/ingest/runs/${encodeURIComponent(runId)}/close`, { status }, opts);
+  }
+
+  clearIngestRuns(opts?: RequestOptions) {
+    return this.client.postJson<Record<string, unknown>>('/v1/admin/ingest/runs/clear', {}, opts);
+  }
+
+  pruneUnmappedRuns(opts?: RequestOptions) {
+    return this.client.postJson<Record<string, unknown>>('/v1/admin/ingest/runs/prune-unmapped', {}, opts);
+  }
+
+  evictSource(sourceIdHex: string, opts?: RequestOptions) {
+    return this.client.postJson<Record<string, unknown>>('/v1/op', { name: 'ops.evict_source', args: { p_source: sourceIdHex }, max_rows: 1, timeout_seconds: 21600 }, { timeoutMs: 120_000, ...opts });
+  }
+
+  extractWikidataCartridge(cartridgeId: string, opts?: RequestOptions) {
+    return this.client.postJson<Record<string, unknown>>('/v1/admin/ingest/wikidata/extract', { cartridge: cartridgeId }, opts);
+  }
+
   wikidataCartridges(opts?: RequestOptions) {
     return this.client.getJson<{ cartridges?: Record<string, unknown>[]; dump_present?: boolean; extractor_available?: boolean }>('/v1/admin/ingest/wikidata/cartridges', opts);
   }

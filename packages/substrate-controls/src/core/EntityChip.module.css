@@ -1,4 +1,8 @@
 @layer composites {
+  .wrap {
+    position: relative;
+    display: inline-flex;
+  }
   .chip {
     display: inline-flex;
     align-items: center;
@@ -26,5 +30,32 @@
     font-size: var(--lp-text-2xs);
     color: var(--lp-ink-muted);
     font-family: var(--lp-font-mono);
+  }
+  .hoverCard {
+    position: absolute;
+    left: 0;
+    bottom: calc(100% + 6px);
+    z-index: var(--lp-z-popover);
+    min-width: 190px;
+    max-width: 280px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: var(--lp-space-2) var(--lp-space-3);
+    border-radius: var(--lp-radius-md);
+    border: 1px solid var(--lp-border-strong);
+    background: var(--lp-canvas-2);
+    color: var(--lp-ink-0);
+    box-shadow: var(--lp-shadow-md);
+    pointer-events: none;
+    font-size: var(--lp-text-xs);
+  }
+  .hoverMeta {
+    color: var(--lp-ink-2);
+    font-size: var(--lp-text-2xs);
+  }
+  .hoverId {
+    font-size: var(--lp-text-2xs);
+    color: var(--lp-accent);
   }
 }

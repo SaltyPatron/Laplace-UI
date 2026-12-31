@@ -248,6 +248,31 @@ export function ChessGamePage() {
         </SheetCard>
       </BentoCell>
 
+      {game.data && (
+        <BentoCell span={12}>
+          <SheetCard title="Verbatim PGN Headers & Metadata" subtitle="Exact tags recorded on the substrate game trajectory">
+            <DataGrid
+              label="Game PGN tags"
+              rows={[
+                { tag: 'White', value: game.data.white ?? '—' },
+                { tag: 'Black', value: game.data.black ?? '—' },
+                { tag: 'Result', value: game.data.result ?? '*' },
+                { tag: 'ECO', value: game.data.eco ?? '—' },
+                { tag: 'Event', value: game.data.event ?? '—' },
+                { tag: 'Date', value: game.data.date ?? '—' },
+                { tag: 'Plies', value: String(plies.length) },
+                { tag: 'Entity ID', value: idHex },
+              ]}
+              rowKey={(r) => r.tag}
+              columns={[
+                { key: 'tag', label: 'Tag', render: (r) => <strong>{r.tag}</strong> },
+                { key: 'value', label: 'Recorded Value', render: (r) => <code>{r.value}</code> },
+              ]}
+            />
+          </SheetCard>
+        </BentoCell>
+      )}
+
       {showAudit && (
         <BentoCell span={12}>
           <SheetCard
@@ -286,6 +311,37 @@ export function ChessGamePage() {
                   </div>
 
                   <ChessGameEvalChart plies={auditPlies} activePly={clampedPly} onSelectPly={(i) => { setAutoPlay(false); setPly(i); }} />
+
+                  {audit.data.summary.phase_discipline && (
+                    <div>
+                      <strong>Phase Discipline (White vs Black)</strong>
+                      <DataGrid
+                        label="Phase discipline"
+                        rows={(['opening', 'middlegame', 'endgame'] as const).map((phase) => ({
+                          phase: phase[0]!.toUpperCase() + phase.slice(1),
+                          w: audit.data!.summary.phase_discipline!.white[phase],
+                          b: audit.data!.summary.phase_discipline!.black[phase],
+                        }))}
+                        rowKey={(r) => r.phase}
+                        columns={[
+                          { key: 'phase', label: 'Phase', render: (r) => <strong>{r.phase}</strong> },
+                          { key: 'wm', label: 'W Moves / Blunders', render: (r) => <span className={styles.mono}>{r.w.moves} ({r.w.blunders} bl · {pct(r.w.blunder_rate)})</span> },
+                          { key: 'bm', label: 'B Moves / Blunders', render: (r) => <span className={styles.mono}>{r.b.moves} ({r.b.blunders} bl · {pct(r.b.blunder_rate)})</span> },
+                          { key: 'craft', label: 'Craft Density W / B', render: (r) => <span className={styles.mono}>{r.w.craft_density.toFixed(2)} / {r.b.craft_density.toFixed(2)}</span> },
+                        ]}
+                      />
+                    </div>
+                  )}
+
+                  {audit.data.summary.consensus_alignment && (
+                    <div className={styles.infoBox}>
+                      <strong>Plane 4 · Substrate Consensus Alignment ({audit.data.summary.consensus_alignment.theory_plies_probed} theory plies probed)</strong>
+                      <div className={styles.actions}>
+                        <Badge tone="confirmed">White Top-1: {audit.data.summary.consensus_alignment.white_top1} · Top-3: {audit.data.summary.consensus_alignment.white_top3} · Avg μ {Math.round(audit.data.summary.consensus_alignment.white_avg_rating)}</Badge>
+                        <Badge tone="structural">Black Top-1: {audit.data.summary.consensus_alignment.black_top1} · Top-3: {audit.data.summary.consensus_alignment.black_top3} · Avg μ {Math.round(audit.data.summary.consensus_alignment.black_avg_rating)}</Badge>
+                      </div>
+                    </div>
+                  )}
 
                   {audit.data.twins.length > 0 && (
                     <div>

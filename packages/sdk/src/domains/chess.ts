@@ -125,6 +125,25 @@ export class ChessApi {
     return this.client.postJson<Record<string, unknown>>('/chess/play/finish', { sessionId, status }, opts);
   }
 
+  playSession(sessionId: string, opts?: RequestOptions) {
+    return this.client.getJson<{
+      sessionId: string;
+      state: string;
+      result?: string | null;
+      positionFens: string[];
+      moves: string[];
+      canRetryRecording?: boolean;
+    }>(`/chess/play/${encodeURIComponent(sessionId)}`, opts);
+  }
+
+  retryPlayRecording(sessionId: string, opts?: RequestOptions) {
+    return this.client.postJson<Record<string, unknown>>(
+      `/chess/play/${encodeURIComponent(sessionId)}/recording/retry`,
+      {},
+      opts,
+    );
+  }
+
   trainStatus(opts?: RequestOptions) {
     return this.client.getJson<ChessTrainStatus>('/chess/train/status', opts);
   }

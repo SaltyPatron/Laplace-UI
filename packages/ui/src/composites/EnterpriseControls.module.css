@@ -1,0 +1,100 @@
+@layer composites {
+  .diffWrap {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--lp-space-3);
+  }
+  .diffCol {
+    display: flex;
+    flex-direction: column;
+    border-radius: var(--lp-radius-md);
+    border: 1px solid var(--lp-border-subtle);
+    background: var(--lp-canvas-0);
+    overflow: hidden;
+  }
+  .diffHead {
+    padding: var(--lp-space-2) var(--lp-space-3);
+    border-bottom: 1px solid var(--lp-border-subtle);
+    font-size: var(--lp-text-xs);
+    font-weight: 600;
+    color: var(--lp-ink-1);
+    background: var(--lp-canvas-1);
+  }
+  .diffBody {
+    margin: 0;
+    padding: var(--lp-space-2);
+    max-height: 360px;
+    overflow: auto;
+    font-family: var(--lp-font-mono);
+    font-size: var(--lp-text-xs);
+    line-height: 1.5;
+  }
+  .diffLine {
+    display: flex;
+    gap: var(--lp-space-2);
+    padding: 1px var(--lp-space-2);
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .diffAdd {
+    background: color-mix(in srgb, var(--lp-status-confirmed) 16%, transparent);
+    color: var(--lp-ink-0);
+  }
+  .diffDel {
+    background: color-mix(in srgb, var(--lp-status-refuted) 16%, transparent);
+    color: var(--lp-ink-0);
+  }
+  .diffNum {
+    min-width: 2.2rem;
+    text-align: right;
+    color: var(--lp-ink-2);
+    user-select: none;
+  }
+  .logWrap {
+    display: flex;
+    flex-direction: column;
+    gap: var(--lp-space-2);
+  }
+  .logBar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--lp-space-2);
+  }
+  .logPre {
+    margin: 0;
+    padding: var(--lp-space-3);
+    max-height: 340px;
+    overflow: auto;
+    border-radius: var(--lp-radius-md);
+    border: 1px solid var(--lp-border-subtle);
+    background: var(--lp-canvas-0);
+    font-family: var(--lp-font-mono);
+    font-size: var(--lp-text-xs);
+    line-height: 1.55;
+    color: var(--lp-ink-1);
+  }
+  .splitWrap {
+    display: grid;
+    grid-template-columns: minmax(0, var(--lp-split-left, 50%)) minmax(0, 1fr);
+    gap: var(--lp-space-4);
+    align-items: start;
+  }
+  .filterBar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--lp-space-2);
+    padding: var(--lp-space-2) var(--lp-space-3);
+    border-radius: var(--lp-radius-md);
+    background: var(--lp-canvas-1);
+    border: 1px solid var(--lp-border-subtle);
+  }
+  @media (max-width: 1024px) {
+    .diffWrap,
+    .splitWrap {
+      grid-template-columns: 1fr;
+    }
+  }
+}

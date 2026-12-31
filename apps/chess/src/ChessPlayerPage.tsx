@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Crown, Sparkles, Swords, Users } from 'lucide-react';
 import { chessApi, useResource, type ChessRecord } from '@laplace/sdk';
-import { ActionConfirmDialog, Badge, BentoCell, BentoGrid, Button, DataGrid, SheetCard, StateFrame } from '@laplace/ui';
+import { ActionConfirmDialog, Badge, BentoCell, BentoGrid, Button, DataGrid, Input, SheetCard, StateFrame, Switch } from '@laplace/ui';
+import { ChessBoard } from '@laplace/substrate-controls';
 import { ChessPlayerAuditPanel } from './ChessPlayerAuditPanel.js';
 import styles from './ChessPages.module.css';
 
@@ -26,12 +27,21 @@ export function ChessPlayerPage() {
   const [offset, setOffset] = useState(0);
   const [showAudit, setShowAudit] = useState(false);
   const [importTarget, setImportTarget] = useState<{ kind: string; handle: string } | null>(null);
+  const [importAll, setImportAll] = useState(true);
+  const [importMax, setImportMax] = useState('250');
   const [importMsg, setImportMsg] = useState<string | null>(null);
 
   const player = useResource({
     key: `chess:player:${decoded}:${offset}`,
     enabled: decoded.length > 0,
     read: (s) => chessApi.player(decoded, PAGE, offset, { signal: s }),
+  });
+
+  const latestGameId = player.data?.games?.[0]?.id ?? null;
+  const latestGame = useResource({
+    key: `chess:latest-preview:${latestGameId ?? ''}`,
+    enabled: Boolean(latestGameId),
+    read: (s) => chessApi.game(latestGameId!, { signal: s }),
   });
 
   const d = player.data;
@@ -206,23 +216,61 @@ export function ChessPlayerPage() {
         </SheetCard>
       </BentoCell>
 
+      {latestGame.data && latestGameId && (
+        <BentoCell span={12}>
+          <SheetCard
+            title={`Latest Recorded Game Preview · ${latestGame.data.white ?? 'White'} vs ${latestGame.data.black ?? 'Black'}`}
+            subtitle={`${latestGame.data.date ?? 'undated'} · ${latestGame.data.eco ?? ''} · Result ${latestGame.data.result ?? '*'} · ${latestGame.data.plies?.length ?? 0} plies`}
+            actions={<Link to={`/chess/games/${latestGameId}`}><Button size="sm" variant="primary">Open Full Replay &amp; 4-Plane Audit</Button></Link>}
+          >
+            <div className={styles.playBoardCol}>
+              <ChessBoard
+                fen={latestGame.data.plies?.at(-1)?.fen ?? 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'}
+                lastMove={latestGame.data.plies?.at(-1)?.uci ?? null}
+                readOnly
+              />
+            </div>
+          </SheetCard>
+        </BentoCell>
+      )}
+
       <ActionConfirmDialog
         open={importTarget !== null}
         title={`Import ${importTarget?.kind ?? ''} archive for ${importTarget?.handle ?? ''}?`}
-        summary="This write operation fetches the account archive and admits valid PGN games into the substrate."
-        effects={[`Provider: ${importTarget?.kind}`, `Handle: ${importTarget?.handle}`, 'Writes to shared substrate']}
-        confirmLabel="Start Import (Write)"
+        summary="Fetches online archive games for this linked account and admits valid PGN trajectories into the substrate (#2160–#2162)."
+        effects={[
+          `Provider: ${importTarget?.kind}`,
+          `Handle: ${importTarget?.handle}`,
+          `Scope: ${importAll ? 'Full available archive' : `Up to ${importMax} games`}`,
+          d?.fide?.id ? `FIDE ID: ${d.fide.id}` : 'Links preserved unchanged',
+        ]}
+        confirmLabel="Start Linked Import (Write)"
         onCancel={() => setImportTarget(null)}
         onConfirm={() => {
           const t = importTarget;
           setImportTarget(null);
           if (!t) return;
+          const site = t.kind === 'lichess' ? 'lichess' : 'chesscom';
+          const config: Record<string, string> = {
+            site,
+            user: t.handle,
+            linkedOnly: 'true',
+            ingest: 'true',
+            all: String(importAll),
+            ...(d?.fide?.id ? { fideId: String(d.fide.id) } : {}),
+            ...(!importAll ? { max: String(Math.max(1, Number(importMax) || 250)) } : {}),
+          };
           void chessApi
-            .labStart({ kind: 'player-profile', source: t.kind, username: t.handle, includeGames: true })
-            .then((res) => setImportMsg(`Started import job ${res.jobId ?? res.id ?? ''}`))
+            .labStart({ kind: 'player-games-fetch', config })
+            .then((res) => setImportMsg(`Started linked import job ${res.jobId ?? res.id ?? ''}`))
             .catch((e) => setImportMsg(e instanceof Error ? e.message : String(e)));
         }}
-      />
+      >
+        <div className={styles.filterBar}>
+          <Switch checked={importAll} onChange={setImportAll} label="Full available archive" />
+          {!importAll && <Input aria-label="Max games to import" value={importMax} onChange={(e) => setImportMax(e.target.value)} />}
+        </div>
+      </ActionConfirmDialog>
     </BentoGrid>
   );
 }

@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { Database, Pause, Play, RefreshCw, Square, Trash2 } from 'lucide-react';
 import { adminApi, useResource } from '@laplace/sdk';
-import { ActionConfirmDialog, Badge, BentoCell, BentoGrid, Button, DataGrid, Input, SheetCard, StateFrame } from '@laplace/ui';
+import { ActionConfirmDialog, Badge, BentoCell, BentoGrid, Button, DataGrid, Input, LiveLogStream, SheetCard, StateFrame } from '@laplace/ui';
 
 export function AdminIngestControl() {
   const [filter, setFilter] = useState('');
   const [planOut, setPlanOut] = useState<{ source: string; text: string } | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [confirmStart, setConfirmStart] = useState<{ kind: 'source' | 'category'; name: string } | null>(null);
+  const [confirmEvict, setConfirmEvict] = useState<{ name: string; witnessId: string } | null>(null);
 
   const sources = useResource({ key: 'admin:ingest-sources', read: (s) => adminApi.ingestSources({ signal: s }) });
   const queue = useResource({ key: 'admin:ingest-queue', read: (s) => adminApi.ingestQueue({ signal: s }) });
@@ -157,6 +158,14 @@ export function AdminIngestControl() {
                       <Button size="sm" variant="ghost" onClick={() => void runPlan(e.name)}>Plan</Button>{' '}
                       <Button size="sm" variant="secondary" onClick={async () => { await adminApi.ingestEnqueue([{ kind: 'source', source: e.name }]); setMsg(`Queued ${e.name}`); queue.reload(); }}>Queue</Button>{' '}
                       <Button size="sm" variant="primary" onClick={() => setConfirmStart({ kind: 'source', name: e.name })}>Start</Button>
+                      {e.witness_id && (
+                        <>
+                          {' '}
+                          <Button size="sm" variant="danger" onClick={() => setConfirmEvict({ name: e.name, witnessId: e.witness_id! })}>
+                            Evict
+                          </Button>
+                        </>
+                      )}
                     </>
                   ),
                 },
@@ -164,10 +173,10 @@ export function AdminIngestControl() {
             />
           </StateFrame>
           {planOut && (
-            <div>
-              <strong>Plan output · {planOut.source}</strong>
-              <pre><code>{planOut.text}</code></pre>
-            </div>
+            <LiveLogStream
+              label={`Plan output · ${planOut.source}`}
+              lines={planOut.text.split(/\r?\n/)}
+            />
           )}
         </SheetCard>
       </BentoCell>
@@ -183,11 +192,52 @@ export function AdminIngestControl() {
                 { key: 'id', label: 'Cartridge', render: (c) => <strong>{String(c.id ?? '—')}</strong> },
                 { key: 'desc', label: 'Description', render: (c) => <span>{String(c.description ?? '')}</span> },
                 { key: 'staged', label: 'Staged', render: (c) => <Badge tone={c.staged_on_disk ? 'confirmed' : 'neutral'}>{c.staged_on_disk ? `${String(c.staged_files ?? 0)} files` : 'not staged'}</Badge> },
+                {
+                  key: 'extract',
+                  label: 'Action',
+                  render: (c) => (
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      disabled={!cartridges.data?.extractor_available}
+                      onClick={async () => {
+                        const cid = String(c.id ?? '');
+                        try {
+                          await adminApi.extractWikidataCartridge(cid);
+                          setMsg(`Triggered Wikidata cartridge extraction: ${cid}`);
+                          cartridges.reload();
+                        } catch (e) {
+                          setMsg(e instanceof Error ? e.message : String(e));
+                        }
+                      }}
+                    >
+                      Extract
+                    </Button>
+                  ),
+                },
               ]}
             />
           </SheetCard>
         </BentoCell>
       )}
+
+      <ActionConfirmDialog
+        open={confirmEvict !== null}
+        title={`Evict all testimony from ${confirmEvict?.name ?? ''}?`}
+        summary="Lawful retraction (ops.evict_source): deletes this source's attestations, refolds touched consensus cells, and culls zero-witness claims. Irreversible without re-ingesting."
+        effects={[`Source: ${confirmEvict?.name}`, `Witness ID: ${confirmEvict?.witnessId}`]}
+        confirmLabel="Evict Source Testimony"
+        onCancel={() => setConfirmEvict(null)}
+        onConfirm={() => {
+          const target = confirmEvict;
+          setConfirmEvict(null);
+          if (!target) return;
+          void adminApi
+            .evictSource(target.witnessId)
+            .then(() => { setMsg(`Evicted testimony for ${target.name}`); sources.reload(); })
+            .catch((e) => setMsg(e instanceof Error ? e.message : String(e)));
+        }}
+      />
 
       <ActionConfirmDialog
         open={confirmStart !== null}

@@ -45,9 +45,11 @@ export interface StoryDoc {
 }
 
 export const WRITER_STORAGE_KEY = 'laplace.writer.story.v1';
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const DEFAULT_UUID = '7b2f8c4e-9d1a-4f3b-8e2c-1a5d9f4e8b2c';
 
 export const DEFAULT_STORY: StoryDoc = {
-  id: 'borrowed-name',
+  id: DEFAULT_UUID,
   title: 'The Borrowed Name',
   format: 'Screenplay',
   premise: 'Three witnesses share one passport, one ferry crossing, and two incompatible accounts of who signed the ledger.',
@@ -88,7 +90,9 @@ export function loadStory(): StoryDoc {
     const raw = localStorage.getItem(WRITER_STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as StoryDoc;
-      if (parsed && Array.isArray(parsed.scenes) && Array.isArray(parsed.cast)) return parsed;
+      if (parsed && Array.isArray(parsed.scenes) && Array.isArray(parsed.cast)) {
+        return { ...parsed, id: UUID_RE.test(parsed.id) ? parsed.id : DEFAULT_UUID };
+      }
     }
   } catch { /* ignore */ }
   return DEFAULT_STORY;

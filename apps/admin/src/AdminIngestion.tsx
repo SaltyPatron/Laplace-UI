@@ -23,9 +23,11 @@ export function AdminIngestion() {
   const [showWriter, setShowWriter] = useState(false);
   const [selectedSource, setSelectedSource] = useState('');
   const [selectedRunId, setSelectedRunId] = useState<string | null>(null);
+  const [runTab, setRunTab] = useState<'events' | 'files'>('events');
   const [eventOffset, setEventOffset] = useState(0);
   const [confirmStart, setConfirmStart] = useState(false);
   const [startStatus, setStartStatus] = useState<string | null>(null);
+  const [runMsg, setRunMsg] = useState<string | null>(null);
 
   const runs = useResource({
     key: `admin:runs:${sourceId}`,
@@ -34,9 +36,14 @@ export function AdminIngestion() {
   });
   const runEvents = useResource({
     key: `admin:run-events:${selectedRunId}:${eventOffset}`,
-    enabled: Boolean(selectedRunId),
+    enabled: Boolean(selectedRunId) && runTab === 'events',
     read: (s) => adminApi.ingestRunEvents(selectedRunId!, { limit: 250, offset: eventOffset }, { signal: s }),
     isEmpty: (d) => (d.events?.length ?? 0) === 0,
+  });
+  const runFiles = useResource({
+    key: `admin:run-files:${selectedRunId}`,
+    enabled: Boolean(selectedRunId) && runTab === 'files',
+    read: (s) => adminApi.ingestRunFiles(selectedRunId!, 200, { signal: s }),
   });
   const sources = useResource({
     key: 'admin:sources',
@@ -105,6 +112,12 @@ export function AdminIngestion() {
                   Clear source filter
                 </Button>
               )}
+              <Button size="sm" variant="ghost" onClick={async () => { await adminApi.pruneUnmappedRuns(); setRunMsg('Pruned unmapped test runs.'); runs.reload(); }}>
+                Prune Unmapped
+              </Button>
+              <Button size="sm" variant="ghost" onClick={async () => { await adminApi.clearIngestRuns(); setRunMsg('Cleared terminal run receipts.'); runs.reload(); }}>
+                Clear Terminal
+              </Button>
               <Button size="sm" variant={showWriter ? 'primary' : 'secondary'} onClick={() => setShowWriter((v) => !v)}>
                 {showWriter ? 'Hide Run Launcher' : 'Start New Run (Write)'}
               </Button>
@@ -121,6 +134,7 @@ export function AdminIngestion() {
               : null
           }
         >
+          {runMsg && <Badge tone="accent">{runMsg}</Badge>}
           <StateFrame status={runs.status} error={runs.error} emptyMessage="No ingestion runs matched this filter." onRetry={() => runs.reload()}>
             {columns.length > 0 && (
               <DataGrid
@@ -139,15 +153,20 @@ export function AdminIngestion() {
       {selectedRunId && (
         <BentoCell span={12}>
           <SheetCard
-            title={`Run Event Timeline · ${selectedRunId.slice(0, 12)}…`}
-            subtitle="Paged event stream advancing past 250 so final outcomes are never hidden (#2175)"
+            title={`Run Drill-Down · ${selectedRunId.slice(0, 12)}…`}
+            subtitle="Paged event stream (#2175) & per-file work units"
             actions={
-              <Button size="sm" variant="ghost" onClick={() => setSelectedRunId(null)}>
-                Close Timeline
-              </Button>
+              <>
+                <Button size="sm" variant={runTab === 'events' ? 'primary' : 'ghost'} onClick={() => setRunTab('events')}>Events</Button>
+                <Button size="sm" variant={runTab === 'files' ? 'primary' : 'ghost'} onClick={() => setRunTab('files')}>Files</Button>
+                <Button size="sm" variant="danger" onClick={async () => { await adminApi.closeIngestRun(selectedRunId, 'cancelled'); setRunMsg(`Closed run ${selectedRunId.slice(0, 8)}`); runs.reload(); }}>
+                  Close Run
+                </Button>
+                <Button size="sm" variant="ghost" onClick={() => setSelectedRunId(null)}>Close Panel</Button>
+              </>
             }
             coverage={
-              runEvents.data
+              runTab === 'events' && runEvents.data
                 ? {
                     loaded: runEvents.data.events?.length ?? 0,
                     total: runEvents.data.total ?? null,
@@ -157,32 +176,44 @@ export function AdminIngestion() {
                 : null
             }
           >
-            <StateFrame status={runEvents.status} error={runEvents.error} emptyMessage="No events recorded for this run window." onRetry={() => runEvents.reload()}>
-              <DataGrid
-                label="Run events"
-                rows={runEvents.data?.events ?? []}
-                rowKey={(e, i) => String(e.id ?? e.seq ?? i)}
-                columns={[
-                  { key: 'seq', label: '#', render: (e) => String(e.seq ?? e.ordinal ?? '—') },
-                  { key: 'event', label: 'Event', render: (e) => <Badge tone="accent">{String(e.event ?? e.kind ?? e.stage ?? '—')}</Badge> },
-                  { key: 'message', label: 'Details', render: (e) => String(e.message ?? e.detail ?? JSON.stringify(e).slice(0, 140)) },
-                  { key: 'at', label: 'Timestamp', render: (e) => String(e.created_at ?? e.at ?? '—') },
-                ]}
-              />
-              <div>
-                <Button size="sm" variant="ghost" disabled={eventOffset === 0} onClick={() => setEventOffset(Math.max(0, eventOffset - 250))}>
-                  Previous 250
-                </Button>{' '}
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  disabled={(runEvents.data?.events?.length ?? 0) < 250}
-                  onClick={() => setEventOffset(eventOffset + 250)}
-                >
-                  Next 250
-                </Button>
-              </div>
-            </StateFrame>
+            {runTab === 'events' ? (
+              <StateFrame status={runEvents.status} error={runEvents.error} emptyMessage="No events recorded for this run window." onRetry={() => runEvents.reload()}>
+                <DataGrid
+                  label="Run events"
+                  rows={runEvents.data?.events ?? []}
+                  rowKey={(e, i) => String(e.id ?? e.seq ?? i)}
+                  columns={[
+                    { key: 'seq', label: '#', render: (e) => String(e.seq ?? e.ordinal ?? '—') },
+                    { key: 'event', label: 'Event', render: (e) => <Badge tone="accent">{String(e.event ?? e.kind ?? e.stage ?? '—')}</Badge> },
+                    { key: 'message', label: 'Details', render: (e) => String(e.message ?? e.detail ?? JSON.stringify(e).slice(0, 140)) },
+                    { key: 'at', label: 'Timestamp', render: (e) => String(e.created_at ?? e.at ?? '—') },
+                  ]}
+                />
+                <div>
+                  <Button size="sm" variant="ghost" disabled={eventOffset === 0} onClick={() => setEventOffset(Math.max(0, eventOffset - 250))}>
+                    Previous 250
+                  </Button>{' '}
+                  <Button size="sm" variant="ghost" disabled={(runEvents.data?.events?.length ?? 0) < 250} onClick={() => setEventOffset(eventOffset + 250)}>
+                    Next 250
+                  </Button>
+                </div>
+              </StateFrame>
+            ) : (
+              <StateFrame status={runFiles.status} error={runFiles.error} emptyMessage="No per-file records for this run." onRetry={() => runFiles.reload()}>
+                <DataGrid
+                  label="Run files"
+                  rows={runFiles.data?.rows ?? runFiles.data?.files ?? []}
+                  rowKey={(f, i) => String(f.file_label ?? f.file_id ?? i)}
+                  columns={[
+                    { key: 'file', label: 'File', render: (f) => <strong>{String(f.file_label ?? '—')}</strong> },
+                    { key: 'status', label: 'Status', render: (f) => <Badge tone={f.status === 'completed' ? 'confirmed' : f.status === 'failed' ? 'refuted' : 'contested'}>{String(f.status ?? '—')}</Badge> },
+                    { key: 'bytes', label: 'Bytes', render: (f) => <code>{Number(f.bytes ?? 0).toLocaleString()}</code> },
+                    { key: 'att', label: 'Attestations', render: (f) => <code>{Number(f.attestations ?? 0).toLocaleString()}</code> },
+                    { key: 'err', label: 'Error', render: (f) => <span>{String(f.error ?? '—')}</span> },
+                  ]}
+                />
+              </StateFrame>
+            )}
           </SheetCard>
         </BentoCell>
       )}

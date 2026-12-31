@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
-import { Activity, Database, Play, ShieldCheck, Terminal, Users, Wrench } from 'lucide-react';
+import { Activity, Bot, Database, Play, ShieldCheck, Terminal, Users, Wrench } from 'lucide-react';
 import { adminApi, defaultClient, useResource } from '@laplace/sdk';
 import { ActionConfirmDialog, AppChrome, Badge, BentoCell, BentoGrid, Button, DataGrid, Input, JsonInspector, SheetCard, StateFrame, TextArea } from '@laplace/ui';
 import { AdminActivityPanel } from './AdminActivityPanel.js';
+import { AdminAgentsPanel } from './AdminAgentsPanel.js';
 import { AdminIngestControl } from './AdminIngestControl.js';
 import { AdminIngestion } from './AdminIngestion.js';
 import { AdminRepairServicesPanel } from './AdminRepairServicesPanel.js';
@@ -158,6 +159,7 @@ export function AdminApp() {
     { id: 'journal', label: 'Runs Journal & Events', href: '/admin/ingestion', icon: <Activity size={16} />, active: p.startsWith('/admin/ingestion') },
     { id: 'activity', label: 'DB Activity', href: '/admin/activity', icon: <Activity size={16} />, active: p.startsWith('/admin/activity') },
     { id: 'repair', label: 'Repair & Services', href: '/admin/repair', icon: <Wrench size={16} />, active: p.startsWith('/admin/repair') },
+    { id: 'agents', label: 'Agent Routes', href: '/admin/agents', icon: <Bot size={16} />, active: p.startsWith('/admin/agents') },
     { id: 'access', label: 'People & Workspaces', href: '/admin/access', icon: <Users size={16} />, active: p.startsWith('/admin/access') },
     { id: 'ops', label: 'Operations Console', href: '/admin/ops', icon: <Terminal size={16} />, active: p.startsWith('/admin/ops') },
   ];
@@ -184,6 +186,7 @@ export function AdminApp() {
         <Route path="/admin/ingestion" element={<AdminIngestion />} />
         <Route path="/admin/activity" element={<AdminActivityPanel />} />
         <Route path="/admin/repair" element={<AdminRepairServicesPanel />} />
+        <Route path="/admin/agents" element={<AdminAgentsPanel />} />
         <Route path="/admin/access" element={<AccessView />} />
         <Route path="/admin/ops" element={<OpsConsoleView />} />
         <Route path="*" element={<Navigate to="/admin" replace />} />

@@ -14,3 +14,4 @@ export * from './composites/DataGrid.js';
 export * from './composites/JsonInspector.js';
 export * from './composites/CommandBar.js';
 export * from './composites/ActionConfirmDialog.js';
+export * from './composites/EnterpriseControls.js';

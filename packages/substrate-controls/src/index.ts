@@ -2,6 +2,7 @@ export * from './core/IdentityPlate.js';
 export * from './core/EntityChip.js';
 export * from './core/StrandList.js';
 export * from './core/ClaimFeedbackBar.js';
+export * from './core/EntityExportCard.js';
 export * from './anatomy/MerkleAnatomy.js';
 export * from './media/MediaViewport.js';
 export * from './visuals/vizPalette.js';

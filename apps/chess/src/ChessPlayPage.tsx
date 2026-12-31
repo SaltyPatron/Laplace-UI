@@ -70,6 +70,33 @@ export function ChessPlayPage() {
   const [posEval, setPosEval] = useState<(PositionEval & { fen: string }) | null>(null);
   const [searchInfo, setSearchInfo] = useState<{ scoreCp: number; depth: number; nodes: number; pv: string[]; pick: string | null } | null>(null);
   const [motifs, setMotifs] = useState<string[]>([]);
+  const [resumeNote, setResumeNote] = useState<string | null>(() => (restored ? `Resumed · ${restored.positions.length - 1} plies` : null));
+  const [canRetryRecord, setCanRetryRecord] = useState(false);
+
+  useEffect(() => {
+    const sid = restored?.sessionId;
+    if (!sid) return;
+    let active = true;
+    void chessApi
+      .playSession(sid)
+      .then((retained) => {
+        if (!active || !Array.isArray(retained.positionFens) || retained.positionFens.length === 0) return;
+        const finalStatus = retained.state === 'ongoing' ? 'ongoing'
+          : retained.result === '1-0' ? 'white wins' : retained.result === '0-1' ? 'black wins' : 'draw';
+        const snaps: PositionSnapshot[] = retained.positionFens.map((f, idx) => ({
+          fen: f,
+          status: idx === retained.moves.length ? finalStatus : 'ongoing',
+          lastMove: idx > 0 ? (retained.moves[idx - 1] ?? null) : null,
+          label: idx > 0 ? (retained.moves[idx - 1] ?? undefined) : undefined,
+        }));
+        setPositions(snaps);
+        setViewPly(snaps.length - 1);
+        setCanRetryRecord(Boolean(retained.canRetryRecording));
+        setResumeNote(`Server session resumed · ${retained.moves.length} plies (${retained.state})`);
+      })
+      .catch(() => { /* fallback to localStorage snapshot */ });
+    return () => { active = false; };
+  }, [restored]);
 
   const livePly = positions.length - 1;
   const reviewing = viewPly < livePly;
@@ -309,6 +336,28 @@ export function ChessPlayPage() {
             </div>
 
             {err && <Badge tone="refuted">{err}</Badge>}
+            {resumeNote && (
+              <div className={styles.actions}>
+                <Badge tone="structural">{resumeNote}</Badge>
+                {canRetryRecord && sessionId && (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    disabled={busy}
+                    onClick={() => {
+                      setBusy(true);
+                      void chessApi
+                        .retryPlayRecording(sessionId)
+                        .then(() => { setCanRetryRecord(false); setResumeNote('Game recording retried and submitted.'); })
+                        .catch((e) => setErr(e instanceof Error ? e.message : String(e)))
+                        .finally(() => setBusy(false));
+                    }}
+                  >
+                    Retry Substrate Recording
+                  </Button>
+                )}
+              </div>
+            )}
             {motifs.length > 0 && (
               <div className={styles.actions}>
                 {motifs.map((m) => <Badge key={m} tone="accent"><Sparkles size={11} /> {m}</Badge>)}

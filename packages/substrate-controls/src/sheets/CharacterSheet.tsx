@@ -12,6 +12,7 @@ import {
 import { Badge, SheetCard, StateFrame } from '@laplace/ui';
 import { MerkleAnatomy } from '../anatomy/MerkleAnatomy.js';
 import { ClaimFeedbackBar } from '../core/ClaimFeedbackBar.js';
+import { EntityExportCard } from '../core/EntityExportCard.js';
 import { StrandList } from '../core/StrandList.js';
 import { resolveModalityPlugins } from '../registry/modalityRegistry.js';
 import { GlomeCard } from '../visuals/GlomeCard.js';
@@ -182,8 +183,8 @@ export function CharacterSheet({
           }
           witnessesSlot={
             <SheetCard
-              title="Witnesses & Provenance"
-              subtitle="Sources testifying on loaded strands"
+              title="Witnesses, Provenance & Export"
+              subtitle="Sources testifying on loaded strands · JSON bundle export (#2174)"
             >
               {witnesses.length === 0 ? (
                 <p>No witness records attached to the currently loaded strands.</p>
@@ -196,6 +197,7 @@ export function CharacterSheet({
                   ))}
                 </div>
               )}
+              <EntityExportCard entityId={id} label={boot.data.bootstrap.ref.label || id} />
             </SheetCard>
           }
         />

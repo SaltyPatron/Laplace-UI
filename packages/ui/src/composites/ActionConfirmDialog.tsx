@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { Button } from '../primitives/Button.js';
 import styles from './ActionConfirmDialog.module.css';
 
@@ -10,6 +10,7 @@ export interface ActionConfirmDialogProps {
   confirmLabel: string;
   destructive?: boolean;
   busy?: boolean;
+  children?: ReactNode;
   onConfirm: () => void;
   onCancel: () => void;
 }
@@ -26,6 +27,7 @@ export function ActionConfirmDialog({
   confirmLabel,
   destructive = false,
   busy = false,
+  children,
   onConfirm,
   onCancel,
 }: ActionConfirmDialogProps) {
@@ -60,6 +62,7 @@ export function ActionConfirmDialog({
             ))}
           </ul>
         )}
+        {children}
         <div className={styles.actions}>
           <Button variant="ghost" disabled={busy} onClick={onCancel}>
             Cancel

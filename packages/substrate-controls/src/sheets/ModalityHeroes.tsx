@@ -5,6 +5,7 @@ import { EntityChip } from '../core/EntityChip.js';
 import { MediaViewport } from '../media/MediaViewport.js';
 import { ChessBoard } from '../visuals/ChessBoard.js';
 import { registerModality, type ModalityRenderContext } from '../registry/modalityRegistry.js';
+import { CodeHero, DocumentHero, MathHero } from './ModalityHeroesExtra.js';
 
 function LexicalHero({ entity, raw, onSelectEntity }: ModalityRenderContext) {
   const id = entity.ref.id;
@@ -291,24 +292,14 @@ export function registerBuiltinModalities(): void {
     id: 'math',
     label: 'Mathematics',
     description: 'Formal math banks, formulas, sequences & proof dependencies',
-    renderHero: ({ entity }) => (
-      <SheetCard title="Mathematical Object" subtitle="Formal banks, definitions, and proof links">
-        <code>{entity.ref.label}</code>
-      </SheetCard>
-    ),
+    renderHero: (ctx) => <MathHero {...ctx} />,
   });
 
   registerModality({
     id: 'code',
     label: 'Source Code',
     description: 'Tree-sitter AST composition & toolchain verification witnesses',
-    renderHero: ({ entity }) => (
-      <SheetCard title="Source Code & AST" subtitle="Canonical code entity in Merkle syntax tree">
-        <pre>
-          <code>{entity.ref.label}</code>
-        </pre>
-      </SheetCard>
-    ),
+    renderHero: (ctx) => <CodeHero {...ctx} />,
   });
 
   registerModality({
@@ -329,11 +320,7 @@ export function registerBuiltinModalities(): void {
     id: 'document',
     label: 'Document',
     description: 'File composition & multi-edition convergence',
-    renderHero: ({ entity }) => (
-      <SheetCard title="Document Composition" subtitle="Byte-exact content-addressed file root">
-        <p>{entity.ref.label}</p>
-      </SheetCard>
-    ),
+    renderHero: (ctx) => <DocumentHero {...ctx} />,
   });
 
   registerModality({

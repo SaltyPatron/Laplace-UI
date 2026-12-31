@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Activity, Cpu, Download, FlaskConical, Gauge, Radio, Swords, Terminal } from 'lucide-react';
 import { chessApi, useResource } from '@laplace/sdk';
-import { ActionConfirmDialog, Badge, BentoCell, BentoGrid, Button, DataGrid, Input, JsonInspector, Select, SheetCard, StateFrame } from '@laplace/ui';
+import { ActionConfirmDialog, Badge, BentoCell, BentoGrid, Button, DataGrid, Input, JsonInspector, NumericSlider, Select, SheetCard, StateFrame, Switch } from '@laplace/ui';
+import { ChessCalibrationPanel, ChessLichessPanel } from './ChessLabCalibrationLichess.js';
 import styles from './ChessPages.module.css';
 
 export function ChessLaplaceGamesPage() {
@@ -71,15 +72,18 @@ export function ChessLabPage() {
   const [cohortScope, setCohortScope] = useState<'all_linked' | 'top_cohort'>('all_linked');
 
   // Gauntlet state
+  const [gauntletConductor, setGauntletConductor] = useState<'fastchess' | 'cutechess'>('fastchess');
+  const [gauntletVariant, setGauntletVariant] = useState<'standard' | 'chess960'>('standard');
   const [gauntletGames, setGauntletGames] = useState('20');
-  const [gauntletDepth, setGauntletDepth] = useState('4');
-  const [gauntletTc, setGauntletTc] = useState('10+0.1');
+  const [gauntletDepth, setGauntletDepth] = useState(4);
+  const [gauntletConc, setGauntletConc] = useState('2');
+  const [gauntletLimitElo, setGauntletLimitElo] = useState(true);
+  const [gauntletElo, setGauntletElo] = useState('2000');
+  const [gauntletIngest, setGauntletIngest] = useState(true);
   const [expKind, setExpKind] = useState('substrate-test');
 
   const jobs = useResource({ key: 'chess:lab:jobs', read: (s) => chessApi.labJobs({ signal: s }) });
   const catalog = useResource({ key: 'chess:lab:catalog', enabled: tab === 'experiments' || tab === 'gauntlet', read: (s) => chessApi.labCatalog({ signal: s }) });
-  const calibration = useResource({ key: 'chess:lab:calibration', enabled: tab === 'calibration', read: (s) => chessApi.labCalibration({ signal: s }) });
-  const lichess = useResource({ key: 'chess:lichess:control', enabled: tab === 'lichess', read: (s) => chessApi.lichessControl({ signal: s }) });
   const jobDetail = useResource({
     key: `chess:lab:job:${selectedJobId ?? ''}`,
     enabled: Boolean(selectedJobId),
@@ -170,25 +174,53 @@ export function ChessLabPage() {
 
       {tab === 'gauntlet' && (
         <BentoCell span={12}>
-          <SheetCard title="Engine Gauntlet (Laplace vs Stockfish)" subtitle="Run Fastchess / Cutechess match series with full process transcript" icon={<Swords size={16} />}>
-            <div className={styles.filterBar}>
-              <Input aria-label="Games" placeholder="Games (e.g. 20)" value={gauntletGames} onChange={(e) => setGauntletGames(e.target.value)} />
-              <Input aria-label="Depth" placeholder="Depth (e.g. 4)" value={gauntletDepth} onChange={(e) => setGauntletDepth(e.target.value)} />
-              <Input aria-label="Time control" placeholder="Time control (e.g. 10+0.1)" value={gauntletTc} onChange={(e) => setGauntletTc(e.target.value)} />
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={() =>
-                  launch(
-                    'Start Stockfish Gauntlet (Write Operation)?',
-                    'Runs a multi-game engine match and records PGN outcomes to the substrate.',
-                    [`Games: ${gauntletGames}`, `Depth: ${gauntletDepth}`, `Time Control: ${gauntletTc}`],
-                    { kind: 'cutechess-gauntlet', config: { games: Number(gauntletGames) || 20, depth: Number(gauntletDepth) || 4, timeControl: gauntletTc } },
-                  )
-                }
-              >
-                Launch Gauntlet (Write)
-              </Button>
+          <SheetCard title="Engine Gauntlet (Laplace vs Stockfish)" subtitle="Fastchess / Cutechess match conductor with UCI Elo cap, concurrency, and substrate ingest" icon={<Swords size={16} />}>
+            <div className={styles.sideStack}>
+              <div className={styles.filterBar}>
+                <Select aria-label="Match conductor" value={gauntletConductor} onChange={(e) => setGauntletConductor(e.target.value as 'fastchess' | 'cutechess')}>
+                  <option value="fastchess">Fastchess conductor</option>
+                  <option value="cutechess">Cutechess conductor</option>
+                </Select>
+                <Select aria-label="Chess variant" value={gauntletVariant} onChange={(e) => setGauntletVariant(e.target.value as 'standard' | 'chess960')}>
+                  <option value="standard">Standard Chess</option>
+                  <option value="chess960">Chess960 / Fischer Random</option>
+                </Select>
+                <Input aria-label="Games" placeholder="Games (even)" value={gauntletGames} onChange={(e) => setGauntletGames(e.target.value)} />
+                <Input aria-label="Concurrency" placeholder="Games in flight" value={gauntletConc} onChange={(e) => setGauntletConc(e.target.value)} />
+              </div>
+              <NumericSlider label="Shared search depth" min={1} max={16} step={1} value={gauntletDepth} onChange={setGauntletDepth} />
+              <div className={styles.filterBar}>
+                <Switch checked={gauntletLimitElo} onChange={setGauntletLimitElo} label="Limit Stockfish UCI Elo" />
+                {gauntletLimitElo && <Input aria-label="Stockfish Elo cap" value={gauntletElo} onChange={(e) => setGauntletElo(e.target.value)} />}
+                <Switch checked={gauntletIngest} onChange={setGauntletIngest} label="Ingest PGN to substrate" />
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={() =>
+                    launch(
+                      'Start Stockfish Gauntlet (Write Operation)?',
+                      `Runs ${gauntletGames} ${gauntletVariant} games via ${gauntletConductor} at depth ${gauntletDepth}.`,
+                      [`Conductor: ${gauntletConductor}`, `Games: ${gauntletGames}`, `Depth: ${gauntletDepth}`, `Ingest: ${gauntletIngest ? 'yes' : 'no'}`],
+                      {
+                        kind: 'cutechess-gauntlet',
+                        config: {
+                          conductor: gauntletConductor,
+                          variant: gauntletVariant,
+                          rounds: String(Math.max(2, Number(gauntletGames) || 20)),
+                          clock: 'depth',
+                          depth: String(gauntletDepth),
+                          concurrency: String(Math.max(1, Number(gauntletConc) || 1)),
+                          limitStrength: String(gauntletLimitElo),
+                          elo: gauntletElo,
+                          ingest: String(gauntletIngest),
+                        },
+                      },
+                    )
+                  }
+                >
+                  Launch Gauntlet (Write)
+                </Button>
+              </div>
             </div>
           </SheetCard>
         </BentoCell>
@@ -196,21 +228,13 @@ export function ChessLabPage() {
 
       {tab === 'calibration' && (
         <BentoCell span={12}>
-          <SheetCard title="Machine & Engine Calibration" subtitle="Measured Stockfish / CuteChess performance and engine identity" icon={<Gauge size={16} />}>
-            <StateFrame status={calibration.status} error={calibration.error} onRetry={() => calibration.reload()}>
-              {calibration.data && <JsonInspector data={calibration.data} label="Calibration report" />}
-            </StateFrame>
-          </SheetCard>
+          <ChessCalibrationPanel />
         </BentoCell>
       )}
 
       {tab === 'lichess' && (
         <BentoCell span={12}>
-          <SheetCard title="Lichess Bot Routing & Live Admission" subtitle="Select the active environment for the shared Lichess bot" icon={<Radio size={16} />}>
-            <StateFrame status={lichess.status} error={lichess.error} onRetry={() => lichess.reload()}>
-              {lichess.data && <JsonInspector data={lichess.data} label="Lichess bot state" />}
-            </StateFrame>
-          </SheetCard>
+          <ChessLichessPanel />
         </BentoCell>
       )}
 

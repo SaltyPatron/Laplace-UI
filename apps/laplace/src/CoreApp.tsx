@@ -9,6 +9,7 @@ import { ComparePage } from './pages/ComparePage.js';
 import { DiscoverPage } from './pages/DiscoverPage.js';
 import { EntitySheetPage } from './pages/EntitySheetPage.js';
 import { ExploreHubPage } from './pages/ExploreHubPage.js';
+import { NotFoundPage } from './pages/NotFoundPage.js';
 import { WorkspacePage } from './pages/WorkspacePage.js';
 import { WriterPage } from './pages/WriterPage.js';
 
@@ -60,6 +61,7 @@ export function CoreApp() {
           <Route path="/ask" element={<AskPage />} />
           <Route path="/chat" element={<AskPage />} />
           <Route path="/compare" element={<ComparePage />} />
+          <Route path="/explore/notfound/:ref" element={<NotFoundPage />} />
           <Route path="/explore/*" element={<ExploreHubPage />} />
           <Route path="/unicode" element={<ExploreHubPage />} />
           <Route path="/topic/:ref" element={<DiscoverPage />} />

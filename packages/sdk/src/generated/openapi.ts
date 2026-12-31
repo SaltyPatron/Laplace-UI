@@ -3683,6 +3683,61 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/entities/{idHex}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    idHex: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EntitySheetBootstrapResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Service Unavailable */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/explore/entities/{idHex}/preview": {
         parameters: {
             query?: never;
@@ -3779,6 +3834,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/explore/media": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    limit?: number | string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/explore/entities/{idHex}/media/meta": {
         parameters: {
             query?: never;
@@ -3825,6 +3915,7 @@ export interface paths {
             parameters: {
                 query?: {
                     frame?: number | string;
+                    thumb?: boolean;
                 };
                 header?: never;
                 path: {
@@ -8133,6 +8224,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/chess/db/fide/leaders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    cohort?: string;
+                    title?: string;
+                    limit?: number | string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/chess/db/fide/search": {
         parameters: {
             query?: never;
@@ -11517,6 +11645,22 @@ export interface components {
             /** Format: date-time */
             lastTurnAt: string;
         };
+        CoverageMeta: {
+            /** Format: int32 */
+            loaded: number | string;
+            /** Format: int64 */
+            total: null | number | string;
+            /** Format: int32 */
+            offset?: null | number | string;
+            /** Format: int32 */
+            limit?: null | number | string;
+            /** @default false */
+            truncated: boolean;
+            truncation_reason?: null | string;
+            scope?: null | string;
+            /** Format: int64 */
+            elapsed_ms?: null | number | string;
+        };
         CreditConsumeRequest: {
             tenant: null | string;
             service_id: null | string;
@@ -11673,6 +11817,47 @@ export interface components {
             refuted: number | string;
             /** Format: int64 */
             thin: number | string;
+        };
+        EntitySheetBootstrapResponse: {
+            id_hex: string;
+            label: string;
+            /** Format: int16 */
+            tier: null | number | string;
+            type: null | string;
+            category: null | string;
+            exists: boolean;
+            hilbert: null | string;
+            /** Format: int64 */
+            entity_mask: null | number | string;
+            path_mask: null | string;
+            banks: null | {
+                [key: string]: string;
+            };
+            highways: string[];
+            media: null | components["schemas"]["EntitySheetMediaMeta"];
+            standing: null | components["schemas"]["EntityRecordResponse"];
+            /** Format: int64 */
+            evidence_count: number | string;
+            statement: null | components["schemas"]["ExploreStatementView"];
+            preview_facts: components["schemas"]["SalientFactRow"][];
+            detected_modalities: string[];
+            /** Format: int64 */
+            elapsed_ms: number | string;
+        };
+        EntitySheetMediaMeta: {
+            media_kind: string;
+            mime_type: string;
+            codec: string;
+            /** Format: uint32 */
+            width: number | string;
+            /** Format: uint32 */
+            height: number | string;
+            /** Format: uint32 */
+            channels: number | string;
+            /** Format: uint32 */
+            sample_rate: number | string;
+            /** Format: uint64 */
+            frame_count: number | string;
         };
         ErrorBody: {
             type: string;
@@ -11936,6 +12121,7 @@ export interface components {
             created: number | string;
             containers: components["schemas"]["ExploreContainersResponse"];
             billing: null | components["schemas"]["BillingReceipt"];
+            coverage?: null | components["schemas"]["CoverageMeta"];
         };
         ExploreContainersResponse: {
             id_hex: string;
@@ -11991,6 +12177,7 @@ export interface components {
             created: number | string;
             entity: components["schemas"]["ExploreEntityResponse"];
             billing: null | components["schemas"]["BillingReceipt"];
+            coverage?: null | components["schemas"]["CoverageMeta"];
         };
         ExploreEntityPreviewResponse: {
             id_hex: string;
@@ -12054,6 +12241,7 @@ export interface components {
             created: number | string;
             graph: components["schemas"]["ExploreGraphResponse"];
             billing: null | components["schemas"]["BillingReceipt"];
+            coverage?: null | components["schemas"]["CoverageMeta"];
         };
         ExploreGraphEdge: {
             source_id_hex: string;
@@ -12209,6 +12397,7 @@ export interface components {
             created: number | string;
             members: components["schemas"]["ExploreMembersResponse"];
             billing: null | components["schemas"]["BillingReceipt"];
+            coverage?: null | components["schemas"]["CoverageMeta"];
         };
         ExploreMembersResponse: {
             id_hex: string;
@@ -12243,6 +12432,7 @@ export interface components {
             created: number | string;
             neighbors: components["schemas"]["ExploreNeighborsResponse"];
             billing: null | components["schemas"]["BillingReceipt"];
+            coverage?: null | components["schemas"]["CoverageMeta"];
         };
         ExploreNeighborsResponse: {
             id_hex: string;
@@ -12300,6 +12490,7 @@ export interface components {
             created: number | string;
             peers: components["schemas"]["ExplorePeersResponse"];
             billing: null | components["schemas"]["BillingReceipt"];
+            coverage?: null | components["schemas"]["CoverageMeta"];
         };
         ExplorePeersResponse: {
             id_hex: string;

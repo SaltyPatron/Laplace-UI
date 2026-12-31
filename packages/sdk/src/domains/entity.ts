@@ -1,4 +1,5 @@
 import { defaultClient, type LaplaceClient, type RequestOptions } from '../client.js';
+import { readFastBootstrap } from './entityBootstrap.js';
 import type {
   CoverageMeta,
   EntityId,
@@ -113,28 +114,36 @@ export class EntityApi {
     }
   }
 
-  /** Assembles a full EntitySheetBootstrap in parallel (identity + standing, plus media probe for Tier ≥ 2 compositions). */
+  /** Fast unified <50ms sheet bootstrap (identity + standing + media probe + detected modalities in one round-trip). */
+  fetchFastBootstrap(idHex: EntityId, opts?: RequestOptions): Promise<EntitySheetBootstrap | null> {
+    return readFastBootstrap(this.client, idHex, opts);
+  }
+
+  /** Assembles a full EntitySheetBootstrap in parallel using the fast /v1/entities/{idHex} bootstrap + full entity payload. */
   async fetchSheetBootstrap(idHex: EntityId, opts?: RequestOptions): Promise<{
     bootstrap: EntitySheetBootstrap;
     raw: RawEntityDetail;
   }> {
-    const [raw, standing] = await Promise.all([
+    const [fast, raw] = await Promise.all([
+      this.fetchFastBootstrap(idHex, opts),
       this.fetchRawEntity(idHex, opts),
-      this.fetchRecord(idHex, opts),
     ]);
     const p = raw.physicalities?.[0];
-    const resolvedTier = raw.tier ?? p?.tier ?? 0;
-    const media = resolvedTier >= 2 ? await this.fetchMediaMeta(idHex, opts) : null;
-    const highways = [
-      ...(raw.highway_list ? raw.highway_list.split(/[\s,;]+/).filter(Boolean) : []),
-      ...(raw.highway_say ? [raw.highway_say] : []),
-    ];
+    const resolvedTier = raw.tier ?? p?.tier ?? fast?.ref.tier ?? 0;
+    const standing = fast?.standing ?? (await this.fetchRecord(idHex, opts));
+    const media = fast ? fast.media : (resolvedTier >= 2 ? await this.fetchMediaMeta(idHex, opts) : null);
+    const highways = fast?.highways?.length
+      ? fast.highways
+      : [
+          ...(raw.highway_list ? raw.highway_list.split(/[\s,;]+/).filter(Boolean) : []),
+          ...(raw.highway_say ? [raw.highway_say] : []),
+        ];
     const bootstrap: EntitySheetBootstrap = {
       ref: {
         id: raw.id_hex.toLowerCase(),
-        label: raw.label,
-        tier: raw.tier ?? p?.tier ?? 0,
-        kind: raw.category ?? raw.type ?? undefined,
+        label: raw.label || fast?.ref.label || raw.id_hex.toLowerCase(),
+        tier: resolvedTier,
+        kind: raw.category ?? raw.type ?? fast?.ref.kind ?? undefined,
       },
       exists: raw.exists,
       coord: p ? [p.x, p.y, p.z, p.m] : null,

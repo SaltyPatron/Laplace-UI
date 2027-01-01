@@ -1,6 +1,20 @@
-import { useEffect, useRef, type ReactNode } from 'react'
-import { X } from 'lucide-react'
+import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react'
+import { ExternalLink, X } from 'lucide-react'
+import { Button } from '@laplace/ui'
 import type { Actor } from './story'
+
+const BLAKE3_RE = /^[0-9a-fA-F]{32}$/
+
+export function HandleLink({ id, label }: { id: string; label?: string }) {
+  if (!BLAKE3_RE.test(id)) return <code>{label ?? id}</code>
+  return (
+    <a className="writerEntityLink" href={`/entity/${id.toLowerCase()}`} title={`Open Laplace Character Sheet ${id}`}>
+      <span>{label ?? `${id.slice(0, 12)}…`}</span>
+      <ExternalLink size={11} />
+    </a>
+  )
+}
+
 export function Icon({
   title,
   children,
@@ -15,9 +29,10 @@ export function Icon({
   pressed?: boolean
 }) {
   return (
-    <button
+    <Button
       type="button"
-      className="icon"
+      variant={pressed ? 'primary' : 'ghost'}
+      size="sm"
       title={title}
       aria-label={title}
       aria-pressed={pressed}
@@ -25,19 +40,18 @@ export function Icon({
       disabled={disabled}
     >
       {children}
-    </button>
+    </Button>
   )
 }
+
 export function Portrait({ a }: { a: Actor }) {
   return (
-    <span
-      className="portrait"
-      style={{ color: a.color, borderColor: a.color + '50', background: a.color + '15' }}
-    >
+    <span className="writerPortrait" style={{ '--lp-actor-color': a.color } as CSSProperties}>
       {Array.from(a.name)[0]}
     </span>
   )
 }
+
 export function Modal({
   title,
   close,
@@ -58,15 +72,15 @@ export function Modal({
   return (
     <dialog
       ref={ref}
-      className={wide ? 'wide' : ''}
+      className={wide ? 'writerDialog writerDialogWide' : 'writerDialog'}
       aria-label={title}
       onCancel={close}
       onClick={(e) => {
         if (e.currentTarget === e.target) close()
       }}
     >
-      <div className="dialogBody">
-        <header>
+      <div className="writerDialogBody">
+        <header className="writerDialogHead">
           <h2>{title}</h2>
           <Icon title="Close" onClick={close}>
             <X />
@@ -77,6 +91,7 @@ export function Modal({
     </dialog>
   )
 }
+
 export function download(filename: string, text: string, type = 'text/plain') {
   const url = URL.createObjectURL(new Blob([text], { type: type + ';charset=utf-8' }))
   const a = document.createElement('a')
@@ -85,9 +100,11 @@ export function download(filename: string, text: string, type = 'text/plain') {
   a.click()
   setTimeout(() => URL.revokeObjectURL(url), 5000)
 }
+
 export function toggle(list: string[], id: string) {
   return list.includes(id) ? list.filter((i) => i !== id) : [...list, id]
 }
+
 export function People({
   people,
   selected,
@@ -99,20 +116,25 @@ export function People({
 }) {
   return (
     <div className="wrap">
-      {people.map((a) => (
-        <button
-          type="button"
-          key={a.id}
-          aria-pressed={selected.includes(a.id)}
-          className="chip"
-          onClick={() => change(toggle(selected, a.id))}
-        >
-          {a.name}
-        </button>
-      ))}
+      {people.map((a) => {
+        const on = selected.includes(a.id)
+        return (
+          <Button
+            type="button"
+            size="sm"
+            variant={on ? 'primary' : 'secondary'}
+            key={a.id}
+            aria-pressed={on}
+            onClick={() => change(toggle(selected, a.id))}
+          >
+            {a.name}
+          </Button>
+        )
+      })}
     </div>
   )
 }
+
 export function say(text: string, voice: string, rate: number) {
   if (!('speechSynthesis' in window)) return false
   const synth = window.speechSynthesis

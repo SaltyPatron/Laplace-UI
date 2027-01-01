@@ -1,38 +1,41 @@
+import { Button, Input, Select } from '@laplace/ui'
 import { historyAt } from './perspective'
 import { canPair, eligible, display, type Signal } from './signals'
 import { label, type Beat, type Moment } from './story'
 
 type Props = { m: Moment; all: Moment[]; edit: (delta: Partial<Beat>) => void }
+
 export function SignalEditor({ m, all, edit }: Props) {
   const b = m.beat
   const s = b.signal
   if (!eligible(b)) return null
   if (!s)
     return (
-      <button
-        className="link"
+      <Button
+        variant="ghost"
+        size="sm"
         onClick={() => edit({ signal: { system: '', marks: ['', '', ''], example: '' } })}
       >
         Add a coded message
-      </button>
+      </Button>
     )
   const anchors = historyAt(all, m).filter((x) => x !== m && canPair(x))
   const patch = (change: Partial<Signal>) => edit({ signal: { ...s, ...change } })
   return (
-    <div className="inset stack">
+    <div className="writerSubCard">
       <strong>Coded message</strong>
       <p>
         Use one sign for each part of a statement. Pair a demonstration with an earlier account, or leave it
         unpaired to test understanding.
       </p>
-      <label>
-        Sign system
-        <input maxLength={512} value={s.system} onChange={(e) => patch({ system: e.target.value })} />
+      <label className="writerField">
+        <span>Sign system</span>
+        <Input maxLength={512} value={s.system} onChange={(e) => patch({ system: e.target.value })} />
       </label>
       {s.marks.map((v, i) => (
-        <label key={i}>
-          {['Subject sign', 'Relation sign', 'Object sign'][i]}
-          <input
+        <label className="writerField" key={i}>
+          <span>{['Subject sign', 'Relation sign', 'Object sign'][i]}</span>
+          <Input
             maxLength={512}
             value={v}
             onChange={(e) => {
@@ -43,9 +46,9 @@ export function SignalEditor({ m, all, edit }: Props) {
           />
         </label>
       ))}
-      <label>
-        Demonstrates
-        <select value={s.example} onChange={(e) => patch({ example: e.target.value })}>
+      <label className="writerField">
+        <span>Demonstrates</span>
+        <Select value={s.example} onChange={(e) => patch({ example: e.target.value })}>
           <option value="">No example · read from experience</option>
           {s.example && !anchors.some((x) => x.beat.id === s.example) && (
             <option value={s.example}>Earlier example unavailable</option>
@@ -55,14 +58,15 @@ export function SignalEditor({ m, all, edit }: Props) {
               {x.scene.title} · {x.scene.beats.indexOf(x.beat) + 1} · {label(x.linked!)}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
-      <button className="link danger" onClick={() => edit({ signal: undefined })}>
+      <Button variant="danger" size="sm" onClick={() => edit({ signal: undefined })}>
         Remove coded message
-      </button>
+      </Button>
     </div>
   )
 }
+
 export function SignalProof({ m, all }: Pick<Props, 'm' | 'all'>) {
   const s = m.beat.signal!
   const title = (id: string) => {
@@ -76,14 +80,13 @@ export function SignalProof({ m, all }: Pick<Props, 'm' | 'all'>) {
         {s.system} · {display(s)}
       </strong>
       <p>
-        This preview follows the current draft. For the recorded version, use Story timelines → Editions →
-        Read signs from Laplace. Each person needs access to both parts of a demonstration. The same sign must
-        have a single supported meaning in this system and channel.
+        This preview follows the current draft. For the recorded substrate version, open Timelines → Editions
+        → Read signs from Laplace.
       </p>
       {[...m.views]
         .filter(([, v]) => v.status !== 'Private')
         .map(([id, v]) => (
-          <section className="inset stack" key={id}>
+          <section className="writerSubCard" key={id}>
             <strong>
               {v.listener} · {v.status}
             </strong>

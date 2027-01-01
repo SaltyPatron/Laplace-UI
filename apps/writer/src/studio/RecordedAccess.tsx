@@ -1,5 +1,7 @@
 import { useState } from 'react'
+import { Button, Select } from '@laplace/ui'
 import { writerRequest } from '@writer-host'
+import { HandleLink } from './tools'
 
 type Entry = {
   cut: string
@@ -45,9 +47,9 @@ export function RecordedAccess({ project, witness }: { project: string; witness:
         <>
           <div className="row between">
             <strong>Experience in story time</strong>
-            <button className="link" onClick={() => load(undefined)}>
+            <Button size="sm" variant="ghost" onClick={() => load(undefined)}>
               Hide experience
-            </button>
+            </Button>
           </div>
           {!rows.length ? (
             <p>No participants in this edition.</p>
@@ -55,12 +57,12 @@ export function RecordedAccess({ project, witness }: { project: string; witness:
             <>
               <p>
                 Choose a performer to trace which lines reached them and what they could understand at the
-                time. Open an event to inspect its recorded evidence.
+                time. Open an event to inspect its recorded substrate evidence.
               </p>
-              <div className="wrap">
-                <label>
-                  Recorded cut
-                  <select
+              <div className="grid2">
+                <label className="writerField">
+                  <span>Recorded cut</span>
+                  <Select
                     value={cut}
                     onChange={(e) => {
                       const next = e.target.value
@@ -72,58 +74,62 @@ export function RecordedAccess({ project, witness }: { project: string; witness:
                     {Array.from(new Set(rows.map((r) => r.cut))).map((c) => (
                       <option key={c}>{c}</option>
                     ))}
-                  </select>
+                  </Select>
                 </label>
-                <label>
-                  Recorded performer
-                  <select value={who} onChange={(e) => select(e.target.value)}>
+                <label className="writerField">
+                  <span>Recorded performer</span>
+                  <Select value={who} onChange={(e) => select(e.target.value)}>
                     {Array.from(people, ([id, name]) => (
                       <option key={id} value={id}>
                         {name}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </label>
               </div>
               {scenes
                 .filter((r) => r.person === who)
                 .map((r, i) => (
-                  <details className="pathRow" key={r.occurrence + who + i}>
+                  <details className="writerSubCard" key={r.occurrence + who + i}>
                     <summary>
                       <small>
                         {r.scene} · beat {r.beat}
                         {r.age !== null ? ' · age ' + r.age : ''}
-                      </small>
+                      </small>{' '}
                       <strong>
                         {r.medium ?? 'Unknown medium'} · {r.reception}
                       </strong>
                     </summary>
-                    {r.words && <p>{r.words}</p>}
-                    {r.relation && (
-                      <>
-                        <small>{r.mode} · linked statement</small>
-                        <code>{r.relation}</code>
-                      </>
-                    )}
-                    <small>Occurrence</small>
-                    <code>{r.occurrence}</code>
-                    <small>Performer</small>
-                    <code>{r.person}</code>
-                    {r.lifeStage && (
-                      <>
-                        <small>Life stage</small>
-                        <code>{r.lifeStage}</code>
-                      </>
-                    )}
+                    <div className="stack">
+                      {r.words && <p>{r.words}</p>}
+                      {r.relation && (
+                        <div className="row wrap">
+                          <small>{r.mode} · linked statement</small>
+                          <HandleLink id={r.relation} />
+                        </div>
+                      )}
+                      <div className="row wrap">
+                        <small>Occurrence</small>
+                        <HandleLink id={r.occurrence} />
+                        <small>Performer</small>
+                        <HandleLink id={r.person} />
+                        {r.lifeStage && (
+                          <>
+                            <small>Life stage</small>
+                            <HandleLink id={r.lifeStage} />
+                          </>
+                        )}
+                      </div>
+                    </div>
                   </details>
                 ))}
             </>
           )}
         </>
       ) : (
-        <button className="btn" disabled={busy} onClick={read}>
+        <Button variant="secondary" size="sm" disabled={busy} onClick={read}>
           {busy ? 'Tracing access…' : 'Trace experience in Laplace'}
-        </button>
+        </Button>
       )}
       {error && (
         <p role="alert" className="warn">

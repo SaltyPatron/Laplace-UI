@@ -30,4 +30,29 @@
     opacity: 0.45;
     cursor: not-allowed;
   }
+  .input[type='checkbox'],
+  .input[type='radio'] {
+    width: 1rem;
+    height: 1rem;
+    min-height: 1rem;
+    padding: 0;
+    accent-color: var(--lp-accent);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .input[type='range'] {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    accent-color: var(--lp-accent);
+  }
+  .input[type='color'] {
+    width: 2.5rem;
+    padding: var(--lp-space-1);
+    cursor: pointer;
+  }
+  .input[type='file'] {
+    padding: var(--lp-space-1) var(--lp-space-2);
+  }
 }

@@ -1,0 +1,693 @@
+/* Token-driven Laplace Scriptwriter workspace stylesheet.
+ * Uses exclusively @laplace/tokens CSS custom properties so every Theme Studio
+ * preset (light, dark, high-contrast, and substrate-admitted user themes)
+ * applies uniformly across Desk, Production, World Book, Timelines, Stage, and Library. */
+
+@layer components {
+  .writerWorkspace {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    height: 100%;
+    color: var(--lp-ink-primary);
+    font-family: var(--lp-font-sans);
+    font-size: var(--lp-text-sm);
+    line-height: var(--lp-leading-normal);
+  }
+
+  .writerWorkspace h1,
+  .writerWorkspace h2,
+  .writerWorkspace h3,
+  .writerWorkspace blockquote {
+    margin: 0;
+    font-family: var(--lp-font-display);
+    color: var(--lp-ink-primary);
+    letter-spacing: -0.02em;
+    overflow-wrap: anywhere;
+  }
+
+  .writerWorkspace h1 {
+    font-size: var(--lp-text-xl);
+    line-height: var(--lp-leading-tight);
+  }
+
+  .writerWorkspace h2 {
+    font-size: var(--lp-text-lg);
+    line-height: var(--lp-leading-tight);
+  }
+
+  .writerWorkspace h3 {
+    font-size: var(--lp-text-md);
+    line-height: var(--lp-leading-snug);
+  }
+
+  .writerWorkspace p {
+    margin: 0;
+    font-size: var(--lp-text-sm);
+    color: var(--lp-ink-secondary);
+    overflow-wrap: anywhere;
+  }
+
+  .writerWorkspace small {
+    font-size: var(--lp-text-2xs);
+    font-weight: var(--lp-weight-semibold);
+    color: var(--lp-ink-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  .writerWorkspace svg:not(.vista) {
+    width: 1rem;
+    height: 1rem;
+    flex-shrink: 0;
+  }
+
+  /* Shared flex & grid primitives */
+  .writerWorkspace .row,
+  .writerWorkspace .wrap,
+  .writerWorkspace .beatTop,
+  .writerWorkspace .toolbar,
+  .writerWorkspace .saved,
+  .writerWorkspace .who,
+  .writerWorkspace .who span {
+    display: flex;
+    align-items: center;
+    gap: var(--lp-space-2);
+    min-width: 0;
+  }
+
+  .writerWorkspace .wrap {
+    flex-wrap: wrap;
+  }
+
+  .writerWorkspace .between {
+    justify-content: space-between;
+  }
+
+  .writerWorkspace .stack,
+  .writerWorkspace .inset,
+  .writerWorkspace .insBody,
+  .writerWorkspace .trace {
+    display: flex;
+    flex-direction: column;
+    gap: var(--lp-space-3);
+    min-width: 0;
+  }
+
+  .writerWorkspace .grid2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--lp-space-3);
+  }
+
+  .writerWorkspace .grow {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .writerWorkspace .yes {
+    color: var(--lp-epistemic-confirmed);
+  }
+
+  .writerWorkspace .warn {
+    color: var(--lp-epistemic-contested);
+  }
+
+  .writerWorkspace .danger {
+    color: var(--lp-epistemic-refuted);
+  }
+
+  .writerWorkspace .rule {
+    height: 1px;
+    background: var(--lp-border-subtle);
+    margin: var(--lp-space-2) 0;
+  }
+
+  /* Compact workspace ribbon (single-chrome, replaces legacy second app header) */
+  .writerDesk {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    border-radius: var(--lp-radius-md);
+    border: 1px solid var(--lp-border-subtle);
+    background: var(--lp-bg-surface);
+    box-shadow: var(--lp-shadow-sm);
+    overflow: hidden;
+  }
+
+  .writerRibbon {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--lp-space-2);
+    padding: var(--lp-space-2) var(--lp-space-4);
+    border-bottom: 1px solid var(--lp-border-subtle);
+    background: var(--lp-bg-elevated);
+    flex-shrink: 0;
+  }
+
+  .writerModeSwitch {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--lp-space-1);
+    padding: var(--lp-space-half);
+    border-radius: var(--lp-radius-sm);
+    border: 1px solid var(--lp-border-subtle);
+    background: var(--lp-bg-subtle);
+  }
+
+  .writerSaved {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--lp-space-1);
+    font-size: var(--lp-text-xs);
+    color: var(--lp-ink-muted);
+  }
+
+  /* 3-pane Desk grid: Scene/Cast outline | Script canvas | Beat Inspector */
+  .writerBody {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 15.5rem minmax(0, 1fr) 21.5rem;
+    overflow: hidden;
+  }
+
+  .writerBodyPreview {
+    grid-template-columns: 15.5rem minmax(0, 1fr);
+  }
+
+  .writerOutline {
+    display: flex;
+    flex-direction: column;
+    gap: var(--lp-space-3);
+    padding: var(--lp-space-3);
+    border-inline-end: 1px solid var(--lp-border-subtle);
+    background: var(--lp-bg-elevated);
+    overflow-y: auto;
+    min-height: 0;
+  }
+
+  .writerOutlineList {
+    display: flex;
+    flex-direction: column;
+    gap: var(--lp-space-1);
+  }
+
+  .writerSceneBtn,
+  .writerCastBtn {
+    width: 100%;
+    justify-content: flex-start;
+    text-align: start;
+  }
+
+  .writerSceneBtnActive {
+    background: var(--lp-accent-subtle);
+    border-color: color-mix(in srgb, var(--lp-accent) 40%, transparent);
+    color: var(--lp-ink-primary);
+  }
+
+  .writerCastMeta {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    text-align: start;
+  }
+
+  .writerCastMeta strong {
+    font-size: var(--lp-text-xs);
+    color: var(--lp-ink-primary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .writerCastMeta span {
+    font-size: var(--lp-text-2xs);
+    color: var(--lp-ink-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Center Scene canvas & Beat stream */
+  .writerStage {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    background: var(--lp-bg-canvas);
+  }
+
+  .writerScroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: var(--lp-space-4) var(--lp-space-5);
+    display: flex;
+    flex-direction: column;
+    gap: var(--lp-space-4);
+  }
+
+  .writerHero {
+    position: relative;
+    border-radius: var(--lp-radius-md);
+    border: 1px solid var(--lp-border-subtle);
+    background: var(--lp-hero-bg);
+    padding: var(--lp-space-4) var(--lp-space-5);
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--lp-space-4);
+    min-height: 7.5rem;
+    overflow: hidden;
+  }
+
+  .writerHeroVista {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0.24;
+    pointer-events: none;
+  }
+
+  .writerHeroContent {
+    position: relative;
+    z-index: var(--lp-z-base);
+    display: flex;
+    flex-direction: column;
+    gap: var(--lp-space-1);
+  }
+
+  .writerHeroActions {
+    position: relative;
+    z-index: var(--lp-z-base);
+    display: flex;
+    align-items: center;
+    gap: var(--lp-space-2);
+  }
+
+  .writerScript {
+    display: flex;
+    flex-direction: column;
+    gap: var(--lp-space-2);
+    max-width: 54rem;
+    width: 100%;
+    margin-inline: auto;
+  }
+
+  .writerBeat {
+    display: grid;
+    grid-template-columns: 2rem minmax(0, 1fr) auto;
+    gap: var(--lp-space-3);
+    align-items: start;
+    padding: var(--lp-space-3) var(--lp-space-4);
+    border-radius: var(--lp-radius-sm);
+    border: 1px solid var(--lp-border-subtle);
+    background: var(--lp-bg-surface);
+    transition:
+      border-color var(--lp-duration-fast) var(--lp-ease-standard),
+      box-shadow var(--lp-duration-fast) var(--lp-ease-standard);
+    cursor: pointer;
+  }
+
+  .writerBeat:hover {
+    border-color: var(--lp-border-default);
+  }
+
+  .writerBeatChosen {
+    border-color: var(--lp-accent);
+    box-shadow: 0 0 0 2px var(--lp-accent-subtle);
+  }
+
+  .writerBeatNum {
+    font-family: var(--lp-font-mono);
+    font-size: var(--lp-text-2xs);
+    color: var(--lp-ink-muted);
+    padding-top: var(--lp-space-1);
+  }
+
+  .writerBeatBody {
+    display: flex;
+    flex-direction: column;
+    gap: var(--lp-space-1);
+    min-width: 0;
+  }
+
+  .writerBeatActor {
+    color: var(--lp-actor-color, var(--lp-accent));
+    font-size: var(--lp-text-xs);
+    font-weight: var(--lp-weight-semibold);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .writerBeatSubtitle {
+    font-size: var(--lp-text-xs);
+    font-style: italic;
+    color: var(--lp-ink-muted);
+    padding-inline-start: var(--lp-space-2);
+    border-inline-start: 2px solid var(--lp-border-default);
+  }
+
+  .writerBeatActions {
+    display: flex;
+    align-items: center;
+    gap: var(--lp-space-1);
+  }
+
+  .writerToolbar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: var(--lp-space-2);
+    padding: var(--lp-space-2) var(--lp-space-4);
+    border-top: 1px solid var(--lp-border-subtle);
+    background: var(--lp-bg-surface);
+    flex-shrink: 0;
+  }
+
+  /* Right Beat Inspector */
+  .writerInspector {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    border-inline-start: 1px solid var(--lp-border-subtle);
+    background: var(--lp-bg-surface);
+    overflow-y: auto;
+    padding: var(--lp-space-3);
+  }
+
+  .writerInspector .tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--lp-space-1);
+    padding-bottom: var(--lp-space-3);
+    border-bottom: 1px solid var(--lp-border-subtle);
+    margin-bottom: var(--lp-space-3);
+  }
+
+  /* Bottom Multi-Track Scene Timeline */
+  .writerFooter {
+    border-top: 1px solid var(--lp-border-subtle);
+    background: var(--lp-bg-elevated);
+    padding: var(--lp-space-2) var(--lp-space-4);
+    display: flex;
+    flex-direction: column;
+    gap: var(--lp-space-2);
+    flex-shrink: 0;
+  }
+
+  .writerTracks {
+    display: flex;
+    flex-direction: column;
+    gap: var(--lp-space-1);
+  }
+
+  .writerTrackRow {
+    display: grid;
+    grid-template-columns: 4.5rem minmax(0, 1fr);
+    align-items: center;
+    gap: var(--lp-space-2);
+  }
+
+  .writerTrackClips {
+    display: flex;
+    gap: var(--lp-space-1);
+    min-width: 0;
+  }
+
+  .writerTrackClip {
+    flex: var(--lp-beat-flex, 1);
+    min-width: 0;
+    padding: var(--lp-space-1) var(--lp-space-2);
+    border-radius: var(--lp-radius-xs);
+    border: 1px solid var(--lp-border-subtle);
+    background: var(--lp-bg-surface);
+    font-size: var(--lp-text-2xs);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .writerTrackClipActive {
+    background: color-mix(in srgb, var(--lp-clip-accent, var(--lp-accent)) 18%, var(--lp-bg-surface));
+    border-color: color-mix(in srgb, var(--lp-clip-accent, var(--lp-accent)) 55%, transparent);
+    color: var(--lp-ink-primary);
+  }
+
+  .writerTrackClipAt {
+    box-shadow: 0 0 0 2px var(--lp-accent);
+  }
+
+  /* Shared domain panels (World, Production, Timelines, Interview, Library) */
+  .writerPage {
+    display: flex;
+    flex-direction: column;
+    gap: var(--lp-space-4);
+    max-width: var(--lp-max-dossier);
+    width: 100%;
+    margin-inline: auto;
+  }
+
+  .writerPortrait {
+    display: inline-grid;
+    place-items: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: var(--lp-radius-pill);
+    font-family: var(--lp-font-display);
+    font-size: var(--lp-text-xs);
+    font-weight: var(--lp-weight-bold);
+    flex-shrink: 0;
+    color: var(--lp-actor-color, var(--lp-accent));
+    background: color-mix(in srgb, var(--lp-actor-color, var(--lp-accent)) 14%, var(--lp-bg-surface));
+    border: 1px solid color-mix(in srgb, var(--lp-actor-color, var(--lp-accent)) 45%, transparent);
+  }
+
+  .writerColorDot {
+    display: inline-block;
+    width: 0.875rem;
+    height: 0.875rem;
+    border-radius: var(--lp-radius-pill);
+    background: var(--lp-actor-color, var(--lp-accent));
+    border: 1px solid var(--lp-border-default);
+  }
+
+  .writerCard {
+    display: flex;
+    flex-direction: column;
+    gap: var(--lp-space-3);
+    padding: var(--lp-space-4);
+    border-radius: var(--lp-radius-md);
+    border: 1px solid var(--lp-border-subtle);
+    background: var(--lp-bg-surface);
+  }
+
+  .writerSubCard {
+    display: flex;
+    flex-direction: column;
+    gap: var(--lp-space-2);
+    padding: var(--lp-space-3);
+    border-radius: var(--lp-radius-sm);
+    border: 1px solid var(--lp-border-subtle);
+    background: var(--lp-bg-elevated);
+  }
+
+  .writerField {
+    display: flex;
+    flex-direction: column;
+    gap: var(--lp-space-1);
+    min-width: 0;
+  }
+
+  .writerField > span {
+    font-size: var(--lp-text-2xs);
+    font-weight: var(--lp-weight-semibold);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--lp-ink-muted);
+  }
+
+  .writerLink {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--lp-space-1);
+    font-size: var(--lp-text-xs);
+    font-weight: var(--lp-weight-semibold);
+    color: var(--lp-accent);
+    text-decoration: none;
+  }
+
+  .writerLink:hover {
+    text-decoration: underline;
+  }
+
+  .writerEntityLink {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--lp-space-1);
+    padding: var(--lp-space-half) var(--lp-space-2);
+    border-radius: var(--lp-radius-pill);
+    border: 1px solid var(--lp-border-default);
+    background: var(--lp-bg-subtle);
+    color: var(--lp-accent);
+    font-family: var(--lp-font-mono);
+    font-size: var(--lp-text-2xs);
+    text-decoration: none;
+  }
+
+  .writerEntityLink:hover {
+    border-color: var(--lp-accent);
+    background: var(--lp-accent-subtle);
+  }
+
+  .writerPre {
+    margin: 0;
+    padding: var(--lp-space-3);
+    border-radius: var(--lp-radius-sm);
+    border: 1px solid var(--lp-border-subtle);
+    background: var(--lp-bg-canvas);
+    color: var(--lp-ink-primary);
+    font-family: var(--lp-font-mono);
+    font-size: var(--lp-text-xs);
+    white-space: pre-wrap;
+    overflow-x: auto;
+    max-height: 24rem;
+  }
+
+  .writerDialog {
+    padding: 0;
+    border: 1px solid var(--lp-border-default);
+    border-radius: var(--lp-radius-md);
+    background: var(--lp-bg-surface);
+    color: var(--lp-ink-primary);
+    box-shadow: var(--lp-shadow-lg);
+    width: min(36rem, 94vw);
+    max-height: 88dvh;
+  }
+
+  .writerDialogWide {
+    width: min(64rem, 95vw);
+  }
+
+  .writerDialog::backdrop {
+    background: color-mix(in srgb, var(--lp-bg-rail) 65%, transparent);
+    backdrop-filter: blur(4px);
+  }
+
+  .writerDialogBody {
+    display: flex;
+    flex-direction: column;
+    gap: var(--lp-space-4);
+    padding: var(--lp-space-4) var(--lp-space-5);
+    max-height: 88dvh;
+    overflow-y: auto;
+  }
+
+  .writerDialogHead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--lp-space-2);
+    padding-bottom: var(--lp-space-3);
+    border-bottom: 1px solid var(--lp-border-subtle);
+  }
+
+  .writerRehearse {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: var(--lp-space-4);
+    padding: var(--lp-space-6) var(--lp-space-4);
+    border-radius: var(--lp-radius-md);
+    border: 1px solid var(--lp-border-subtle);
+    background: var(--lp-bg-surface);
+  }
+
+  .writerRehearse h2 {
+    font-family: var(--lp-font-serif);
+    font-size: var(--lp-text-2xl);
+    max-width: 38rem;
+  }
+
+  /* Timeline ruler / bar positioning via CSS custom properties */
+  .writerBarTrack {
+    position: relative;
+    height: 1.5rem;
+    border-radius: var(--lp-radius-xs);
+    background: var(--lp-bg-subtle);
+    overflow: hidden;
+  }
+
+  .writerBarFill {
+    position: absolute;
+    inset-block: 2px;
+    inset-inline-start: var(--lp-bar-left, 0%);
+    width: var(--lp-bar-width, 100%);
+    border-radius: var(--lp-radius-xs);
+    background: color-mix(in srgb, var(--lp-bar-accent, var(--lp-accent)) 30%, var(--lp-bg-surface));
+    border: 1px solid var(--lp-bar-accent, var(--lp-accent));
+  }
+
+  .writerShowcaseGrid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--lp-space-4);
+  }
+
+  .writerStagePanel {
+    display: flex;
+    flex-direction: column;
+    gap: var(--lp-space-4);
+    padding: var(--lp-space-5);
+    border-radius: var(--lp-radius-md);
+    border: 1px solid var(--lp-border-subtle);
+    background: var(--lp-bg-surface);
+  }
+
+  .writerStageLines {
+    display: flex;
+    flex-direction: column;
+    gap: var(--lp-space-2);
+    max-height: 28rem;
+    overflow-y: auto;
+  }
+
+  .writerStageLine {
+    padding: var(--lp-space-3);
+    border-radius: var(--lp-radius-sm);
+    border: 1px solid var(--lp-border-subtle);
+    background: var(--lp-bg-elevated);
+  }
+
+  @media (max-width: 1024px) {
+    .writerBody {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .writerOutline,
+    .writerInspector {
+      border-inline: 0;
+      border-bottom: 1px solid var(--lp-border-subtle);
+      max-height: 18rem;
+    }
+    .writerShowcaseGrid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @media (max-width: 640px) {
+    .writerWorkspace .grid2 {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .writerScroll {
+      padding: var(--lp-space-3);
+    }
+  }
+}

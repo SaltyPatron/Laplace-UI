@@ -1,41 +1,38 @@
 import { useEffect, useState } from 'react'
-import { GitBranch, LibraryBig, ScrollText } from 'lucide-react'
+import { GitBranch } from 'lucide-react'
+import { Badge, Button, Select } from '@laplace/ui'
 import {
   editionGraph,
   exchange,
   languagesFor,
-  languageNames,
   type GraphResult,
   type EditionGraph,
   type RowRef,
 } from './edition'
 import type { Story } from './story'
-import { download } from './tools'
+import { HandleLink } from './tools'
 import { Evidence } from './Evidence'
-import { RecordedAccess } from './RecordedAccess'
-import { RecordedReadings } from './RecordedReadings'
-import { Stored } from './Stored'
-import { LanguageOptions } from './Choices'
+import { TimelineEditions, TimelineLanguages } from './TimelineEditions'
 
 type Props = { story: Story; select: (beat: string) => void; change: (l: Story['languages']) => void }
 type View = { graph: EditionGraph; result: GraphResult }
+
 export function Timeline({ story, select, change }: Props) {
   const [data, set] = useState<View>()
-  const [cutIndex, cut] = useState(story.cuts.findIndex((c) => c.id === story.active))
+  const [cutIndex, cut] = useState(Math.max(0, story.cuts.findIndex((c) => c.id === story.active)))
   const [thread, choose] = useState(-1)
   const [notice, tell] = useState('')
   const [busy, wait] = useState('')
-  const [code, identify] = useState('')
-  const [name, label] = useState('')
   const [tab, show] = useState(
-    story.cuts[cutIndex].facts.some((f) => f.citation) ? 'Sources' : 'Conversations',
+    story.cuts[Math.max(0, story.cuts.findIndex((c) => c.id === story.active))]?.facts.some((f) => f.citation)
+      ? 'Sources'
+      : 'Conversations',
   )
-  const [confirm, approve] = useState('')
+
   useEffect(() => {
     let live = true
     set(undefined)
     tell('')
-    approve('')
     languagesFor(story)
       .then((iso) => editionGraph(story, iso))
       .then(async (graph) => {
@@ -49,16 +46,17 @@ export function Timeline({ story, select, change }: Props) {
       live = false
     }
   }, [story])
+
   if (!data) return <p role="status">{notice || 'Resolving language names and composing all cuts…'}</p>
+
   const { graph, result } = data
   const { ids, editions, verified, records } = result
-  const current = graph.cuts[cutIndex]
+  const current = graph.cuts[cutIndex] ?? graph.cuts[0]
   const root = ids[graph.root]
   const receipt = editions.find((e) => e.root === root)
   const actor = current.threads[thread]
-  const registered = story.languages ?? []
+
   const run = async (action: 'record' | 'forget', witness?: string) => {
-    approve('')
     tell('')
     wait(
       action === 'record'
@@ -81,10 +79,11 @@ export function Timeline({ story, select, change }: Props) {
       wait('')
     }
   }
+
   const line = (r: RowRef) => {
     const entry = r.account === undefined ? undefined : records.find((x) => x.claim === ids[r.account!])
     return (
-      <details className="pathRow" key={r.beat.id}>
+      <details className="writerSubCard" key={r.beat.id}>
         <summary>
           <strong>{r.person}</strong> · {r.beat.text || r.beat.kind}
         </summary>
@@ -92,31 +91,33 @@ export function Timeline({ story, select, change }: Props) {
           {[r.beat.route, r.beat.language].filter(Boolean).join(' · ')}{' '}
           {r.pending ? '· Held for review · ' + r.pending : entry ? '· Attributed account verified' : ''}
         </p>
-        <small>Occurrence</small>
-        <code>{ids[r.index]}</code>
+        <div className="wrap">
+          <small>Occurrence</small>
+          <HandleLink id={ids[r.index]} />
+        </div>
         {r.words !== undefined && (
-          <>
+          <div className="wrap">
             <small>Words</small>
-            <code>{ids[r.words]}</code>
-          </>
+            <HandleLink id={ids[r.words]} />
+          </div>
         )}
         {r.persona !== undefined && (
-          <>
+          <div className="wrap">
             <small>Persona</small>
-            <code>{ids[r.persona]}</code>
-          </>
+            <HandleLink id={ids[r.persona]} />
+          </div>
         )}
         {r.prior !== undefined && (
-          <>
+          <div className="wrap">
             <small>Cites earlier occurrence</small>
-            <code>{ids[r.prior]}</code>
-          </>
+            <HandleLink id={ids[r.prior]} />
+          </div>
         )}
         {entry && (
-          <>
+          <div className="wrap">
             <small>Record holding the account</small>
-            <code>{entry.context}</code>
-          </>
+            <HandleLink id={entry.context} />
+          </div>
         )}
         <p>
           Included in{' '}
@@ -126,43 +127,45 @@ export function Timeline({ story, select, change }: Props) {
             .join(', ') || 'director timeline only'}
         </p>
         {current.id === story.active && (
-          <button className="link" onClick={() => select(r.beat.id)}>
-            Go to beat
-          </button>
+          <div>
+            <Button type="button" size="sm" variant="ghost" onClick={() => select(r.beat.id)}>
+              Go to beat
+            </Button>
+          </div>
         )}
       </details>
     )
   }
+
   return (
-    <div className="stack timeline">
+    <div className="stack">
       <div className="row between">
         <strong>{story.title}</strong>
-        <span className={verified ? 'yes' : 'stamp'}>
+        <Badge tone={verified ? 'confirmed' : receipt ? 'contested' : 'neutral'}>
           {verified ? 'Verified in Laplace' : receipt ? 'Readback incomplete' : 'Draft · composed'}
-        </span>
+        </Badge>
       </div>
       <div className="wrap">
         {['Conversations', 'Scenes', 'Story time', 'Sources', 'Languages', 'Editions'].map((t) => (
-          <button
-            className="chip"
+          <Button
             key={t}
+            type="button"
+            size="sm"
+            variant={tab === t ? 'primary' : 'secondary'}
             aria-pressed={tab === t}
-            onClick={() => {
-              show(t)
-              approve('')
-            }}
+            onClick={() => show(t)}
           >
             {t}
-          </button>
+          </Button>
         ))}
       </div>
       {notice && <p role="status">{notice}</p>}
       {busy && <p role="status">{busy}</p>}
       {tab === 'Sources' && (
         <>
-          <label>
-            Cut
-            <select
+          <label className="writerField">
+            <span>Cut</span>
+            <Select
               value={cutIndex}
               onChange={(e) => {
                 cut(+e.target.value)
@@ -174,7 +177,7 @@ export function Timeline({ story, select, change }: Props) {
                   {c.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <Evidence
             key={current.id}
@@ -188,9 +191,9 @@ export function Timeline({ story, select, change }: Props) {
       {(tab === 'Conversations' || tab === 'Scenes' || tab === 'Story time') && (
         <>
           <div className="grid2">
-            <label>
-              Cut
-              <select
+            <label className="writerField">
+              <span>Cut</span>
+              <Select
                 value={cutIndex}
                 onChange={(e) => {
                   cut(+e.target.value)
@@ -202,47 +205,49 @@ export function Timeline({ story, select, change }: Props) {
                     {c.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
-            <label>
-              Trace participation
-              <select value={thread} onChange={(e) => choose(+e.target.value)}>
+            <label className="writerField">
+              <span>Trace participation</span>
+              <Select value={thread} onChange={(e) => choose(+e.target.value)}>
                 <option value={-1}>Entire cast</option>
                 {current.threads.map((a, i) => (
                   <option key={i} value={i}>
                     {a.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
           </div>
-          <div className="inset">
-            <small>
-              {actor
-                ? actor.name + ' · history'
-                : tab === 'Story time'
-                  ? 'Chronological history'
-                  : tab === 'Scenes'
-                    ? 'Ordered scenes'
-                    : 'All conversations'}
-            </small>
-            <code>
-              {
-                ids[
-                  actor?.index ??
-                    (tab === 'Story time'
-                      ? (current.storyOrder ?? current.timeline)
-                      : tab === 'Scenes'
-                        ? current.timeline
-                        : current.dialogue)
-                ]
-              }
-            </code>
+          <div className="writerCard">
+            <div className="wrap">
+              <small>
+                {actor
+                  ? actor.name + ' · history'
+                  : tab === 'Story time'
+                    ? 'Chronological history'
+                    : tab === 'Scenes'
+                      ? 'Ordered scenes'
+                      : 'All conversations'}
+              </small>
+              <HandleLink
+                id={
+                  ids[
+                    actor?.index ??
+                      (tab === 'Story time'
+                        ? (current.storyOrder ?? current.timeline)
+                        : tab === 'Scenes'
+                          ? current.timeline
+                          : current.dialogue)
+                  ]
+                }
+              />
+            </div>
             {actor && (
-              <>
+              <div className="wrap">
                 <small>Performer and personas</small>
-                <code>{ids[actor.profile]}</code>
-              </>
+                <HandleLink id={ids[actor.profile]} />
+              </div>
             )}
             <p>
               Director view. Participation follows the signals available to each character. A shared
@@ -266,7 +271,7 @@ export function Timeline({ story, select, change }: Props) {
             const visible = actor ? c.rows.filter((r) => actor.rows.includes(r)) : c.rows
             if (!visible.length) return null
             return (
-              <section key={i} className="inset">
+              <section key={i} className="writerCard">
                 <div className="row between">
                   <strong>
                     {tab === 'Story time'
@@ -276,9 +281,9 @@ export function Timeline({ story, select, change }: Props) {
                       : i + 1}{' '}
                     · {c.title}
                   </strong>
-                  <span>{visible.length} beats</span>
+                  <Badge tone="neutral">{visible.length} beats</Badge>
                 </div>
-                <code>{ids[c.index]}</code>
+                <HandleLink id={ids[c.index]} />
                 {visible.map(line)}
               </section>
             )
@@ -288,171 +293,24 @@ export function Timeline({ story, select, change }: Props) {
           )}
         </>
       )}
-      {tab === 'Languages' && (
-        <>
-          <p>
-            Each identifier names a language. New mappings are attributed to this edition when recorded. You
-            can use the names in cast profiles and dialogue.
-          </p>
-          {languageNames(story).map((n) => {
-            const l = registered.find((l) => l.name === n)
-            const codes = graph.iso[n] ?? []
-            return (
-              <div className="row between inset" key={n}>
-                <strong>{n}</strong>
-                <span>
-                  {l
-                    ? l.code + ' · Author'
-                    : codes.length
-                      ? codes.join(', ') + ' · ISO 639'
-                      : 'No exact ISO name'}
-                </span>
-                {l ? (
-                  <button className="link" onClick={() => change(registered.filter((x) => x !== l))}>
-                    Remove mapping
-                  </button>
-                ) : (
-                  <button className="link" onClick={() => label(n)}>
-                    Set identifier
-                  </button>
-                )}
-              </div>
-            )
-          })}
-          <form
-            className="stack"
-            onSubmit={(e) => {
-              e.preventDefault()
-              if (!code.trim() || !name.trim()) return
-              change([
-                ...registered.filter((l) => l.name !== name.trim()),
-                { code: code.trim(), name: name.trim() },
-              ])
-              label('')
-              identify('')
-            }}
-          >
-            <div className="grid2">
-              <label>
-                Language name
-                <input
-                  required
-                  list="storyLanguages"
-                  maxLength={512}
-                  value={name}
-                  onChange={(e) => label(e.target.value)}
-                />
-                <LanguageOptions query={name} id="storyLanguages" extra={languageNames(story)} />
-              </label>
-              <label>
-                Identifier
-                <input required maxLength={128} value={code} onChange={(e) => identify(e.target.value)} />
-              </label>
-            </div>
-            <button className="btn" disabled={!name.trim() || !code.trim()}>
-              Save language
-            </button>
-          </form>
-        </>
-      )}
+      {tab === 'Languages' && <TimelineLanguages story={story} graph={graph} change={change} />}
       {tab === 'Editions' && (
-        <>
-          <div className="inset">
-            <small>Whole project · {graph.cuts.length} cuts</small>
-            <code>{root}</code>
-            {graph.cuts.map((c) => (
-              <div key={c.id}>
-                <p>{c.name}</p>
-                <code>{ids[c.index]}</code>
-              </div>
-            ))}
-          </div>
-          <p>
-            Recording sends all cuts, private notes, lore and identities to the shared dev substrate. Anyone
-            with database access may be able to read them. The edition asserts membership,{' '}
-            {graph.request.accounts.length} attributed accounts and {graph.request.languages.length} author
-            language mappings. Earlier editions persist until you forget them.
-          </p>
-          {graph.cuts.some((c) => c.rows.some((r) => r.pending)) && (
-            <div className="inset">
-              <small>Held for review</small>
-              <p>
-                These lines remain in the manuscript. Their linked accounts will not be attested in this
-                edition.
-              </p>
-              {graph.cuts.map((c) =>
-                c.rows
-                  .filter((r) => r.pending)
-                  .map((r) => (
-                    <button
-                      key={c.id + r.beat.id}
-                      className="pick"
-                      disabled={c.id !== story.active}
-                      onClick={() => select(r.beat.id)}
-                    >
-                      {c.name} · {r.scene} · {r.person}
-                      <span>
-                        {r.pending} {r.beat.text}
-                      </span>
-                    </button>
-                  )),
-              )}
-            </div>
-          )}
-          {!receipt && (
-            <button className="btn primary" disabled={!!busy} onClick={() => run('record')}>
-              <LibraryBig />
-              Record edition in Laplace
-            </button>
-          )}
-          <button
-            className="btn"
-            onClick={() =>
-              download(
-                story.title + '.provenance.json',
-                JSON.stringify({ graph: graph.request, ...result }, null, 2),
-                'application/json',
-              )
-            }
-          >
-            <ScrollText />
-            Export private graph and evidence
-          </button>
-          {editions.map((e) => (
-            <div key={e.witness} className="inset">
-              <small>{e === receipt ? 'Current edition' : 'Other edition'}</small>
-              <code>{e.root}</code>
-              <small>Witness · trust {e.trust}</small>
-              <code>{e.witness}</code>
-              <small>Lineage</small>
-              <code>{e.lineage}</code>
-              {e === receipt && <p>{records.length} testimony records returned</p>}
-              <Stored project={story.id} witness={e.witness} />
-              <RecordedAccess key={'access' + e.witness} project={story.id} witness={e.witness} />
-              <RecordedReadings key={e.witness} project={story.id} witness={e.witness} />
-              {confirm === e.witness ? (
-                <div className="wrap">
-                  <button disabled={!!busy} className="btn" onClick={() => run('forget', e.witness)}>
-                    Confirm forget
-                  </button>
-                  <button className="link" onClick={() => approve('')}>
-                    Cancel
-                  </button>
-                </div>
-              ) : (
-                <button className="link" disabled={!!busy} onClick={() => approve(e.witness)}>
-                  Forget this witness
-                </button>
-              )}
-            </div>
-          ))}
-        </>
+        <TimelineEditions
+          story={story}
+          graph={graph}
+          result={result}
+          root={root}
+          busy={busy}
+          select={select}
+          run={run}
+        />
       )}
       {tab !== 'Editions' && (
-        <button className="btn" onClick={() => show('Editions')}>
-          <GitBranch />
-          View editions and witnesses
-        </button>
+        <div>
+          <Button type="button" variant="secondary" icon={<GitBranch size={14} />} onClick={() => show('Editions')}>
+            View editions and witnesses
+          </Button>
+        </div>
       )}
     </div>
   )

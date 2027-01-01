@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { Download, Printer, Copy, Network, AlertTriangle } from 'lucide-react'
+import { Button, Select, Switch } from '@laplace/ui'
 import { writerRequest } from '@writer-host'
 import { active, label, manuscript, type Story, type Cut, type Moment } from './story'
 import { AccountTrail } from './AccountTrail'
 import { fileTypes, productionExport } from './exports'
-import { download } from './tools'
+import { HandleLink, download } from './tools'
+
 export function Export({ story, m }: { story: Story; m: Moment }) {
   const c = active(story)
   const [pov, see] = useState('audience')
@@ -21,9 +23,9 @@ export function Export({ story, m }: { story: Story; m: Moment }) {
   return (
     <div className="stack">
       <div className="grid2">
-        <label>
-          Perspective
-          <select
+        <label className="writerField">
+          <span>Perspective</span>
+          <Select
             value={pov}
             onChange={(e) => {
               see(e.target.value)
@@ -38,11 +40,11 @@ export function Export({ story, m }: { story: Story; m: Moment }) {
                 {a.name} · handout
               </option>
             ))}
-          </select>
+          </Select>
         </label>
-        <label>
-          Output
-          <select
+        <label className="writerField">
+          <span>Output</span>
+          <Select
             value={format}
             onChange={(e) => {
               pick(e.target.value)
@@ -52,20 +54,19 @@ export function Export({ story, m }: { story: Story; m: Moment }) {
             {Object.keys(fileTypes)
               .filter((x) => x !== 'Spotting sheet' || pov === 'director')
               .map((x) => (
-                <option key={x}>{x}</option>
+                <option key={x} value={x}>
+                  {x}
+                </option>
               ))}
-          </select>
+          </Select>
         </label>
       </div>
-      <label className="row">
-        <input
-          type="checkbox"
-          disabled={format === 'Spotting sheet'}
-          checked={through}
-          onChange={(e) => until(e.target.checked)}
-        />
-        Stop at the selected beat
-      </label>
+      <Switch
+        label="Stop at the selected beat"
+        disabled={format === 'Spotting sheet'}
+        checked={through}
+        onChange={until}
+      />
       <p>
         {pov === 'director'
           ? 'Includes private lines, disguises and notes.'
@@ -73,24 +74,27 @@ export function Export({ story, m }: { story: Story; m: Moment }) {
             ? 'Public beats only. Subtitles replace the original lines.'
             : 'Only accessible events. Unfamiliar messages are masked. A cutoff follows the character’s story time.'}
       </p>
-      <pre className="paper">
+      <pre className="writerPre">
         {text ||
           (format === 'Spotting sheet'
             ? 'Add cues under Production → Audio.'
             : 'No visible lines at this point.')}
       </pre>
       <div className="wrap">
-        <button
-          className="btn primary"
+        <Button
+          type="button"
+          variant="primary"
           disabled={!text}
+          icon={<Download size={14} />}
           onClick={() => download((pov === 'director' ? story.title : 'Reading') + '.' + ext, text)}
         >
-          <Download />
           Download {ext}
-        </button>
-        <button
-          className="btn"
+        </Button>
+        <Button
+          type="button"
+          variant="secondary"
           disabled={!text}
+          icon={<Copy size={14} />}
           onClick={() =>
             navigator.clipboard
               .writeText(text)
@@ -98,25 +102,25 @@ export function Export({ story, m }: { story: Story; m: Moment }) {
               .catch(() => copied('Clipboard unavailable'))
           }
         >
-          <Copy />
           {copy}
-        </button>
-        <button className="btn" disabled={!text} onClick={() => window.print()}>
-          <Printer />
+        </Button>
+        <Button type="button" variant="secondary" disabled={!text} icon={<Printer size={14} />} onClick={() => window.print()}>
           Print / PDF
-        </button>
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          onClick={() =>
+            download(story.title + '.floor.json', JSON.stringify(story, null, 2), 'application/json')
+          }
+        >
+          Back up project · all cuts and secrets
+        </Button>
       </div>
-      <button
-        className="link"
-        onClick={() =>
-          download(story.title + '.floor.json', JSON.stringify(story, null, 2), 'application/json')
-        }
-      >
-        Back up project · all cuts and secrets
-      </button>
     </div>
   )
 }
+
 export function report(rows: Moment[]) {
   return rows
     .map((m, i) => {
@@ -159,6 +163,7 @@ export function report(rows: Moment[]) {
     })
     .join('\n\n')
 }
+
 type Tree = string | Tree[]
 export function manuscriptTree(c: Cut, rows: Moment[]): Tree[] {
   return c.scenes.map((s) =>
@@ -191,11 +196,12 @@ export function manuscriptTree(c: Cut, rows: Moment[]): Tree[] {
       }),
   )
 }
+
 type TreeId = { id: string; children: TreeId[] }
 export function Report({ rows, cut, jump }: { rows: Moment[]; cut: Cut; jump: (m: Moment) => void }) {
   const issues = rows.filter((x) => x.issues.length)
-  const [tree, set] = useState<TreeId>(),
-    [status, show] = useState('')
+  const [tree, set] = useState<TreeId>()
+  const [status, show] = useState('')
   async function compute() {
     show('Composing…')
     try {
@@ -222,15 +228,20 @@ export function Report({ rows, cut, jump }: { rows: Moment[]; cut: Cut; jump: (m
         can still contain a deliberate lie.
       </p>
       {issues.map((m) => (
-        <button key={m.beat.id} className="pick" onClick={() => jump(m)}>
-          <AlertTriangle />
-          {m.scene.title} · {m.publicName}
-          <span>{m.issues.join(' ')}</span>
-        </button>
+        <Button
+          key={m.beat.id}
+          type="button"
+          size="sm"
+          variant="secondary"
+          icon={<AlertTriangle size={14} />}
+          onClick={() => jump(m)}
+        >
+          {m.scene.title} · {m.publicName} — {m.issues.join(' ')}
+        </Button>
       ))}
       <AccountTrail cut={cut} rows={rows} jump={jump} />
       {!!cut.production?.reviews?.length && (
-        <details>
+        <details className="writerSubCard">
           <summary>Studio review history · {cut.production.reviews.length}</summary>
           <p>These findings describe the imported draft. Recheck them after editing or switching takes.</p>
           {cut.production.reviews.map((r) => {
@@ -238,7 +249,7 @@ export function Report({ rows, cut, jump }: { rows: Moment[]; cut: Cut; jump: (m
               r.sessionTurnId ? x.beat.id === r.sessionTurnId : x.scene.id === r.sceneSessionId,
             )
             return (
-              <section key={r.id} className="inset">
+              <section key={r.id} className="writerSubCard">
                 <small>
                   {r.ruleKey} · {r.severity} · {r.isDismissed ? 'Dismissed in Studio' : 'Open in Studio'}
                 </small>
@@ -246,49 +257,58 @@ export function Report({ rows, cut, jump }: { rows: Moment[]; cut: Cut; jump: (m
                 <p>{r.explanation}</p>
                 {r.suggestedFix && <p>{r.suggestedFix}</p>}
                 {row && (
-                  <button className="link" onClick={() => jump(row)}>
+                  <Button type="button" size="sm" variant="ghost" onClick={() => jump(row)}>
                     Go to {row.scene.title}
-                  </button>
+                  </Button>
                 )}
               </section>
             )
           })}
         </details>
       )}
-      <button className="btn" onClick={() => download('Director continuity.txt', report(rows))}>
-        <Download />
-        Continuity report · private
-      </button>
+      <div className="wrap">
+        <Button
+          type="button"
+          variant="secondary"
+          icon={<Download size={14} />}
+          onClick={() => download('Director continuity.txt', report(rows))}
+        >
+          Continuity report · private
+        </Button>
+      </div>
       <div className="rule" />
       <h3>Manuscript identity</h3>
       <p>
         Laplace composes the ordered beats into scenes, then the cut. Includes speech, speaker, alias,
         subtitle, linked claims and rolls. Excludes scene titles, permissions, timing and off-page lore.
       </p>
-      <button className="btn primary" onClick={compute}>
-        <Network />
-        Compute with Laplace
-      </button>
-      <p>{status}</p>
+      <div className="wrap">
+        <Button type="button" variant="primary" icon={<Network size={14} />} onClick={compute}>
+          Compute with Laplace
+        </Button>
+      </div>
+      {status && <p role="status">{status}</p>}
       {tree && (
-        <>
-          <small>{cut.name}</small>
-          <code>{tree.id}</code>
+        <div className="writerSubCard">
+          <div className="wrap">
+            <small>{cut.name}</small>
+            <HandleLink id={tree.id} />
+          </div>
           {tree.children.map((s, i) => (
-            <details key={i}>
+            <details key={i} className="writerSubCard">
               <summary>{cut.scenes[i].title}</summary>
-              <code>{s.id}</code>
+              <HandleLink id={s.id} />
               {s.children.map((b, j) => (
-                <div key={j}>
+                <div key={j} className="wrap">
                   <p>
                     {j + 1}. {cut.scenes[i].beats[j].text.slice(0, 60)}
                   </p>
-                  <code>{b.id}</code>
+                  <HandleLink id={b.id} />
                 </div>
               ))}
             </details>
           ))}
-        </>
+        </div>
       )}
     </div>
   )

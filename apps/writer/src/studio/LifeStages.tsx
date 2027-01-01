@@ -1,3 +1,4 @@
+import { Button, Input } from '@laplace/ui'
 import { defaultStage, senses, methods, type Stage } from './perspective'
 import type { Actor } from './story'
 
@@ -16,21 +17,26 @@ function Choices<T extends string>({
     <div className="stack" role="group" aria-label={title}>
       <small>{title}</small>
       <div className="wrap">
-        {options.map((x) => (
-          <button
-            type="button"
-            key={x}
-            className="chip"
-            aria-pressed={selected.includes(x)}
-            onClick={() => change(selected.includes(x) ? selected.filter((v) => v !== x) : [...selected, x])}
-          >
-            {x}
-          </button>
-        ))}
+        {options.map((x) => {
+          const on = selected.includes(x)
+          return (
+            <Button
+              type="button"
+              size="sm"
+              variant={on ? 'primary' : 'secondary'}
+              key={x}
+              aria-pressed={on}
+              onClick={() => change(on ? selected.filter((v) => v !== x) : [...selected, x])}
+            >
+              {x}
+            </Button>
+          )
+        })}
       </div>
     </div>
   )
 }
+
 export function LifeStages({
   person,
   save,
@@ -41,18 +47,18 @@ export function LifeStages({
   languages: string[]
 }) {
   const stages = person.stages ?? []
-  const update = (stages: Stage[]) => save({ ...person, stages: stages.length ? stages : undefined })
+  const update = (next: Stage[]) => save({ ...person, stages: next.length ? next : undefined })
   return (
-    <details className="pathRow" open={!!person.stages}>
+    <details className="writerSubCard" open={!!person.stages}>
       <summary>Age, senses and communication</summary>
       <div className="stack">
         <p>
           Set a birth year and a story year on each scene. You can use 0 as the birth year and enter ages on
           the scenes. Each stage replaces the previous abilities from that age onward.
         </p>
-        <label>
-          Birth year
-          <input
+        <label className="writerField">
+          <span>Birth year</span>
+          <Input
             type="number"
             step="1"
             required={!!stages.length}
@@ -66,10 +72,10 @@ export function LifeStages({
           const patch = (change: Partial<Stage>) =>
             update(stages.map((s, j) => (i === j ? { ...stage, ...change } : s)))
           return (
-            <section key={i} className="stack inset">
-              <label>
-                {i ? 'From age' : 'At birth'}
-                <input
+            <section key={i} className="writerCard">
+              <label className="writerField">
+                <span>{i ? 'From age' : 'At birth'}</span>
+                <Input
                   type="number"
                   required
                   disabled={!i}
@@ -84,48 +90,50 @@ export function LifeStages({
                 title="Senses available"
                 options={senses}
                 selected={stage.senses}
-                change={(senses) => patch({ senses })}
+                change={(s) => patch({ senses: s })}
               />
               <Choices
                 title="Languages at this age"
                 options={languages}
                 selected={stage.languages}
-                change={(languages) => patch({ languages })}
+                change={(l) => patch({ languages: l })}
               />
               <Choices
                 title="Can understand"
                 options={methods}
                 selected={stage.read}
-                change={(read) => patch({ read })}
+                change={(r) => patch({ read: r })}
               />
               <Choices
                 title="Can produce"
                 options={methods}
                 selected={stage.express}
-                change={(express) => patch({ express })}
+                change={(ex) => patch({ express: ex })}
               />
               {(i > 0 || stages.length === 1) && (
-                <button
+                <Button
                   type="button"
-                  className="link danger"
+                  size="sm"
+                  variant="danger"
                   onClick={() => update(stages.filter((_, j) => i !== j))}
                 >
                   Remove stage
-                </button>
+                </Button>
               )}
             </section>
           )
         })}
-        <button
+        <Button
           type="button"
-          className="btn"
+          variant="secondary"
+          size="sm"
           onClick={() => {
             const last = stages.at(-1)
             update([...stages, last ? { ...last, age: last.age + 1 } : defaultStage(languages)])
           }}
         >
           {stages.length ? 'Add later stage' : 'Set abilities at birth'}
-        </button>
+        </Button>
       </div>
     </details>
   )

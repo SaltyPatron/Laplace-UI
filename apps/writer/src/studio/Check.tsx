@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Dices } from 'lucide-react'
+import { Button, Input, Select } from '@laplace/ui'
 import { beat, fact, type Actor, type Beat, type Fact } from './story'
 import { People } from './tools'
 
@@ -59,27 +60,27 @@ export function Check({
       }}
     >
       <p>
-        The GM sets both outcomes before rolling. The result becomes an event in this cut. Only selected
-        witnesses and the performer remember it.
+        Set both outcomes before rolling. The result becomes an event in this cut. Only selected witnesses and
+        the performer remember it.
       </p>
-      <label>
-        Performer
-        <select value={id} onChange={(e) => set(e.target.value)}>
+      <label className="writerField">
+        <span>Performer</span>
+        <Select value={id} onChange={(e) => set(e.target.value)}>
           {room.map((a) => (
             <option key={a.id} value={a.id}>
               {a.name}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
-      <label>
-        Check
-        <input required value={title} onChange={(e) => name(e.target.value)} />
+      <label className="writerField">
+        <span>Check</span>
+        <Input required value={title} onChange={(e) => name(e.target.value)} />
       </label>
       <div className="grid2">
-        <label>
-          Modifier
-          <input
+        <label className="writerField">
+          <span>Modifier</span>
+          <Input
             type="number"
             required
             min="-100"
@@ -88,9 +89,9 @@ export function Check({
             onChange={(e) => mod(+e.target.value)}
           />
         </label>
-        <label>
-          Difficulty
-          <input
+        <label className="writerField">
+          <span>Difficulty</span>
+          <Input
             type="number"
             required
             min="1"
@@ -100,18 +101,18 @@ export function Check({
           />
         </label>
       </div>
-      <label>
-        On success
-        <input
+      <label className="writerField">
+        <span>On success</span>
+        <Input
           required
           placeholder="Marcos spots the loose stone."
           value={success}
           onChange={(e) => pass(e.target.value)}
         />
       </label>
-      <label>
-        On failure
-        <input
+      <label className="writerField">
+        <span>On failure</span>
+        <Input
           required
           placeholder="Marcos falls off the wall."
           value={failure}
@@ -120,10 +121,14 @@ export function Check({
       </label>
       <small>Other witnesses</small>
       <People people={room.filter((a) => a.id !== id)} selected={people} change={select} />
-      <button className="btn primary" disabled={!title.trim() || !success.trim() || !failure.trim()}>
-        <Dices />
-        Roll d20 & record
-      </button>
+      <Button
+        type="submit"
+        variant="primary"
+        icon={<Dices size={15} />}
+        disabled={!title.trim() || !success.trim() || !failure.trim()}
+      >
+        Roll d20 &amp; record
+      </Button>
     </form>
   )
 }

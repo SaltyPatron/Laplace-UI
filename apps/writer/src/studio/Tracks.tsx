@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
+import { Button, Input, Select } from '@laplace/ui'
 import type { Cut } from './story'
 import { ledger } from './ledger'
 import { production } from './production'
@@ -38,8 +39,8 @@ export function Tracks({
       kind: x.kind,
     })),
   ].sort((a, b) => a.start - b.start)
-  const min = Math.min(0, ...tracks.map((t) => t.start)),
-    max = Math.max(1, ...tracks.map((t) => t.end))
+  const min = Math.min(0, ...tracks.map((t) => t.start))
+  const max = Math.max(1, ...tracks.map((t) => t.end))
   const range = (from?: number | null, to?: number | null) =>
     (from == null || from <= tick) && (to == null || tick <= to)
   const state = ledger(cut, tick)
@@ -60,104 +61,121 @@ export function Tracks({
       return pieces.length
         ? [
             <p key={x.id}>
-              {x.name} · {pieces.join(' · ')}
+              <strong>{x.name}</strong> · {pieces.join(' · ')}
             </p>,
           ]
         : []
     })
   return (
-    <div className="interview">
+    <div className="grid2">
       <div className="stack">
-        <label>
-          Follow
-          <select value={filter} onChange={(e) => pick(e.target.value)}>
+        <label className="writerField">
+          <span>Follow</span>
+          <Select value={filter} onChange={(e) => pick(e.target.value)}>
             <option value="">All tracks</option>
             {entities.map((e) => (
               <option value={e.id} key={e.id}>
                 {e.name}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         {tracks
           .filter((t) => t.active)
-          .map((t) => (
-            <button className="pick" key={t.id} onClick={t.open} aria-pressed={range(t.start, t.end)}>
-              {t.title}
-              <span>
-                {t.kind} · {t.start} – {t.end}
-              </span>
-              <div className="tickBar">
-                <i
-                  style={{
-                    marginLeft: (100 * (t.start - min)) / (max - min) + '%',
-                    width: (100 * Math.max(0, t.end - t.start)) / (max - min) + '%',
-                  }}
-                />
+          .map((t) => {
+            const leftPct = ((100 * (t.start - min)) / (max - min)).toFixed(2) + '%'
+            const widthPct = Math.max(2, (100 * Math.max(0, t.end - t.start)) / (max - min)).toFixed(2) + '%'
+            return (
+              <div key={t.id} className="writerSubCard">
+                <div className="row between">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={range(t.start, t.end) ? 'primary' : 'secondary'}
+                    aria-pressed={range(t.start, t.end)}
+                    onClick={t.open}
+                  >
+                    {t.title}
+                  </Button>
+                  <small>
+                    {t.kind} · {t.start} – {t.end}
+                  </small>
+                </div>
+                <div className="writerBarTrack">
+                  <div
+                    className="writerBarFill"
+                    style={{ '--lp-bar-left': leftPct, '--lp-bar-width': widthPct } as CSSProperties}
+                  />
+                </div>
               </div>
-            </button>
-          ))}
+            )
+          })}
       </div>
       <div className="stack">
-        <label>
-          Timeline tick
-          <input type="number" step="any" value={tick} onChange={(e) => set(Number(e.target.value))} />
+        <label className="writerField">
+          <span>Timeline tick</span>
+          <Input type="number" step="any" value={tick} onChange={(e) => set(Number(e.target.value))} />
         </label>
         {current.length > 0 && (
-          <>
+          <div className="writerSubCard">
             <small>State at this tick</small>
             {current}
-          </>
+          </div>
         )}
         {state.issues.map((msg, i) => (
           <p key={i} className="warn">
             {msg}
           </p>
         ))}
-        <small>Properties in effect</small>
-        {p.properties
-          .filter(
-            (x) => (!filter || x.ownerId === filter) && range(x.effectiveFromTick, x.effectiveUntilTick),
-          )
-          .map((x) => (
-            <p key={x.id}>
-              {name(x.ownerId) ||
-                cut.scenes.find((y) => y.id === x.ownerId)?.title ||
-                p.sections.find((y) => y.id === x.ownerId)?.title ||
-                p.audioCues.find((y) => y.id === x.ownerId)?.title ||
-                x.ownerName}{' '}
-              · {x.key} — {x.value}
-            </p>
-          ))}
-        <small>Relationships in the current scenes</small>
-        {p.relations
-          .filter(
-            (x) =>
-              (!filter || x.fromEntityId === filter || x.toEntityId === filter) &&
-              state.order != null &&
-              x.effectiveFromOrder <= state.order &&
-              (x.effectiveUntilOrder == null || state.order <= x.effectiveUntilOrder),
-          )
-          .map((x) => (
-            <p key={x.id}>
-              {name(x.fromEntityId)} {x.relationType} {name(x.toEntityId)} {x.isSecret ? '· Secret' : ''}
-            </p>
-          ))}
-        <small>Changes through this tick · active takes</small>
-        {state.events
-          .filter(({ d }) => !filter || d.subjectEntityId === filter || d.targetEntityId === filter)
-          .map(({ d, sc }) => (
-            <button
-              key={d.id}
-              className="pick"
-              onClick={() => go(d.sessionTurnId || sc.beats[0].id, 'Changes')}
-            >
-              {name(d.subjectEntityId)} · {d.deltaKind} {name(d.targetEntityId)}
-              <span>
-                {sc.title} · {d.payload}
-              </span>
-            </button>
-          ))}
+        <div className="writerSubCard">
+          <small>Properties in effect</small>
+          {p.properties
+            .filter(
+              (x) => (!filter || x.ownerId === filter) && range(x.effectiveFromTick, x.effectiveUntilTick),
+            )
+            .map((x) => (
+              <p key={x.id}>
+                {name(x.ownerId) ||
+                  cut.scenes.find((y) => y.id === x.ownerId)?.title ||
+                  p.sections.find((y) => y.id === x.ownerId)?.title ||
+                  p.audioCues.find((y) => y.id === x.ownerId)?.title ||
+                  x.ownerName}{' '}
+                · {x.key} — {x.value}
+              </p>
+            ))}
+        </div>
+        <div className="writerSubCard">
+          <small>Relationships in the current scenes</small>
+          {p.relations
+            .filter(
+              (x) =>
+                (!filter || x.fromEntityId === filter || x.toEntityId === filter) &&
+                state.order != null &&
+                x.effectiveFromOrder <= state.order &&
+                (x.effectiveUntilOrder == null || state.order <= x.effectiveUntilOrder),
+            )
+            .map((x) => (
+              <p key={x.id}>
+                {name(x.fromEntityId)} {x.relationType} {name(x.toEntityId)} {x.isSecret ? '· Secret' : ''}
+              </p>
+            ))}
+        </div>
+        <div className="writerSubCard">
+          <small>Changes through this tick · active takes</small>
+          {state.events
+            .filter(({ d }) => !filter || d.subjectEntityId === filter || d.targetEntityId === filter)
+            .map(({ d, sc }) => (
+              <Button
+                key={d.id}
+                type="button"
+                size="sm"
+                variant="secondary"
+                onClick={() => go(d.sessionTurnId || sc.beats[0].id, 'Changes')}
+              >
+                {name(d.subjectEntityId)} · {d.deltaKind} {name(d.targetEntityId)} ({sc.title})
+              </Button>
+            ))}
+        </div>
       </div>
     </div>
   )

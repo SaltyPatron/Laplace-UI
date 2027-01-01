@@ -1,8 +1,7 @@
 import { useState } from 'react'
+import { Badge, Button, Select } from '@laplace/ui'
 import { label, type Cut, type Moment } from './story'
 
-// Group authored occurrences by their cited origin, never by the wording
-// of the line. This is a director's view of the current cut.
 export function AccountTrail({ cut, rows, jump }: { cut: Cut; rows: Moment[]; jump: (m: Moment) => void }) {
   const [focus, set] = useState('')
   const [person, follow] = useState('')
@@ -24,45 +23,46 @@ export function AccountTrail({ cut, rows, jump }: { cut: Cut; rows: Moment[]; ju
       )
     : undefined
   return (
-    <section className="stack accountTrail">
-      <div className="rule" />
+    <section className="writerCard">
       <h3>Who knew when?</h3>
-      <label>
-        Trace a fact
-        <select value={f.id} onChange={(e) => set(e.target.value)}>
-          {facts.map((x) => (
-            <option key={x.id} value={x.id}>
-              {label(x)}
-            </option>
-          ))}
-        </select>
-      </label>
+      <div className="grid2">
+        <label className="writerField">
+          <span>Trace a fact</span>
+          <Select value={f.id} onChange={(e) => set(e.target.value)}>
+            {facts.map((x) => (
+              <option key={x.id} value={x.id}>
+                {label(x)}
+              </option>
+            ))}
+          </Select>
+        </label>
+        <label className="writerField">
+          <span>Follow a performer</span>
+          <Select value={person} onChange={(e) => follow(e.target.value)}>
+            <option value="">Whole cast</option>
+            {cut.cast.map((x) => (
+              <option value={x.id} key={x.id}>
+                {x.name}
+              </option>
+            ))}
+          </Select>
+        </label>
+      </div>
       <div className="wrap">
-        <span className="stamp">
+        <Badge tone="accent">
           {sources.length} original {sources.length === 1 ? 'account' : 'accounts'}
-        </span>
-        <span className="stamp">
+        </Badge>
+        <Badge>
           {relays.length} {relays.length === 1 ? 'retelling' : 'retellings'}
-        </span>
-        {held.length > 0 && <span className="warn">{held.length} held for review</span>}
+        </Badge>
+        {held.length > 0 && <Badge tone="contested">{held.length} held for review</Badge>}
       </div>
       {conflict && (
         <p className="warn">
           Conflicting accounts ·{' '}
-          {f.truth === 'Open' ? 'The author has left this open.' : 'Author’s ruling · ' + f.truth}
+          {f.truth === 'Open' ? 'Left open by author.' : 'Author ruling · ' + f.truth}
         </p>
       )}
-      <label>
-        Follow a performer
-        <select value={person} onChange={(e) => follow(e.target.value)}>
-          <option value="">Whole cast</option>
-          {cut.cast.map((x) => (
-            <option value={x.id} key={x.id}>
-              {x.name}
-            </option>
-          ))}
-        </select>
-      </label>
       {who && (
         <p>
           {f.known.includes(who.id) && f.truth !== 'Open'
@@ -75,38 +75,45 @@ export function AccountTrail({ cut, rows, jump }: { cut: Cut; rows: Moment[]; ju
               : who.name + ' has no supported account in this cut.'}
         </p>
       )}
-      {occurrences.map((m) => {
-        const view = who && m.views.get(who.id)
-        const via = m.source && rows.find((x) => x.beat.id === m.source!.root)
-        const state = !view
-          ? ''
-          : !view.perceived || !view.understands
-            ? view.status
-            : m.pending
-              ? 'Understands the line'
-              : m.beat.mode === 'Denies' || m.source?.denied
-                ? 'Receives a denial'
-                : 'Receives the account'
-        return (
-          <button key={m.beat.id} className="pick" onClick={() => jump(m)}>
-            {position(m)} · {m.publicName} · {m.beat.mode}
-            <span>{m.beat.text}</span>
-            {state && <span>{state}</span>}
-            {m.pending ? (
-              <span className="warn">{m.pending}</span>
-            ) : (
-              via && (
-                <span>
-                  Original account · {via.publicName} · {position(via)}
-                </span>
-              )
-            )}
-          </button>
-        )
-      })}
-      <p>
-        Director view. Counts follow the cited lines in this cut. Repeating a claim does not corroborate it.
-      </p>
+      <div className="stack">
+        {occurrences.map((m) => {
+          const view = who && m.views.get(who.id)
+          const via = m.source && rows.find((x) => x.beat.id === m.source!.root)
+          const state = !view
+            ? ''
+            : !view.perceived || !view.understands
+              ? view.status
+              : m.pending
+                ? 'Understands the line'
+                : m.beat.mode === 'Denies' || m.source?.denied
+                  ? 'Receives a denial'
+                  : 'Receives the account'
+          return (
+            <div key={m.beat.id} className="writerSubCard">
+              <div className="row between">
+                <strong>
+                  {position(m)} · {m.publicName} · {m.beat.mode}
+                </strong>
+                <Button size="sm" variant="ghost" onClick={() => jump(m)}>
+                  Open beat
+                </Button>
+              </div>
+              <p>{m.beat.text}</p>
+              {state && <small>{state}</small>}
+              {m.pending ? (
+                <p className="warn">{m.pending}</p>
+              ) : (
+                via && (
+                  <small>
+                    Original account · {via.publicName} · {position(via)}
+                  </small>
+                )
+              )}
+            </div>
+          )
+        })}
+      </div>
+      <p>Director view. Counts follow cited lines in this cut; repeating a claim does not corroborate it.</p>
     </section>
   )
 }

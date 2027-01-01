@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
+import { Button, Input, Select } from '@laplace/ui'
 import { writerRequest } from '@writer-host'
+import { HandleLink } from './tools'
 import type { Beat } from './story'
 
 type Choice = { id: string; label: string; parts: string[]; detail: string }
@@ -61,6 +63,7 @@ export function LanguageOptions({ id, query, extra }: { id: string; query: strin
     </>
   )
 }
+
 export function Readings({ beat, edit }: { beat: Beat; edit: (delta: Partial<Beat>) => void }) {
   const [kind, choose] = useState<keyof typeof kinds>('sense')
   const [term, type] = useState('')
@@ -72,17 +75,17 @@ export function Readings({ beat, edit }: { beat: Beat; edit: (delta: Partial<Bea
   )
   const readings = beat.readings ?? []
   return (
-    <details className="readings" onToggle={(e) => open(e.currentTarget.open)}>
-      <summary>Language & meaning · {readings.length}</summary>
+    <details className="writerSubCard" onToggle={(e) => open(e.currentTarget.open)}>
+      <summary>Language &amp; meaning · {readings.length}</summary>
       <div className="stack">
-        <p>Choose a reading for this beat. Selections are author annotations.</p>
-        <label>
-          Word or phrase in this beat
-          <input value={term} maxLength={512} onChange={(e) => type(e.target.value)} />
+        <p>Choose a substrate reading for this beat. Selections are author annotations.</p>
+        <label className="writerField">
+          <span>Word or phrase in this beat</span>
+          <Input value={term} maxLength={512} onChange={(e) => type(e.target.value)} />
         </label>
-        <label>
-          Lookup
-          <select
+        <label className="writerField">
+          <span>Lookup</span>
+          <Select
             value={kind}
             onChange={(e) => {
               choose(e.target.value as keyof typeof kinds)
@@ -94,20 +97,21 @@ export function Readings({ beat, edit }: { beat: Beat; edit: (delta: Partial<Bea
                 {name}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         {kind !== 'sense' && (
-          <label>
-            Filter options
-            <input maxLength={128} value={prefix} onChange={(e) => search(e.target.value)} />
+          <label className="writerField">
+            <span>Filter options</span>
+            <Input maxLength={128} value={prefix} onChange={(e) => search(e.target.value)} />
           </label>
         )}
         {term && !beat.text.includes(term) && <p className="warn">The phrase must match the line exactly.</p>}
         {message && <p>{message}</p>}
-        <div className="choiceList">
+        <div className="stack">
           {items.map((x) => (
-            <button
-              className="pick"
+            <Button
+              size="sm"
+              variant="secondary"
               disabled={
                 !term.trim() ||
                 !beat.text.includes(term) ||
@@ -117,23 +121,27 @@ export function Readings({ beat, edit }: { beat: Beat; edit: (delta: Partial<Bea
               onClick={() => edit({ readings: [...readings, { ...x, term, kind }] })}
             >
               {x.label}
-              {kind === 'sense' && <span>{x.detail}</span>}
-            </button>
+              {kind === 'sense' && x.detail ? ` — ${x.detail}` : ''}
+            </Button>
           ))}
         </div>
         {readings.map((x, i) => (
-          <div className="inset" key={i}>
+          <div className="writerCard" key={i}>
             <small>
               {kinds[x.kind]} · {x.term}
             </small>
             <strong>{x.label}</strong>
-            <code>{x.id}</code>
+            <HandleLink id={x.id} />
             {!beat.text.includes(x.term) && (
               <span className="warn">Phrase changed · review this annotation</span>
             )}
-            <button className="link" onClick={() => edit({ readings: readings.filter((_, j) => j !== i) })}>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => edit({ readings: readings.filter((_, j) => j !== i) })}
+            >
               Remove annotation
-            </button>
+            </Button>
           </div>
         ))}
       </div>

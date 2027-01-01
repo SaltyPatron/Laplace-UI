@@ -1,60 +1,13 @@
 import { complete } from './signals'
 import { chronology, delivery } from './perspective'
-import { writerRequest } from '@writer-host'
 import { productionGraph } from './productionGraph'
 import { allBeats } from './production'
 import { sourceFields } from './source'
-import { replay, type Story, type Beat } from './story'
-
-export type Edition = { root: string; witness: string; lineage: string; trust: number }
-export type GraphResult = {
-  ids: string[]
-  editions: Edition[]
-  records: { claim: string; context: string; occurrences: number; score: number }[]
-  verified: boolean
-  warning?: string | null
-}
-export type LanguageNames = Record<string, string[]>
-export function languageNames(s: Story) {
-  return [
-    ...new Set(
-      [
-        ...(s.languages ?? []).map((l) => l.name),
-        ...s.cuts.flatMap((c) => [
-          ...c.cast.flatMap((a) => a.languages),
-          ...c.scenes.flatMap((scene) => allBeats(scene).map((b) => b.language)),
-        ]),
-      ].filter((l) => l.trim()),
-    ),
-  ]
-}
-export async function languagesFor(story: Story): Promise<LanguageNames> {
-  const labels = languageNames(story)
-  return labels.length ? writerRequest('/languages', { method: 'POST', body: JSON.stringify(labels) }) : {}
-}
-
-export type RowRef = {
-  beat: Beat
-  scene: string
-  person: string
-  index: number
-  event: number
-  words?: number
-  pending?: string
-  account?: number
-  prior?: number
-  persona?: number
-  listeners: string[]
-}
-export type Conversation = { title: string; index: number; rows: RowRef[] }
-export type Thread = {
-  name: string
-  index: number
-  profile: number
-  conversations: Conversation[]
-  rows: RowRef[]
-}
-
+import { replay, type Story } from './story'
+import { writerRequest } from '@writer-host'
+import { languageNames } from './editionTypes'
+export * from './editionTypes'
+import type { Conversation, GraphResult, LanguageNames, RowRef, Thread } from './editionTypes'
 // References exist only for the exchange with the recipe. The server submits
 // ordered child handles to Laplace, never editor UUIDs or stringified hashes.
 export function editionGraph(story: Story, iso: LanguageNames, historical = false) {

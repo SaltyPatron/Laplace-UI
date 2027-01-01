@@ -1,5 +1,7 @@
 import { useState } from 'react'
+import { Button } from '@laplace/ui'
 import { writerRequest } from '@writer-host'
+import { HandleLink } from './tools'
 
 type Row = {
   cut: string
@@ -16,6 +18,7 @@ type Row = {
   disputed: boolean
   resolved: string | null
 }
+
 function groups(rows: Row[]) {
   const list = new Map<string, Row[]>()
   for (const row of rows) {
@@ -26,6 +29,7 @@ function groups(rows: Row[]) {
   }
   return Array.from(list.values())
 }
+
 export function RecordedReadings({ project, witness }: { project: string; witness: string }) {
   const [rows, load] = useState<Row[]>()
   const [busy, mark] = useState(false)
@@ -47,13 +51,13 @@ export function RecordedReadings({ project, witness }: { project: string; witnes
         <>
           <div className="row between">
             <strong>Readings from the recorded edition</strong>
-            <button className="link" onClick={() => load(undefined)}>
+            <Button size="sm" variant="ghost" onClick={() => load(undefined)}>
               Hide readings
-            </button>
+            </Button>
           </div>
           <p>
-            Laplace follows each reader’s earlier encounters in story time. Open a reading to see the source
-            accounts for each sign.
+            Laplace follows each reader’s earlier encounters in story time. Open a reading to inspect the
+            substrate source accounts for each sign.
           </p>
           {!rows.length && <p>No witnessed coded messages in this edition.</p>}
           {groups(rows).map((items, i) => {
@@ -67,47 +71,55 @@ export function RecordedReadings({ project, witness }: { project: string; witnes
                 ? 'Conflicting evidence'
                 : 'Incomplete evidence'
             return (
-              <details className="pathRow" key={i}>
+              <details className="writerSubCard" key={i}>
                 <summary>
                   <small>
                     {r.cut} · {r.scene} · beat {r.beat}
-                  </small>
+                  </small>{' '}
                   <strong>
                     {r.reader} · {outcome}
                   </strong>
                 </summary>
-                <small>Recorded account</small>
-                <code>{r.account}</code>
-                {r.resolved && (
-                  <>
-                    <small>Inferred relation</small>
-                    <code>{r.resolved}</code>
-                  </>
-                )}
-                {items.map((x, j) => (
-                  <div className="inset" key={j}>
-                    <strong>
-                      {x.mark} → {x.term ?? 'No witnessed match'}
-                    </strong>
-                    {x.disputed && <p className="warn">Multiple meanings</p>}
-                    {x.example && (
+                <div className="stack">
+                  <div className="row wrap">
+                    <small>Recorded account</small>
+                    <HandleLink id={r.account} />
+                    {r.resolved && (
                       <>
-                        <small>Example</small>
-                        <code>{x.example}</code>
-                        <small>Lesson</small>
-                        <code>{x.lesson}</code>
+                        <small>Inferred relation</small>
+                        <HandleLink id={r.resolved} />
                       </>
                     )}
                   </div>
-                ))}
+                  {items.map((x, j) => (
+                    <div className="writerCard" key={j}>
+                      <strong>
+                        {x.mark} → {x.term ?? 'No witnessed match'}
+                      </strong>
+                      {x.disputed && <p className="warn">Multiple meanings</p>}
+                      {x.example && (
+                        <div className="row wrap">
+                          <small>Example</small>
+                          <HandleLink id={x.example} />
+                          {x.lesson && (
+                            <>
+                              <small>Lesson</small>
+                              <HandleLink id={x.lesson} />
+                            </>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
               </details>
             )
           })}
         </>
       ) : (
-        <button className="btn" disabled={busy} onClick={read}>
+        <Button variant="secondary" size="sm" disabled={busy} onClick={read}>
           {busy ? 'Reading stored evidence…' : 'Read signs from Laplace'}
-        </button>
+        </Button>
       )}
       {error && (
         <p role="alert" className="warn">

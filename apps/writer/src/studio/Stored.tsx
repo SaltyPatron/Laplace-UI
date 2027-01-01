@@ -1,6 +1,8 @@
 import { useState } from 'react'
+import { Button, Input } from '@laplace/ui'
 import { writerRequest } from '@writer-host'
-import { download } from './tools'
+import { download, HandleLink } from './tools'
+
 type Exchange = {
   cut: string
   id: string
@@ -14,6 +16,7 @@ type Exchange = {
     context: string | null
   }[]
 }
+
 export function Stored({ project, witness }: { project: string; witness: string }) {
   const [lines, load] = useState<Exchange[]>()
   const [status, show] = useState('')
@@ -34,22 +37,25 @@ export function Stored({ project, witness }: { project: string; witness: string 
         <>
           <div className="row between">
             <strong>Recorded conversation history</strong>
-            <button className="link" onClick={() => load(undefined)}>
-              Hide history
-            </button>
+            <div className="row">
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() =>
+                  download('Dialogue-' + witness + '.json', JSON.stringify(lines, null, 2), 'application/json')
+                }
+              >
+                Download JSON
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => load(undefined)}>
+                Hide history
+              </Button>
+            </div>
           </div>
-          <label>
-            Search recorded dialogue
-            <input value={filter} onChange={(e) => find(e.target.value)} />
+          <label className="writerField">
+            <span>Search recorded dialogue</span>
+            <Input value={filter} onChange={(e) => find(e.target.value)} />
           </label>
-          <button
-            className="link"
-            onClick={() =>
-              download('Dialogue-' + witness + '.json', JSON.stringify(lines, null, 2), 'application/json')
-            }
-          >
-            Download recorded dialogue
-          </button>
           {lines.map((c, i) => {
             const rows = c.lines.filter((l) =>
               [l.speaker, l.text, l.language, l.id].some((v) =>
@@ -58,30 +64,36 @@ export function Stored({ project, witness }: { project: string; witness: string 
             )
             if (!rows.length) return null
             return (
-              <div className="inset" key={i}>
-                <small>{c.cut}</small>
-                <code>{c.id}</code>
+              <div className="writerSubCard" key={i}>
+                <div className="row between">
+                  <small>{c.cut}</small>
+                  <HandleLink id={c.id} />
+                </div>
                 {rows.map((l, j) => (
-                  <details key={j} className="pathRow">
+                  <details key={j} className="writerCard">
                     <summary>
                       <strong>{l.speaker ?? 'No speaker'}</strong> · {l.text}
                     </summary>
-                    <p>
-                      {l.language} {l.account}
-                    </p>
-                    <code>{l.id}</code>
-                    {l.source && (
-                      <>
-                        <small>Cites</small>
-                        <code>{l.source}</code>
-                      </>
-                    )}
-                    {l.context && (
-                      <>
-                        <small>Attested in</small>
-                        <code>{l.context}</code>
-                      </>
-                    )}
+                    <div className="stack">
+                      <p>
+                        {l.language} {l.account}
+                      </p>
+                      <div className="row wrap">
+                        <HandleLink id={l.id} />
+                        {l.source && (
+                          <>
+                            <small>Cites</small>
+                            <HandleLink id={l.source} />
+                          </>
+                        )}
+                        {l.context && (
+                          <>
+                            <small>Attested in</small>
+                            <HandleLink id={l.context} />
+                          </>
+                        )}
+                      </div>
+                    </div>
                   </details>
                 ))}
               </div>
@@ -89,9 +101,9 @@ export function Stored({ project, witness }: { project: string; witness: string 
           })}
         </>
       ) : (
-        <button className="btn" onClick={read}>
+        <Button variant="secondary" size="sm" onClick={read}>
           Read dialogue from Laplace
-        </button>
+        </Button>
       )}
       {status && <p>{status}</p>}
     </div>

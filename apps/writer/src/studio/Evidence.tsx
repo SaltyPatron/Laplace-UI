@@ -1,13 +1,12 @@
 import { useState } from 'react'
+import { Badge, Button, Input, Select } from '@laplace/ui'
 import { label, sourceUrl } from './story'
 import type { EditionGraph, GraphResult } from './edition'
-import { download } from './tools'
+import { HandleLink, download } from './tools'
 
 type CutGraph = EditionGraph['cuts'][number]
 type Props = { cut: CutGraph; graph: EditionGraph; result: GraphResult; select?: (id: string) => void }
 
-// Show occurrences next to one another only when their exact endpoint
-// handles coincide. A reference to the same noun never transfers truth.
 export function Evidence({ cut, graph, result, select }: Props) {
   const [query, search] = useState('')
   const [focus, follow] = useState('')
@@ -91,74 +90,82 @@ export function Evidence({ cut, graph, result, select }: Props) {
       ].join('\n\n'),
     )
   return (
-    <section className="stack sources">
+    <section className="stack">
       <h3>Source notes</h3>
       <p>
         Select a name or object to see entries with the same Laplace handle. The writer supplies the links.
         Verification checks the stored edition. Sources still need independent review.
       </p>
-      <input
+      <Input
         aria-label="Search source notes"
         placeholder="Search names, passages and notes"
         value={query}
         onChange={(e) => search(e.target.value)}
       />
       <div className="grid2">
-        <label>
-          Document
-          <select value={doc} onChange={(e) => choose(e.target.value)}>
+        <label className="writerField">
+          <span>Document</span>
+          <Select value={doc} onChange={(e) => choose(e.target.value)}>
             <option value="">All documents</option>
             {[...documents].map(([id, title]) => (
               <option key={id} value={id}>
                 {title}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
-        <label>
-          Show entries
-          <select value={kind} onChange={(e) => filter(e.target.value)}>
+        <label className="writerField">
+          <span>Show entries</span>
+          <Select value={kind} onChange={(e) => filter(e.target.value)}>
             <option value="">All types</option>
             {[...new Set(entries.map((x) => x.type))].map((t) => (
-              <option key={t}>{t}</option>
+              <option key={t} value={t}>
+                {t}
+              </option>
             ))}
-          </select>
+          </Select>
         </label>
       </div>
       <div className="wrap">
-        <span className="stamp">
+        <Badge tone="neutral">
           {visible.length} of {entries.length} entries
-        </span>
-        {focus && <span>Following {endpoints.get(focus)}</span>}
-        <button className="link" onClick={clear}>
+        </Badge>
+        {focus && (
+          <span className="row">
+            <span>Following {endpoints.get(focus)}</span>
+            <HandleLink id={focus} />
+          </span>
+        )}
+        <Button type="button" size="sm" variant="ghost" onClick={clear}>
           Clear filters
-        </button>
-        <button className="link" disabled={!visible.length} onClick={details}>
+        </Button>
+        <Button type="button" size="sm" variant="secondary" disabled={!visible.length} onClick={details}>
           Download notes
-        </button>
+        </Button>
       </div>
-      {focus && <code>{focus}</code>}
       {!visible.length && (
         <p>{entries.length ? 'No matching entries.' : 'Add an entry and citation in the world book.'}</p>
       )}
       {visible.map(({ f, type, pair, rows, claim, location }) => (
-        <article key={f.id} className="pathRow stack">
+        <article key={f.id} className="writerSubCard">
           <div className="row between">
             <strong>{type}</strong>
-            <span className={f.truth === 'Open' ? 'warn' : 'stamp'}>
+            <Badge tone={f.truth === 'Open' ? 'contested' : f.truth === 'False' ? 'refuted' : 'confirmed'}>
               {f.truth === 'Open'
                 ? 'Open'
                 : f.truth === 'False'
                   ? 'Author · Refuted'
                   : 'Author · Established'}
-            </span>
+            </Badge>
           </div>
           <div className="wrap">
             {f.truth === 'False' && <strong className="warn">Refuted claim</strong>}
             {pair.length ? (
               <>
-                <button
-                  className="chip"
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={focus === pair[0] ? 'primary' : 'secondary'}
                   aria-pressed={focus === pair[0]}
                   onClick={() => {
                     clear()
@@ -166,10 +173,12 @@ export function Evidence({ cut, graph, result, select }: Props) {
                   }}
                 >
                   {f.subject}
-                </button>
-                {f.predicate}
-                <button
-                  className="chip"
+                </Button>
+                <span>{f.predicate}</span>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={focus === pair[1] ? 'primary' : 'secondary'}
                   aria-pressed={focus === pair[1]}
                   onClick={() => {
                     clear()
@@ -177,16 +186,16 @@ export function Evidence({ cut, graph, result, select }: Props) {
                   }}
                 >
                   {f.target}
-                </button>
+                </Button>
               </>
             ) : (
               label(f)
             )}
           </div>
-          {f.citation?.excerpt && <q>{f.citation.excerpt}</q>}
+          {f.citation?.excerpt && <blockquote>{f.citation.excerpt}</blockquote>}
           <div>
             {f.citation?.url && sourceUrl(f.citation.url) ? (
-              <a className="link" href={f.citation.url} target="_blank" rel="noreferrer">
+              <a className="writerLink" href={f.citation.url} target="_blank" rel="noreferrer">
                 {f.source || 'Open document'} ↗
               </a>
             ) : (
@@ -195,41 +204,47 @@ export function Evidence({ cut, graph, result, select }: Props) {
             {f.citation?.locator && <small> · {f.citation.locator}</small>}
           </div>
           {rows.map((r) => (
-            <div key={r.index}>
+            <div key={r.index} className="stack">
               <p>{r.beat.text}</p>
-              <small>
-                {r.scene} · {r.pending ? 'Held for review · ' + r.pending : r.beat.mode}
-              </small>
-              {select && (
-                <button className="link" onClick={() => select(r.beat.id)}>
-                  Go to beat
-                </button>
-              )}
+              <div className="row between">
+                <small>
+                  {r.scene} · {r.pending ? 'Held for review · ' + r.pending : r.beat.mode}
+                </small>
+                {select && (
+                  <Button type="button" size="sm" variant="ghost" onClick={() => select(r.beat.id)}>
+                    Go to beat
+                  </Button>
+                )}
+              </div>
             </div>
           ))}
           {!rows.length && <small>No linked beat in this cut</small>}
           <details>
             <summary>Laplace handles</summary>
-            <small>Relation</small>
-            <code>{claim}</code>
-            {location && (
-              <>
-                <small>Citation</small>
-                <code>{location}</code>
-              </>
-            )}
-            {rows.map((r) => (
-              <div key={r.index}>
-                <small>
-                  {r.account === undefined
-                    ? 'Occurrence'
-                    : recorded.has(ids[r.account])
-                      ? 'Recorded account'
-                      : 'Draft account'}
-                </small>
-                <code>{ids[r.index]}</code>
+            <div className="stack">
+              <div className="wrap">
+                <small>Relation</small>
+                <HandleLink id={claim} />
               </div>
-            ))}
+              {location && (
+                <div className="wrap">
+                  <small>Citation</small>
+                  <HandleLink id={location} />
+                </div>
+              )}
+              {rows.map((r) => (
+                <div key={r.index} className="wrap">
+                  <small>
+                    {r.account === undefined
+                      ? 'Occurrence'
+                      : recorded.has(ids[r.account])
+                        ? 'Recorded account'
+                        : 'Draft account'}
+                  </small>
+                  <HandleLink id={ids[r.index]} />
+                </div>
+              ))}
+            </div>
           </details>
         </article>
       ))}

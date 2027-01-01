@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Badge, Button } from '@laplace/ui'
 import {
   analyze,
   available,
@@ -10,27 +11,37 @@ import {
 } from './predications'
 import { replay, type Beat, type Cut, type Moment } from './story'
 import { historyAt } from './perspective'
+import { HandleLink } from './tools'
 
 export function GrammarSource({ g }: { g: Grammar }) {
   return (
-    <details className="pathRow">
+    <details className="writerSubCard">
       <summary>Grammar evidence · Universal Dependencies</summary>
       <p>The source illustrates the grammar. The manuscript supplies the claim.</p>
       {!!g.declaredNames?.length && <p>Names supplied by the manuscript · {g.declaredNames.join(' · ')}</p>}
       {g.example && <blockquote>{g.example}</blockquote>}
-      <small>Source witness</small>
-      <code>{g.witness}</code>
-      <small>Source sentence</small>
-      <code>{g.context}</code>
+      <div className="wrap">
+        <small>Source witness</small>
+        <HandleLink id={g.witness} />
+      </div>
+      <div className="wrap">
+        <small>Source sentence</small>
+        <HandleLink id={g.context} />
+      </div>
       <small>Role and dependency claims</small>
-      {g.evidence.map((id, i) => (
-        <code key={i}>{id}</code>
-      ))}
-      <small>Proposed relation</small>
-      <code>{g.relation}</code>
+      <div className="wrap">
+        {g.evidence.map((id, i) => (
+          <HandleLink key={i} id={id} />
+        ))}
+      </div>
+      <div className="wrap">
+        <small>Proposed relation</small>
+        <HandleLink id={g.relation} />
+      </div>
     </details>
   )
 }
+
 type Result = Selection & { line: Beat; title: string }
 type Props = {
   languages: string[]
@@ -38,6 +49,7 @@ type Props = {
   current: Moment
   commit: (data: Pick<Cut, 'scenes' | 'facts'>) => void
 }
+
 export function ClaimReview({ cut, current, commit, languages }: Props) {
   const [scope, choose] = useState('Beat')
   const [items, put] = useState<Result[]>([])
@@ -51,6 +63,7 @@ export function ClaimReview({ cut, current, commit, languages }: Props) {
   const ready = lines.filter(({ line }) => available(line))
   const [cancel, setCancel] = useState<AbortController>()
   useEffect(() => () => cancel?.abort(), [cancel])
+
   async function read() {
     const controller = new AbortController()
     setCancel(controller)
@@ -87,9 +100,11 @@ export function ClaimReview({ cut, current, commit, languages }: Props) {
       mark(false)
     }
   }
+
   const selected = items.filter((item) => item.choices.size > 0)
   const count = selected.reduce((n, x) => n + x.choices.size, 0)
-  function toggle(item: Result, index: number, candidate: Candidate) {
+
+  function toggleChoice(item: Result, index: number, candidate: Candidate) {
     const choices = new Map(item.choices)
     if (choices.get(index) === candidate) choices.delete(index)
     else {
@@ -98,18 +113,21 @@ export function ClaimReview({ cut, current, commit, languages }: Props) {
     }
     put(items.map((x) => (x === item ? { ...x, choices } : x)))
   }
+
   return (
     <div className="stack">
       <p>
         Find claims in unlinked action and dialogue. Laplace reads the original sentences and looks for
         witnessed grammatical patterns. Choose which readings to add as open world entries.
       </p>
-      <div className="row">
+      <div className="wrap">
         {['Beat', 'Scene', 'Cut'].map((x) => (
-          <button
+          <Button
             key={x}
+            type="button"
+            size="sm"
+            variant={x === scope ? 'primary' : 'secondary'}
             disabled={busy}
-            className="chip"
             aria-pressed={x === scope}
             onClick={() => {
               choose(x)
@@ -119,33 +137,35 @@ export function ClaimReview({ cut, current, commit, languages }: Props) {
             }}
           >
             {x}
-          </button>
+          </Button>
         ))}
-        <span>
+        <Badge tone="neutral">
           {ready.length} of {lines.length} eligible
-        </span>
+        </Badge>
       </div>
       <p>
         Laplace receives the eligible text and any matching names from the cast, languages or earlier guises.
         Recording an edition is separate.
       </p>
-      {busy ? (
-        <button className="btn" onClick={() => cancel?.abort()}>
-          Stop reading
-        </button>
-      ) : (
-        <button disabled={!ready.length} className="btn primary" onClick={read}>
-          Analyze text
-        </button>
-      )}
-      {status && <span role="status">{status}</span>}
+      <div>
+        {busy ? (
+          <Button type="button" variant="secondary" onClick={() => cancel?.abort()}>
+            Stop reading
+          </Button>
+        ) : (
+          <Button type="button" variant="primary" disabled={!ready.length} onClick={read}>
+            Analyze text
+          </Button>
+        )}
+      </div>
+      {status && <p role="status">{status}</p>}
       {error && (
         <p role="alert" className="warn">
           {error}
         </p>
       )}
       {items.map((item) => (
-        <section className="inset stack" key={item.line.id}>
+        <section className="writerSubCard" key={item.line.id}>
           <small>{item.title}</small>
           {item.parts.length > 1 && (
             <p>
@@ -160,37 +180,44 @@ export function ClaimReview({ cut, current, commit, languages }: Props) {
               {!part.proposals.length && (
                 <p className="warn">No claim · {Array.from(new Set(part.reasons)).join(' · ')}</p>
               )}
-              {part.proposals.map((r) => (
-                <div key={r.witness}>
-                  <button
-                    className="pick"
-                    aria-pressed={item.choices.get(i) === r}
-                    onClick={() => toggle(item, i, r)}
-                  >
-                    {r.subject} → {r.predicate} → {r.target}
-                    <span>{item.choices.get(i) === r ? 'Selected' : 'Select reading'}</span>
-                  </button>
-                  <GrammarSource g={r} />
-                </div>
-              ))}
+              {part.proposals.map((r) => {
+                const chosen = item.choices.get(i) === r
+                return (
+                  <div key={r.witness} className="stack">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant={chosen ? 'primary' : 'secondary'}
+                      aria-pressed={chosen}
+                      onClick={() => toggleChoice(item, i, r)}
+                    >
+                      {r.subject} → {r.predicate} → {r.target} · {chosen ? 'Selected' : 'Select reading'}
+                    </Button>
+                    <GrammarSource g={r} />
+                  </div>
+                )
+              })}
             </div>
           ))}
         </section>
       ))}
       {items.length > 0 && (
-        <button
-          className="btn primary"
-          disabled={busy || !count}
-          onClick={() => {
-            try {
-              commit(applyReadings(cut, new Map(selected.map((x) => [x.line.id, x]))))
-            } catch (e) {
-              fail(String(e))
-            }
-          }}
-        >
-          Link selected claims · {count}
-        </button>
+        <div>
+          <Button
+            type="button"
+            variant="primary"
+            disabled={busy || !count}
+            onClick={() => {
+              try {
+                commit(applyReadings(cut, new Map(selected.map((x) => [x.line.id, x]))))
+              } catch (e) {
+                fail(String(e))
+              }
+            }}
+          >
+            Link selected claims · {count}
+          </Button>
+        </div>
       )}
     </div>
   )

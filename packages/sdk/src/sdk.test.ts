@@ -7,7 +7,7 @@ import { resolveModalities } from './modality.js';
 import { useTrailStore } from './trail.js';
 import { ChatApi } from './domains/chat.js';
 import { codePageSize, mergeCodePage, type CodeHit } from './domains/codePage.js';
-import { mapConsensusToStrands } from './domains/entity.js';
+import { EntityApi, mapConsensusToStrands } from './domains/entity.js';
 import { WorkspaceApi } from './domains/platform.js';
 import { exhaustedLimit, matchReceipt, proofOutcome, receiptTarget } from './domains/receipts.js';
 import type { EntitySheetBootstrap } from './types.js';
@@ -311,6 +311,42 @@ describe('@laplace/sdk core guarantees', () => {
       code_path: 'src/forward/',
       max_attempts: 2,
     });
+    const ent = new EntityApi({
+      getJson: async (url: string) => {
+        calls.push({ url });
+        if (url.includes('/members')) {
+          return {
+            members: {
+              id_hex: 'a'.repeat(32),
+              members: [{ member: 'canine', relation: 'hypernym', member_id_hex: 'b'.repeat(32), eff_mu: 0.9, witnesses: 4 }],
+              truncated: !url.includes('limit=-1'),
+              limit: url.includes('limit=-1') ? null : 100,
+            },
+            coverage: { truncated: !url.includes('limit=-1'), scope: 'members' },
+          };
+        }
+        return {
+          peers: {
+            id_hex: 'a'.repeat(32),
+            peers: [{ peer: 'cat', kind: 'co-hyponym', strength: 0.8, peer_id_hex: 'c'.repeat(32), route: 0 }],
+            truncated: !url.includes('limit=-1'),
+            limit: url.includes('limit=-1') ? null : 48,
+            peer_scope: 'ranked_claims_and_containers',
+          },
+          coverage: { truncated: !url.includes('limit=-1'), scope: 'ranked_claims_and_containers' },
+        };
+      },
+    } as unknown as LaplaceClient);
+    const boundedM = await ent.fetchMembers('a'.repeat(32), 100);
+    assert.equal(boundedM.truncated, true);
+    const allM = await ent.fetchMembers('a'.repeat(32), -1);
+    assert.equal(allM.truncated, false);
+    const boundedP = await ent.fetchPeers('a'.repeat(32), 48);
+    assert.equal(boundedP.truncated, true);
+    assert.equal(boundedP.peer_scope, 'ranked_claims_and_containers');
+    const allP = await ent.fetchPeers('a'.repeat(32), -1);
+    assert.equal(allP.truncated, false);
+
     assert.equal(res.verified, false);
     assert.equal(res.symbol_context?.status, 'complete');
     assert.equal(res.symbol_context?.loaded, 12);

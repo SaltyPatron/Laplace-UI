@@ -8,6 +8,8 @@ import type {
 } from '../types.js';
 import type {
   ContainersResponse,
+  ExploreMembersResult,
+  ExplorePeersResult,
   GraphResponse,
   LexiconResponse,
   NeighborsResponse,
@@ -286,6 +288,58 @@ export class EntityApi {
         eff_mu: c.eff_mu,
       }));
     return { ...raw, broader, narrower };
+  }
+
+  async fetchMembers(idHex: EntityId, limit = 100, opts?: RequestOptions): Promise<ExploreMembersResult> {
+    const raw = await this.client.getJson<{
+      members?: {
+        id_hex?: string;
+        members?: { member?: string; label?: string; relation?: string; member_id_hex?: string | null; id_hex?: string | null; eff_mu?: number | null; witnesses?: number | null }[];
+        truncated?: boolean | null;
+        limit?: number | null;
+      };
+      coverage?: { truncated?: boolean; scope?: string | null; limit?: number | null };
+    }>(`/v1/explore/entities/${idHex.toLowerCase()}/members?limit=${limit}`, opts);
+    const body = raw.members;
+    const list = (body?.members ?? []).map((m) => ({
+      member: m.member ?? m.label ?? m.member_id_hex ?? m.id_hex ?? '',
+      relation: m.relation ?? 'member',
+      member_id_hex: (m.member_id_hex ?? m.id_hex ?? null)?.toLowerCase() ?? null,
+      eff_mu: m.eff_mu ?? null,
+      witnesses: m.witnesses ?? null,
+    }));
+    return {
+      id_hex: (body?.id_hex ?? idHex).toLowerCase(),
+      members: list,
+      truncated: Boolean(body?.truncated ?? raw.coverage?.truncated),
+      limit: body?.limit ?? raw.coverage?.limit ?? (limit === -1 ? null : limit),
+      scope: raw.coverage?.scope ?? 'members',
+    };
+  }
+
+  async fetchPeers(idHex: EntityId, limit = 48, opts?: RequestOptions): Promise<ExplorePeersResult> {
+    const raw = await this.client.getJson<{
+      peers?: {
+        id_hex?: string;
+        peers?: { peer: string; kind: string; strength?: number | null; peer_id_hex?: string | null; relation_id_hex?: string | null; route?: number | null }[];
+        truncated?: boolean | null;
+        limit?: number | null;
+        peer_scope?: string | null;
+      };
+      coverage?: { truncated?: boolean; scope?: string | null; limit?: number | null };
+    }>(`/v1/explore/entities/${idHex.toLowerCase()}/peers?limit=${limit}`, opts);
+    const body = raw.peers;
+    return {
+      id_hex: (body?.id_hex ?? idHex).toLowerCase(),
+      peers: (body?.peers ?? []).map((p) => ({
+        ...p,
+        peer_id_hex: p.peer_id_hex ? p.peer_id_hex.toLowerCase() : null,
+        relation_id_hex: p.relation_id_hex ? p.relation_id_hex.toLowerCase() : null,
+      })),
+      truncated: Boolean(body?.truncated ?? raw.coverage?.truncated),
+      limit: body?.limit ?? raw.coverage?.limit ?? (limit === -1 ? null : limit),
+      peer_scope: body?.peer_scope ?? raw.coverage?.scope ?? 'peers',
+    };
   }
 
   fetchLexicon(idHex: EntityId, opts?: RequestOptions) {

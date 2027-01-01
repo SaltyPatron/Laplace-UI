@@ -18,6 +18,7 @@ export function WorkspaceCodePanel() {
   useEffect(() => () => active.current?.abort(), []);
   const [codePrompt, setCodePrompt] = useState(String(savedCode?.prompt ?? ''));
   const [codePath, setCodePath] = useState(String(savedCode?.codePath ?? ''));
+  const [verifyCmd, setVerifyCmd] = useState(String(savedCode?.verifyCmd ?? ''));
   const [codeLanguage, setCodeLanguage] = useState(String(savedCode?.codeLanguage ?? 'c'));
   const [codeCompletion, setCodeCompletion] = useState<CodeCompletionResponse | null>(
     (savedCode?.completion as CodeCompletionResponse | null) ?? null,
@@ -33,10 +34,11 @@ export function WorkspaceCodePanel() {
       results,
       prompt: codePrompt,
       codePath,
+      verifyCmd,
       codeLanguage,
       completion: codeCompletion,
     });
-  }, [codeQuery, results, codePrompt, codePath, codeLanguage, codeCompletion, saveDraft]);
+  }, [codeQuery, results, codePrompt, codePath, verifyCmd, codeLanguage, codeCompletion, saveDraft]);
 
   function changeQuery(value: string) {
     active.current?.abort();
@@ -80,6 +82,7 @@ export function WorkspaceCodePanel() {
           prompt: codePrompt,
           code_language: codeLanguage,
           code_path: codePath.trim() || undefined,
+          verify_cmd: verifyCmd.trim() || undefined,
           max_attempts: 2,
         },
         { signal: controller.signal },
@@ -183,11 +186,17 @@ export function WorkspaceCodePanel() {
             </Select>
             <Input
               aria-label="Symbol context path"
-              placeholder="Optional scope path for symbol context (e.g. src/forward/)…"
+              placeholder="Optional scope path (e.g. src/forward/)…"
               value={codePath}
               onChange={(e) => setCodePath(e.target.value)}
             />
           </div>
+          <Input
+            aria-label="Behavior test command"
+            placeholder="Optional behavior test command (verify_cmd); omitted = syntax/build only"
+            value={verifyCmd}
+            onChange={(e) => setVerifyCmd(e.target.value)}
+          />
           <TextArea
             mono
             placeholder="Describe a function or paste a signature to complete from substrate ASTs…"
@@ -210,6 +219,22 @@ export function WorkspaceCodePanel() {
                 <Badge tone={codeCompletion.verified ? 'confirmed' : 'refuted'}>
                   {codeCompletion.verified ? 'Verified' : `Unverified (${codeCompletion.failure_kind ?? 'failed'})`}
                 </Badge>
+                {codeCompletion.checks?.map((chk) => (
+                  <Badge
+                    key={chk.kind}
+                    tone={
+                      chk.status === 'passed'
+                        ? 'confirmed'
+                        : chk.status === 'failed' || chk.status === 'timed_out'
+                          ? 'refuted'
+                          : 'contested'
+                    }
+                    title={chk.reason ?? chk.tool ?? undefined}
+                  >
+                    {chk.kind}: {chk.status}
+                    {chk.elapsed_ms != null ? ` (${chk.elapsed_ms} ms)` : ''}
+                  </Badge>
+                ))}
                 {codeCompletion.symbol_context && (
                   <Badge
                     tone={
@@ -228,6 +253,21 @@ export function WorkspaceCodePanel() {
                 )}
                 {codeCompletion.symbol_context?.error && <Badge tone="refuted">{codeCompletion.symbol_context.error}</Badge>}
               </div>
+              {codeCompletion.disposition && (
+                <div className={styles.rowBar}>
+                  <Badge tone="neutral">{codeCompletion.disposition}</Badge>
+                </div>
+              )}
+              {codeCompletion.attempts.length > 0 && (
+                <div className={styles.rowBar}>
+                  {codeCompletion.attempts.map((a) => (
+                    <Badge key={a.attempt} tone={a.verified ? 'confirmed' : 'refuted'} title={a.stderr || a.tool}>
+                      #{a.attempt} · {a.check_kind ?? 'check'} · {a.transport_status ?? (a.timed_out ? 'timed_out' : 'completed')} · exit {a.exit_code}
+                      {a.elapsed_ms != null ? ` · ${a.elapsed_ms} ms` : ''}
+                    </Badge>
+                  ))}
+                </div>
+              )}
               {typeof codeCompletion.code === 'string' && codeCompletion.code.length > 0 && (
                 <pre>
                   <code>{codeCompletion.code}</code>

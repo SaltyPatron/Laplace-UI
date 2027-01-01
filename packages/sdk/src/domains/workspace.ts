@@ -14,6 +14,34 @@ export interface CodeSymbolContextReceipt {
   error?: string | null;
 }
 
+export interface CodeCheckStageReceipt {
+  kind: 'syntax' | 'build' | 'behavior' | 'regression' | string;
+  status: 'passed' | 'failed' | 'timed_out' | 'unavailable' | 'untested' | string;
+  tool?: string | null;
+  transport_status?: string | null;
+  exit_code?: number | null;
+  elapsed_ms?: number | null;
+  candidate_id?: string | null;
+  reason?: string | null;
+}
+
+export interface CodeAttemptReceipt {
+  attempt: number;
+  candidate_id: string;
+  verified: boolean;
+  tool: string;
+  tool_available: boolean;
+  timed_out: boolean;
+  exit_code: number;
+  stdout: string;
+  stderr: string;
+  check_kind?: string | null;
+  transport_status?: string | null;
+  elapsed_ms?: number | null;
+  syntax_passed?: boolean | null;
+  behavior_status?: string | null;
+}
+
 export interface CodeCompletionResponse {
   id: string;
   object: string;
@@ -23,7 +51,9 @@ export interface CodeCompletionResponse {
   candidate_id?: string | null;
   verified: boolean;
   failure_kind?: string | null;
-  attempts: Record<string, unknown>[];
+  disposition?: string | null;
+  checks?: CodeCheckStageReceipt[] | null;
+  attempts: CodeAttemptReceipt[];
   symbol_context?: CodeSymbolContextReceipt | null;
   [key: string]: unknown;
 }
@@ -120,6 +150,8 @@ export class WorkspaceApi {
       model?: string;
       code_language?: string;
       code_path?: string;
+      code_text?: string;
+      verify_cmd?: string;
       max_attempts?: number;
       envelope?: string;
     },
@@ -130,6 +162,8 @@ export class WorkspaceApi {
       prompt: payload.prompt,
       code_language: payload.code_language ?? 'c',
       ...(payload.code_path ? { code_path: payload.code_path } : {}),
+      ...(payload.code_text ? { code_text: payload.code_text } : {}),
+      ...(payload.verify_cmd ? { verify_cmd: payload.verify_cmd } : {}),
       ...(payload.max_attempts != null ? { max_attempts: payload.max_attempts } : {}),
       ...(payload.envelope ? { envelope: payload.envelope } : {}),
     };

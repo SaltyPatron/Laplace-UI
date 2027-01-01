@@ -11,6 +11,7 @@ import {
 } from '@laplace/sdk';
 import { Badge, Button, SheetCard, StateFrame } from '@laplace/ui';
 import { MerkleAnatomy } from '../anatomy/MerkleAnatomy.js';
+import { MembersPeersCard } from '../anatomy/MembersPeersCard.js';
 import { ClaimFeedbackBar } from '../core/ClaimFeedbackBar.js';
 import { EntityExportCard } from '../core/EntityExportCard.js';
 import { StrandList } from '../core/StrandList.js';
@@ -188,8 +189,8 @@ export function CharacterSheet({
           }
           anatomySlot={
             <SheetCard
-              title="Merkle Anatomy"
-              subtitle="Appears in (containers) · Made of (ordered children)"
+              title="Merkle Anatomy, Members & Peers"
+              subtitle="Appears in (containers) · Made of (children) · Independent Members & Peers coverage"
             >
               <MerkleAnatomy
                 entityId={id}
@@ -197,6 +198,7 @@ export function CharacterSheet({
                 raw={boot.data.raw}
                 onSelectEntity={onSelectEntity}
               />
+              <MembersPeersCard entityId={id} onSelectEntity={onSelectEntity} />
             </SheetCard>
           }
           witnessesSlot={

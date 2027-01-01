@@ -234,3 +234,36 @@ export interface LexiconResponse {
   readings?: { text: string; witnesses?: number; claim_ids: string[] }[];
   connections?: { from: string; from_id?: string; relation: string; to: string; to_id?: string; claim_id: string }[];
 }
+
+export interface ExploreMemberItem {
+  member: string;
+  relation: string;
+  member_id_hex?: string | null;
+  eff_mu?: number | null;
+  witnesses?: number | null;
+}
+
+export interface ExplorePeerItem {
+  peer: string;
+  kind: string;
+  strength?: number | null;
+  peer_id_hex?: string | null;
+  relation_id_hex?: string | null;
+  route?: number | null;
+}
+
+export interface ExploreMembersResult {
+  id_hex: string;
+  members: ExploreMemberItem[];
+  truncated: boolean;
+  limit: number | null;
+  scope: string;
+}
+
+export interface ExplorePeersResult {
+  id_hex: string;
+  peers: ExplorePeerItem[];
+  truncated: boolean;
+  limit: number | null;
+  peer_scope: string;
+}

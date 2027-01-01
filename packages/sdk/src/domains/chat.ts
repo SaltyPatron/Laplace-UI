@@ -168,7 +168,7 @@ export class ChatApi {
     return this.client.postJson<ChatCompletionResult>(
       '/v1/chat/completions',
       {
-        model: payload.model ?? 'laplace',
+        model: payload.model ?? 'laplace-converse-001',
         messages: payload.messages,
         stream: false,
         ...(payload.firmware && payload.firmware !== 'program' ? { firmware: payload.firmware } : {}),
@@ -198,7 +198,7 @@ export class ChatApi {
       headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
       signal: opts?.signal,
       body: JSON.stringify({
-        model: payload.model ?? 'laplace',
+        model: payload.model ?? 'laplace-converse-001',
         stream: true,
         messages: payload.messages,
         ...(payload.firmware && payload.firmware !== 'program' ? { firmware: payload.firmware } : {}),

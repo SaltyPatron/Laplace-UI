@@ -273,6 +273,9 @@ describe('@laplace/sdk core guarantees', () => {
       },
       postJson: async (url: string, body: unknown) => {
         calls.push({ url, body });
+        if (url === '/v1/chat/completions') {
+          return { id: 'chatcmpl-1', choices: [{ message: { role: 'assistant', content: 'Princeton' } }] };
+        }
         throw new LaplaceApiError('Unprocessable Entity', {
           status: 422,
           payload: {
@@ -294,10 +297,14 @@ describe('@laplace/sdk core guarantees', () => {
     await chat.evidence('dog', { limit: 40, offset: 40 });
     assert.equal(calls[0]!.url, '/v1/evidence/dog?limit=40&offset=40');
 
+    await chat.complete({ messages: [{ role: 'user', content: 'Where did Albert Einstein die?' }] });
+    assert.equal(calls[1]!.url, '/v1/chat/completions');
+    assert.equal((calls[1]!.body as { model?: string }).model, 'laplace-converse-001');
+
     const ws = new WorkspaceApi(fakeClient);
     const res = await ws.codeComplete({ prompt: 'int f(void)', code_language: 'c', code_path: 'src/forward/', max_attempts: 2 });
-    assert.equal(calls[1]!.url, '/v1/code/completions');
-    assert.deepEqual(calls[1]!.body, {
+    assert.equal(calls[2]!.url, '/v1/code/completions');
+    assert.deepEqual(calls[2]!.body, {
       model: 'laplace-code-001',
       prompt: 'int f(void)',
       code_language: 'c',

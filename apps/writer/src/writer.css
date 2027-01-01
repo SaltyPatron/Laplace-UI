@@ -338,6 +338,10 @@
     min-width: 0;
   }
 
+  .writerBeatBody textarea {
+    min-height: 2.5rem;
+  }
+
   .writerBeatActor {
     color: var(--lp-actor-color, var(--lp-accent));
     font-size: var(--lp-text-xs);

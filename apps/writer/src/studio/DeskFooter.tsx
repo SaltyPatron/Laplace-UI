@@ -77,8 +77,8 @@ export function DeskFooter({
                     i === 1
                       ? (cut.cast.find((a) => a.id === x.beat.actor)?.color ?? 'var(--lp-accent)')
                       : i === 0
-                        ? 'var(--lp-modality-world)'
-                        : 'var(--lp-modality-media)'
+                        ? 'var(--lp-mod-world)'
+                        : 'var(--lp-mod-media)'
                   const clipLabel = mode === 'Write' ? x.publicName : projection(x, pov)?.name
                   const cls =
                     'writerTrackClip' +

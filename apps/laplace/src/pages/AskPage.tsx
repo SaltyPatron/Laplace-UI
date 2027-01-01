@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Compass, MessageSquare, Send, Square, Sparkles } from 'lucide-react';
+import { BookOpen, Compass, MessageSquare, Send, Square, Sparkles } from 'lucide-react';
 import { chatApi, useResource, type ChatPerformance, type ForwardPassProof, type ForwardTraceStep } from '@laplace/sdk';
 import { Badge, BentoCell, BentoGrid, Button, DataGrid, Input, Select, SheetCard, StateFrame } from '@laplace/ui';
+import { AskEvidencePanel } from './AskEvidencePanel.js';
 import { ForwardPassProofCard } from './ForwardPassProofCard.js';
 import styles from './Pages.module.css';
 
@@ -16,10 +17,10 @@ interface Turn {
   performance?: ChatPerformance;
 }
 
-export function AskPage({ initialMode = 'chat' }: { initialMode?: 'chat' | 'trace' }) {
+export function AskPage({ initialMode = 'chat' }: { initialMode?: 'chat' | 'trace' | 'evidence' }) {
   const [params] = useSearchParams();
   const subjectId = params.get('subject') ?? undefined;
-  const [mode, setMode] = useState(initialMode);
+  const [mode, setMode] = useState<'chat' | 'trace' | 'evidence'>(initialMode);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [input, setInput] = useState('');
   const [firmware, setFirmware] = useState('program');
@@ -141,6 +142,9 @@ export function AskPage({ initialMode = 'chat' }: { initialMode?: 'chat' | 'trac
           <Button size="sm" variant={mode === 'chat' ? 'primary' : 'secondary'} icon={<MessageSquare size={14} />} onClick={() => setMode('chat')}>
             Grounded Chat &amp; Proof
           </Button>
+          <Button size="sm" variant={mode === 'evidence' ? 'primary' : 'secondary'} icon={<BookOpen size={14} />} onClick={() => setMode('evidence')}>
+            Evidence Lookup
+          </Button>
           <Button size="sm" variant={mode === 'trace' ? 'primary' : 'secondary'} icon={<Compass size={14} />} onClick={() => setMode('trace')}>
             PostgreSQL Reasoning Walk
           </Button>
@@ -227,6 +231,10 @@ export function AskPage({ initialMode = 'chat' }: { initialMode?: 'chat' | 'trac
             )}
           </BentoCell>
         </>
+      ) : mode === 'evidence' ? (
+        <BentoCell span={12}>
+          <AskEvidencePanel initialTarget={subjectId ?? params.get('q') ?? ''} />
+        </BentoCell>
       ) : (
         <BentoCell span={12}>
           <SheetCard title="PostgreSQL Reasoning Walk (/v1/explain/report)" subtitle="Run a new exploration with these limits. Saved receipts show the original chat turn." icon={<Compass size={16} />}>

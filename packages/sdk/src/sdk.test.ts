@@ -1,9 +1,11 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { LaplaceApiError, type LaplaceClient } from './client.js';
 import { SubstrateCache } from './cache.js';
 import { formatCoverageSummary, isHonestEmpty } from './coverage.js';
 import { resolveModalities } from './modality.js';
 import { useTrailStore } from './trail.js';
+import { ChatApi } from './domains/chat.js';
 import { codePageSize, mergeCodePage, type CodeHit } from './domains/codePage.js';
 import { mapConsensusToStrands } from './domains/entity.js';
 import { WorkspaceApi } from './domains/platform.js';
@@ -260,6 +262,51 @@ describe('@laplace/sdk core guarantees', () => {
     });
     assert.equal(full.coverage.truncated, false);
     assert.equal(full.coverage.total, 1);
+  });
+
+  it('serializes paged /v1/evidence params and preserves 422 code completion receipts with symbol_context', async () => {
+    const calls: { url: string; body?: unknown }[] = [];
+    const fakeClient = {
+      getJson: async (url: string) => {
+        calls.push({ url });
+        return { entity_id: 'a'.repeat(32), entity_label: 'dog', evidence: [], offset: 40, limit: 40, loaded: 0, truncated: false, next_offset: null };
+      },
+      postJson: async (url: string, body: unknown) => {
+        calls.push({ url, body });
+        throw new LaplaceApiError('Unprocessable Entity', {
+          status: 422,
+          payload: {
+            id: 'codecmpl-1',
+            object: 'code.completion',
+            model: 'laplace-code-001',
+            code_language: 'c',
+            code: '',
+            verified: false,
+            failure_kind: 'compiler_error',
+            attempts: [],
+            symbol_context: { status: 'complete', code_path: 'src/forward/', loaded: 12, truncated: false, page_size: 32, max_symbols: 256, symbols: [] },
+          },
+        });
+      },
+    } as unknown as LaplaceClient;
+
+    const chat = new ChatApi(fakeClient);
+    await chat.evidence('dog', { limit: 40, offset: 40 });
+    assert.equal(calls[0]!.url, '/v1/evidence/dog?limit=40&offset=40');
+
+    const ws = new WorkspaceApi(fakeClient);
+    const res = await ws.codeComplete({ prompt: 'int f(void)', code_language: 'c', code_path: 'src/forward/', max_attempts: 2 });
+    assert.equal(calls[1]!.url, '/v1/code/completions');
+    assert.deepEqual(calls[1]!.body, {
+      model: 'laplace-code-001',
+      prompt: 'int f(void)',
+      code_language: 'c',
+      code_path: 'src/forward/',
+      max_attempts: 2,
+    });
+    assert.equal(res.verified, false);
+    assert.equal(res.symbol_context?.status, 'complete');
+    assert.equal(res.symbol_context?.loaded, 12);
   });
 
   it('preserves trail entries and drafts across navigation', () => {

@@ -124,11 +124,26 @@ export interface ChatCompletionResult {
   };
 }
 
+export interface EvidenceClaimItem {
+  type_id?: string | null;
+  type_label: string;
+  object_id: string;
+  object_label: string;
+  source_label?: string | null;
+  eff_mu?: number | null;
+  witness_count?: number | null;
+  claim_id?: string | null;
+}
+
 export interface EvidenceLookupResult {
-  target?: string;
-  claims?: { claim_id: string; text: string; rating?: number; witnesses?: number; sources?: string[] }[];
-  total?: number | null;
+  entity_id?: string;
+  entity_label?: string;
+  evidence?: EvidenceClaimItem[];
+  offset?: number;
+  limit?: number;
+  loaded?: number;
   truncated?: boolean;
+  next_offset?: number | null;
 }
 
 export class ChatApi {
@@ -244,8 +259,12 @@ export class ChatApi {
     );
   }
 
-  evidence(target: string, opts?: RequestOptions) {
-    return this.client.getJson<EvidenceLookupResult>(`/v1/evidence/${encodeURIComponent(target)}`, opts);
+  evidence(target: string, params: { limit?: number; offset?: number } = {}, opts?: RequestOptions) {
+    const qs = new URLSearchParams();
+    if (params.limit != null) qs.set('limit', String(params.limit));
+    if (params.offset != null) qs.set('offset', String(params.offset));
+    const suffix = qs.toString() ? `?${qs}` : '';
+    return this.client.getJson<EvidenceLookupResult>(`/v1/evidence/${encodeURIComponent(target)}${suffix}`, opts);
   }
 
   conversations(opts?: RequestOptions) {

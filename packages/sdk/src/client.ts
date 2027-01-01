@@ -5,10 +5,11 @@ export class LaplaceApiError extends Error {
   readonly code: string;
   readonly requestId: string | null;
   readonly retryable: boolean;
+  readonly payload?: unknown;
 
   constructor(
     message: string,
-    opts: { status: number; code?: string; requestId?: string | null; retryable?: boolean },
+    opts: { status: number; code?: string; requestId?: string | null; retryable?: boolean; payload?: unknown },
   ) {
     super(message);
     this.name = 'LaplaceApiError';
@@ -16,6 +17,7 @@ export class LaplaceApiError extends Error {
     this.code = opts.code ?? `http_${opts.status}`;
     this.requestId = opts.requestId ?? null;
     this.retryable = opts.retryable ?? (opts.status === 408 || opts.status === 429 || opts.status >= 500);
+    this.payload = opts.payload;
   }
 }
 
@@ -216,8 +218,10 @@ export class LaplaceClient {
         let message = response.statusText || `Request failed (${response.status})`;
         let code: string | undefined;
         let serviceId: string | null = null;
+        let errorPayload: unknown;
         try {
           const payload = (await response.json()) as { error?: string | { message?: string; code?: string }; message?: string; service_id?: string };
+          errorPayload = payload;
           if (typeof payload.message === 'string') message = payload.message;
           else if (typeof payload.error === 'string') message = payload.error;
           else if (payload.error && typeof payload.error.message === 'string') {
@@ -230,7 +234,7 @@ export class LaplaceClient {
         }
         if (response.status === 401) this.cfg.onAuthExpired?.();
         if (response.status === 402) throw new PaymentRequiredError(message, { requestId, serviceId });
-        throw new LaplaceApiError(message, { status: response.status, code, requestId });
+        throw new LaplaceApiError(message, { status: response.status, code, requestId, payload: errorPayload });
       }
 
       if (response.status === 204) return undefined as T;

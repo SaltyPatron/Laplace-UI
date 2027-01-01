@@ -29,12 +29,15 @@ export function DiscoverPage() {
   }
   const [expandedMedia, setExpandedMedia] = useState(false);
   const [showAllBands, setShowAllBands] = useState(false);
+  const [capacity, setCapacity] = useState(2048);
+  const MAX_CAPACITY = 32768;
+  useEffect(() => setCapacity(2048), [query]);
   const limit = 36;
 
   const browse = useResource({
-    key: `discover:browse:${query}:${offset}:${limit}`,
+    key: `discover:browse:${query}:${offset}:${limit}:${capacity}`,
     enabled: query.trim().length > 0,
-    read: (signal) => searchApi.browse({ query, offset, limit, capacity: 2048 }, { signal }),
+    read: (signal) => searchApi.browse({ query, offset, limit, capacity }, { signal }),
     isEmpty: (d) => (d.hits?.length ?? 0) === 0,
     isPartial: (d) => Boolean(d.receipt?.candidate_truncated),
   });
@@ -191,6 +194,16 @@ export function DiscoverPage() {
               <Button size="sm" variant="ghost" disabled={browse.busy || !!browse.error || hits.length < limit || offset + hits.length >= (browse.data?.receipt.matched_entities ?? 0)} onClick={() => setOffset(offset + limit)}>
                 Next page
               </Button>
+              {browse.data?.receipt.candidate_truncated && capacity < MAX_CAPACITY && (
+                <Button size="sm" variant="secondary" disabled={browse.busy} onClick={() => setCapacity(Math.min(MAX_CAPACITY, capacity * 4))}>
+                  Expand frontier ({Math.min(MAX_CAPACITY, capacity * 4).toLocaleString()} candidates)
+                </Button>
+              )}
+              {browse.data?.receipt.candidate_truncated && capacity >= MAX_CAPACITY && (
+                <Badge tone="contested">
+                  Frontier ceiling ({MAX_CAPACITY.toLocaleString()} candidates) reached — corpus matches beyond this frontier are unexamined
+                </Badge>
+              )}
             </div>
           </SheetCard>
         </BentoCell>

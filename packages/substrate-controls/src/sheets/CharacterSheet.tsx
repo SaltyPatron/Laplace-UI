@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   entityApi,
   mapConsensusToStrands,
@@ -9,7 +9,7 @@ import {
   type EntityRef,
   type EntitySheetBootstrap,
 } from '@laplace/sdk';
-import { Badge, SheetCard, StateFrame } from '@laplace/ui';
+import { Badge, Button, SheetCard, StateFrame } from '@laplace/ui';
 import { MerkleAnatomy } from '../anatomy/MerkleAnatomy.js';
 import { ClaimFeedbackBar } from '../core/ClaimFeedbackBar.js';
 import { EntityExportCard } from '../core/EntityExportCard.js';
@@ -45,11 +45,16 @@ export function CharacterSheet({
 }: CharacterSheetProps) {
   const id = entityId.toLowerCase();
   const pushTrail = useTrailStore((s) => s.push);
+  const [fullScan, setFullScan] = useState(false);
+
+  useEffect(() => {
+    setFullScan(false);
+  }, [id]);
 
   const boot = useResource({
-    key: `sheet-boot:${id}`,
+    key: `sheet-boot:${id}:${fullScan ? 'full' : 'bounded'}`,
     enabled: /^[0-9a-f]{32}$/.test(id),
-    read: (signal) => entityApi.fetchSheetBootstrap(id, { signal }),
+    read: (signal) => entityApi.fetchSheetBootstrap(id, { signal, full: fullScan }),
   });
 
   useEffect(() => {
@@ -140,6 +145,15 @@ export function CharacterSheet({
               title="Attested Relations, Taxonomy & Consensus"
               subtitle="Grouped by predicate · Glicko-2 standing, hypernym/subclass tree & claim feedback"
               coverage={consensus?.coverage}
+              actions={
+                !fullScan && (consensus?.truncatedOut || consensus?.truncatedIn || consensus?.evidenceTruncated) ? (
+                  <Button size="sm" variant="secondary" onClick={() => setFullScan(true)}>
+                    Load full scan
+                  </Button>
+                ) : fullScan ? (
+                  <Badge tone="confirmed">Full scan loaded</Badge>
+                ) : undefined
+              }
             >
               {boot.data.bootstrap.statement?.parts &&
                 boot.data.bootstrap.statement.parts.length === 3 &&
@@ -150,6 +164,8 @@ export function CharacterSheet({
                 subjectId={id}
                 subjectLabel={boot.data.bootstrap.ref.label}
                 strands={consensus?.strands ?? []}
+                truncatedOut={consensus?.truncatedOut}
+                truncatedIn={consensus?.truncatedIn}
                 onSelectEntity={onSelectEntity}
               />
               <TaxonomyCard entityId={id} onSelectEntity={onSelectEntity} />
@@ -187,6 +203,24 @@ export function CharacterSheet({
             <SheetCard
               title="Witnesses, Provenance & Export"
               subtitle="Sources testifying on loaded strands and JSON bundle export"
+              coverage={
+                consensus
+                  ? {
+                      loaded: witnesses.length,
+                      total: consensus.truncatedOut || consensus.truncatedIn || consensus.evidenceTruncated ? null : witnesses.length,
+                      truncated: Boolean(consensus.truncatedOut || consensus.truncatedIn || consensus.evidenceTruncated),
+                      truncationReason: consensus.truncatedOut || consensus.truncatedIn || consensus.evidenceTruncated ? 'limit' : null,
+                      scope: consensus.evidenceTruncated ? 'witnesses on loaded strands (evidence truncated)' : 'witnesses on loaded strands',
+                    }
+                  : null
+              }
+              actions={
+                !fullScan && (consensus?.truncatedOut || consensus?.truncatedIn || consensus?.evidenceTruncated) ? (
+                  <Button size="sm" variant="secondary" onClick={() => setFullScan(true)}>
+                    Load full scan
+                  </Button>
+                ) : undefined
+              }
             >
               {witnesses.length === 0 ? (
                 <p>No witness records attached to the currently loaded strands.</p>

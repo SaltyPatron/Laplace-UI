@@ -29,35 +29,40 @@ export interface StrandListProps {
   subjectId: string;
   subjectLabel: string;
   strands: readonly Strand[];
+  truncatedOut?: boolean;
+  truncatedIn?: boolean;
   onSelectEntity?: (entity: EntityRef) => void;
   emptyMessage?: string;
 }
 
 /**
  * Grouped attested & structural strands with relation filters, Glicko-2 standing meter,
- * and expandable spider/witness attribution (CLAIM-1, ENT-1).
+ * and expandable spider/witness attribution (CLAIM-1, ENT-1, #2178).
  */
 export function StrandList({
   subjectId,
   subjectLabel,
   strands,
+  truncatedOut = false,
+  truncatedIn = false,
   onSelectEntity,
   emptyMessage = 'No attested relations loaded for this entity.',
 }: StrandListProps) {
   const subject = subjectId.toLowerCase();
   const [selectedRel, setSelectedRel] = useState<string | null>(null);
+  const [showAllRelPills, setShowAllRelPills] = useState(false);
   const [openSpiders, setOpenSpiders] = useState<Record<string, boolean>>({});
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
 
   const groups = useMemo(() => {
-    const map = new Map<string, { title: string; pill: string; items: Strand[] }>();
+    const map = new Map<string, { title: string; pill: string; out: boolean; items: Strand[] }>();
     for (const s of strands) {
       const out = s.from.id.toLowerCase() === subject;
       const rel = relationLabel(s.kind);
       const key = `${s.kind}|${out ? 'out' : 'in'}`;
       const title = out ? `${subjectLabel || 'subject'} ${rel} …` : `… ${rel} ${subjectLabel || 'subject'}`;
       const pill = `${out ? '→' : '←'} ${rel}`;
-      const g = map.get(key) ?? { title, pill, items: [] };
+      const g = map.get(key) ?? { title, pill, out, items: [] };
       g.items.push(s);
       map.set(key, g);
     }
@@ -66,35 +71,46 @@ export function StrandList({
 
   if (strands.length === 0) return <p>{emptyMessage}</p>;
 
+  const anyPartial = truncatedOut || truncatedIn;
   const visible = selectedRel ? groups.filter(([k]) => k === selectedRel) : groups;
+  const pillGroups = showAllRelPills ? groups : groups.slice(0, 12);
 
   return (
     <div className={styles.wrap}>
       {groups.length > 1 && (
         <div className={styles.pills} role="group" aria-label="Filter relations">
           <Button size="sm" variant={selectedRel === null ? 'primary' : 'secondary'} onClick={() => setSelectedRel(null)}>
-            All ({strands.length})
+            All ({strands.length}{anyPartial ? ' loaded' : ''})
           </Button>
-          {groups.slice(0, 12).map(([key, g]) => (
-            <Button
-              key={key}
-              size="sm"
-              variant={selectedRel === key ? 'primary' : 'secondary'}
-              onClick={() => setSelectedRel(selectedRel === key ? null : key)}
-            >
-              {g.pill} ({g.items.length})
+          {pillGroups.map(([key, g]) => {
+            const partial = g.out ? truncatedOut : truncatedIn;
+            return (
+              <Button
+                key={key}
+                size="sm"
+                variant={selectedRel === key ? 'primary' : 'secondary'}
+                onClick={() => setSelectedRel(selectedRel === key ? null : key)}
+              >
+                {g.pill} ({g.items.length}{partial ? '+' : ''})
+              </Button>
+            );
+          })}
+          {groups.length > 12 && (
+            <Button size="sm" variant="ghost" onClick={() => setShowAllRelPills((v) => !v)}>
+              {showAllRelPills ? 'Fewer filters' : `+${groups.length - 12} more relations`}
             </Button>
-          ))}
+          )}
         </div>
       )}
 
       {visible.map(([key, g]) => {
         const showAll = Boolean(expandedGroups[key]);
         const slice = showAll ? g.items : g.items.slice(0, 8);
+        const partial = g.out ? truncatedOut : truncatedIn;
         return (
           <div key={key} className={styles.group}>
             <h3 className={styles.groupTitle}>
-              {g.title} ({g.items.length})
+              {g.title} ({g.items.length}{partial ? ' loaded · partial' : ''})
             </h3>
             <ul className={styles.list}>
               {slice.map((s, idx) => {

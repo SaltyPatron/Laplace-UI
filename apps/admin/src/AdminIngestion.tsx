@@ -9,36 +9,54 @@ import {
   Button,
   DataGrid,
   Input,
+  Select,
   SheetCard,
   StateFrame,
   type DataGridColumn,
 } from '@laplace/ui';
 
+type EventCursor = { mode: 'first' } | { mode: 'latest' } | { mode: 'before'; id: string } | { mode: 'after'; id: string };
+
 /**
- * Ingestion Runs, Paged Event Timeline & Guarded Run Launcher (#2153, #2154, #2175).
+ * Ingestion Runs, Cursor-Paged Event Timeline & Guarded Run Launcher (#2153, #2154, #2175).
  */
 export function AdminIngestion() {
   const [params, setParams] = useSearchParams();
   const sourceId = params.get('source_id') ?? '';
+  const [showAllRuns, setShowAllRuns] = useState(false);
   const [showWriter, setShowWriter] = useState(false);
   const [selectedSource, setSelectedSource] = useState('');
   const [selectedRunId, setSelectedRunId] = useState<string | null>(null);
   const [runTab, setRunTab] = useState<'events' | 'files'>('events');
-  const [eventOffset, setEventOffset] = useState(0);
+  const [eventLevel, setEventLevel] = useState('');
+  const [eventCursor, setEventCursor] = useState<EventCursor>({ mode: 'latest' });
   const [confirmStart, setConfirmStart] = useState(false);
   const [startStatus, setStartStatus] = useState<string | null>(null);
   const [runMsg, setRunMsg] = useState<string | null>(null);
 
+  const cursorKey = 'id' in eventCursor ? `${eventCursor.mode}:${eventCursor.id}` : eventCursor.mode;
+
   const runs = useResource({
-    key: `admin:runs:${sourceId}`,
-    read: (s) => adminApi.ingestRuns({ sourceId: sourceId || undefined, limit: 100 }, { signal: s }),
-    isEmpty: (d) => (d.runs?.length ?? 0) === 0,
+    key: `admin:runs:${sourceId}:${showAllRuns ? 'all' : '100'}`,
+    read: (s) => adminApi.ingestRuns({ sourceId: sourceId || undefined, all: showAllRuns || undefined, limit: showAllRuns ? undefined : 100 }, { signal: s }),
+    isEmpty: (d) => ((d.rows ?? d.runs)?.length ?? 0) === 0,
   });
   const runEvents = useResource({
-    key: `admin:run-events:${selectedRunId}:${eventOffset}`,
+    key: `admin:run-events:${selectedRunId}:${eventLevel}:${cursorKey}`,
     enabled: Boolean(selectedRunId) && runTab === 'events',
-    read: (s) => adminApi.ingestRunEvents(selectedRunId!, { limit: 250, offset: eventOffset }, { signal: s }),
-    isEmpty: (d) => (d.events?.length ?? 0) === 0,
+    read: (s) =>
+      adminApi.ingestRunEvents(
+        selectedRunId!,
+        {
+          limit: 250,
+          level: eventLevel || undefined,
+          latest: eventCursor.mode === 'latest' ? true : undefined,
+          before: eventCursor.mode === 'before' ? eventCursor.id : undefined,
+          after: eventCursor.mode === 'after' ? eventCursor.id : undefined,
+        },
+        { signal: s },
+      ),
+    isEmpty: (d) => ((d.rows ?? d.events)?.length ?? 0) === 0,
   });
   const runFiles = useResource({
     key: `admin:run-files:${selectedRunId}`,
@@ -51,11 +69,17 @@ export function AdminIngestion() {
     read: (s) => adminApi.ingestSources({ signal: s }),
   });
 
-  const rows = runs.data?.runs ?? [];
+  const rows = runs.data?.rows ?? runs.data?.runs ?? [];
+  const runsTruncated = runs.data?.truncated_at != null || Boolean(runs.data?.truncated);
+  const eventRows = runEvents.data?.rows ?? runEvents.data?.events ?? [];
+  const beforeCursor = runEvents.data?.before ?? null;
+  const afterCursor = runEvents.data?.after ?? null;
+  const eventsTruncated = runEvents.data?.truncated_at != null || Boolean(beforeCursor) || Boolean(afterCursor) || Boolean(runEvents.data?.truncated);
+
   const columns = useMemo<DataGridColumn<Record<string, unknown>>[]>(() => {
     const first = rows[0];
     if (!first) return [];
-    const primary = new Set(['run_id', 'id', 'source', 'source_name', 'status', 'stage', 'started_at', 'finished_at']);
+    const primary = new Set(['run_id', 'id', 'source', 'source_name', 'recipe', 'status', 'stage', 'started_at', 'finished_at']);
     const base: DataGridColumn<Record<string, unknown>>[] = [
       {
         key: '_timeline',
@@ -69,7 +93,7 @@ export function AdminIngestion() {
               variant={selectedRunId === rid ? 'primary' : 'ghost'}
               onClick={() => {
                 setSelectedRunId(rid);
-                setEventOffset(0);
+                setEventCursor({ mode: 'latest' });
               }}
             >
               Events
@@ -99,6 +123,15 @@ export function AdminIngestion() {
     ];
   }, [rows, selectedRunId]);
 
+  const eventScope = [
+    eventLevel ? `level=${eventLevel}` : 'all levels',
+    eventCursor.mode === 'latest'
+      ? 'latest window'
+      : eventCursor.mode === 'first'
+        ? 'oldest window'
+        : `${eventCursor.mode} #${eventCursor.id}`,
+  ].join(' · ');
+
   return (
     <BentoGrid>
       <BentoCell span={12}>
@@ -110,6 +143,11 @@ export function AdminIngestion() {
               {sourceId && (
                 <Button size="sm" variant="ghost" onClick={() => setParams({})}>
                   Clear source filter
+                </Button>
+              )}
+              {runsTruncated && !showAllRuns && (
+                <Button size="sm" variant="secondary" onClick={() => setShowAllRuns(true)}>
+                  Load all runs
                 </Button>
               )}
               <Button size="sm" variant="ghost" onClick={async () => { await adminApi.pruneUnmappedRuns(); setRunMsg('Pruned unmapped test runs.'); runs.reload(); }}>
@@ -127,8 +165,9 @@ export function AdminIngestion() {
             runs.data
               ? {
                   loaded: rows.length,
-                  total: runs.data.total ?? null,
-                  truncated: Boolean(runs.data.truncated),
+                  total: runsTruncated ? null : rows.length,
+                  truncated: runsTruncated,
+                  truncationReason: runsTruncated ? 'limit' : null,
                   scope: sourceId ? `source ${sourceId.slice(0, 12)}` : 'all sources',
                 }
               : null
@@ -143,7 +182,7 @@ export function AdminIngestion() {
                 rowKey={(r, i) => String(r.run_id ?? r.id ?? i)}
                 columns={columns}
                 searchableText={(r) => JSON.stringify(r)}
-                coverage={{ loaded: rows.length, total: runs.data?.total ?? null, truncated: Boolean(runs.data?.truncated) }}
+                coverage={{ loaded: rows.length, total: runsTruncated ? null : rows.length, truncated: runsTruncated }}
               />
             )}
           </StateFrame>
@@ -154,7 +193,7 @@ export function AdminIngestion() {
         <BentoCell span={12}>
           <SheetCard
             title={`Run Drill-Down · ${selectedRunId.slice(0, 12)}…`}
-            subtitle="Paged event stream and per-file ingestion work units"
+            subtitle="Cursor-paged event stream (before/after event ID) and per-file ingestion work units"
             actions={
               <>
                 <Button size="sm" variant={runTab === 'events' ? 'primary' : 'ghost'} onClick={() => setRunTab('events')}>Events</Button>
@@ -168,36 +207,66 @@ export function AdminIngestion() {
             coverage={
               runTab === 'events' && runEvents.data
                 ? {
-                    loaded: runEvents.data.events?.length ?? 0,
-                    total: runEvents.data.total ?? null,
-                    truncated: Boolean(runEvents.data.truncated),
-                    scope: `offset ${eventOffset}`,
+                    loaded: eventRows.length,
+                    total: eventsTruncated ? null : eventRows.length,
+                    truncated: eventsTruncated,
+                    truncationReason: eventsTruncated ? 'limit' : null,
+                    scope: eventScope,
                   }
                 : null
             }
           >
             {runTab === 'events' ? (
-              <StateFrame status={runEvents.status} error={runEvents.error} emptyMessage="No events recorded for this run window." onRetry={() => runEvents.reload()}>
-                <DataGrid
-                  label="Run events"
-                  rows={runEvents.data?.events ?? []}
-                  rowKey={(e, i) => String(e.id ?? e.seq ?? i)}
-                  columns={[
-                    { key: 'seq', label: '#', render: (e) => String(e.seq ?? e.ordinal ?? '—') },
-                    { key: 'event', label: 'Event', render: (e) => <Badge tone="accent">{String(e.event ?? e.kind ?? e.stage ?? '—')}</Badge> },
-                    { key: 'message', label: 'Details', render: (e) => String(e.message ?? e.detail ?? JSON.stringify(e).slice(0, 140)) },
-                    { key: 'at', label: 'Timestamp', render: (e) => String(e.created_at ?? e.at ?? '—') },
-                  ]}
-                />
+              <>
                 <div>
-                  <Button size="sm" variant="ghost" disabled={eventOffset === 0} onClick={() => setEventOffset(Math.max(0, eventOffset - 250))}>
-                    Previous 250
+                  <Select
+                    aria-label="Filter event level"
+                    value={eventLevel}
+                    onChange={(e) => {
+                      setEventLevel(e.target.value);
+                      setEventCursor({ mode: 'latest' });
+                    }}
+                  >
+                    <option value="">All levels</option>
+                    <option value="info">Info</option>
+                    <option value="warning">Warning</option>
+                    <option value="error">Error</option>
+                  </Select>{' '}
+                  <Button size="sm" variant={eventCursor.mode === 'first' ? 'primary' : 'ghost'} onClick={() => setEventCursor({ mode: 'first' })}>
+                    Start of run
                   </Button>{' '}
-                  <Button size="sm" variant="ghost" disabled={(runEvents.data?.events?.length ?? 0) < 250} onClick={() => setEventOffset(eventOffset + 250)}>
-                    Next 250
+                  <Button size="sm" variant="ghost" disabled={!beforeCursor} onClick={() => beforeCursor && setEventCursor({ mode: 'before', id: beforeCursor })}>
+                    Older 250
+                  </Button>{' '}
+                  <Button size="sm" variant="ghost" disabled={!afterCursor} onClick={() => afterCursor && setEventCursor({ mode: 'after', id: afterCursor })}>
+                    Newer 250
+                  </Button>{' '}
+                  <Button size="sm" variant={eventCursor.mode === 'latest' ? 'primary' : 'ghost'} onClick={() => { setEventCursor({ mode: 'latest' }); runEvents.reload(); }}>
+                    Latest / Outcome
                   </Button>
                 </div>
-              </StateFrame>
+                <StateFrame status={runEvents.status} error={runEvents.error} emptyMessage="No events recorded for this run filter." onRetry={() => runEvents.reload()}>
+                  <DataGrid
+                    label="Run events"
+                    rows={eventRows}
+                    rowKey={(e, i) => String(e.event_id_text ?? e.event_id ?? e.id ?? e.seq ?? i)}
+                    columns={[
+                      { key: 'seq', label: '#', render: (e) => String(e.event_id_text ?? e.event_id ?? e.seq ?? e.ordinal ?? '—') },
+                      {
+                        key: 'level',
+                        label: 'Level',
+                        render: (e) => {
+                          const lvl = String(e.level ?? 'info');
+                          return <Badge tone={lvl === 'error' ? 'refuted' : lvl === 'warning' ? 'contested' : 'neutral'}>{lvl}</Badge>;
+                        },
+                      },
+                      { key: 'event', label: 'Event', render: (e) => <Badge tone="accent">{String(e.event ?? e.kind ?? e.stage ?? '—')}</Badge> },
+                      { key: 'message', label: 'Details', render: (e) => String(e.message ?? e.detail ?? (e.payload ? JSON.stringify(e.payload).slice(0, 140) : '—')) },
+                      { key: 'at', label: 'Timestamp', render: (e) => String(e.created_at ?? e.recorded_at ?? e.at ?? '—') },
+                    ]}
+                  />
+                </StateFrame>
+              </>
             ) : (
               <StateFrame status={runFiles.status} error={runFiles.error} emptyMessage="No per-file records for this run." onRetry={() => runFiles.reload()}>
                 <DataGrid

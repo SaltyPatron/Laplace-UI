@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Plus, Shuffle, Trash2, Trophy, Users } from 'lucide-react';
-import { arenaApi, useResource } from '@laplace/sdk';
+import { arenaApi, useResource, type CompetitionSession } from '@laplace/sdk';
 import { Badge, BentoCell, BentoGrid, Button, DataGrid, Input, Select, SheetCard, StateFrame, TextArea } from '@laplace/ui';
 import { ArenaBracketView } from './ArenaBracketView.js';
 import styles from './ArenaEvents.module.css';
@@ -11,21 +11,53 @@ export function ArenaEventsListPage() {
   const [offset, setOffset] = useState(0);
   const [title, setTitle] = useState('');
   const [format, setFormat] = useState('single_elimination');
+  const [sessionId, setSessionId] = useState('');
+  const [newSessionTitle, setNewSessionTitle] = useState('');
+  const [sessionsLoaded, setSessionsLoaded] = useState<CompetitionSession[]>([]);
+  const [sessionsOffset, setSessionsOffset] = useState(0);
+  const [sessionsHasMore, setSessionsHasMore] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
   const formats = useResource({ key: 'arena:formats', read: (s) => arenaApi.formats({ signal: s }) });
   const events = useResource({ key: `arena:events:${offset}`, read: (s) => arenaApi.events(offset, { signal: s }) });
+  const sessionPage = useResource({ key: `arena:sessions:${sessionsOffset}`, read: (s) => arenaApi.sessions(sessionsOffset, { signal: s }) });
+
+  useEffect(() => {
+    if (!sessionPage.data) return;
+    setSessionsHasMore(Boolean(sessionPage.data.has_more));
+    setSessionsLoaded((prev) => {
+      if (sessionsOffset === 0) return sessionPage.data!.sessions;
+      const seen = new Set(prev.map((s) => s.id));
+      return [...prev, ...sessionPage.data!.sessions.filter((s) => !seen.has(s.id))];
+    });
+  }, [sessionPage.data, sessionsOffset]);
 
   const formatRows = formats.data?.formats ?? [];
   const eventRows = events.data?.competitions ?? [];
+
+  async function addSession() {
+    if (!newSessionTitle.trim() || busy) return;
+    setBusy(true);
+    setErr(null);
+    try {
+      const created = await arenaApi.createSession(newSessionTitle.trim());
+      setSessionsLoaded((prev) => [{ id: created.id, title: created.title, created_at: new Date().toISOString() }, ...prev]);
+      setSessionId(created.id);
+      setNewSessionTitle('');
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function create() {
     if (!title.trim() || busy) return;
     setBusy(true);
     setErr(null);
     try {
-      const res = await arenaApi.createEvent(title.trim(), format);
+      const res = await arenaApi.createEvent(title.trim(), format, sessionId || null);
       setTitle('');
       navigate(`/arena/events/${res.id}`);
     } catch (e) {
@@ -53,10 +85,27 @@ export function ArenaEventsListPage() {
                 </>
               )}
             </Select>
+            <Select aria-label="Hosting session" value={sessionId} onChange={(e) => setSessionId(e.target.value)}>
+              <option value="">Standalone (no session)</option>
+              {sessionsLoaded.map((s) => (
+                <option key={s.id} value={s.id}>{s.title}</option>
+              ))}
+            </Select>
+            {sessionsHasMore && (
+              <Button size="sm" variant="ghost" disabled={sessionPage.busy} onClick={() => setSessionsOffset(sessionsLoaded.length)}>
+                {sessionPage.busy ? 'Loading sessions…' : `Load more sessions (${sessionsLoaded.length}+)`}
+              </Button>
+            )}
             <Button variant="primary" size="sm" disabled={busy || !title.trim()} onClick={() => void create()}>
               Create Event
             </Button>
             {err && <Badge tone="refuted">{err}</Badge>}
+          </div>
+          <div className={styles.rowBar}>
+            <Input aria-label="New session title" placeholder="New shared session title…" value={newSessionTitle} onChange={(e) => setNewSessionTitle(e.target.value)} />
+            <Button size="sm" variant="secondary" disabled={busy || !newSessionTitle.trim()} onClick={() => void addSession()}>
+              New Session
+            </Button>
           </div>
           {formats.data && (
             <p>
@@ -98,6 +147,18 @@ export function ArenaEventsListPage() {
               columns={[
                 { key: 'title', label: 'Event', render: (e) => <Link to={`/arena/events/${e.id}`}><strong>{e.title}</strong></Link> },
                 { key: 'format', label: 'Format', render: (e) => <Badge tone="accent">{e.format}</Badge> },
+                {
+                  key: 'session',
+                  label: 'Session',
+                  render: (e) =>
+                    e.session_title ? (
+                      <Badge tone="confirmed">{e.session_title}</Badge>
+                    ) : e.session_linked || e.session ? (
+                      <Badge tone="contested">Unavailable session</Badge>
+                    ) : (
+                      <span>Standalone</span>
+                    ),
+                },
                 { key: 'status', label: 'Status', render: (e) => <Badge tone={e.status === 'running' ? 'confirmed' : 'neutral'}>{e.status}</Badge> },
                 { key: 'entrants', label: 'Entrants', render: (e) => <code>{e.entrants}</code> },
                 { key: 'open', label: 'Bracket', render: (e) => <Link to={`/arena/events/${e.id}`}>Open →</Link> },

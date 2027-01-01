@@ -88,6 +88,13 @@ export interface CompetitionFormat {
   paired: boolean;
 }
 
+export interface CompetitionSession {
+  id: string;
+  title: string;
+  created_at: string;
+  covered_until?: string | null;
+}
+
 export interface CompetitionSummary {
   id: string;
   title: string;
@@ -95,7 +102,9 @@ export interface CompetitionSummary {
   status: string;
   created_at: string;
   entrants: number;
+  session?: string | null;
   session_title?: string | null;
+  session_linked?: boolean;
 }
 
 export interface CompetitionSlot {
@@ -173,6 +182,17 @@ export class ArenaApi {
       offset > 0 ? `/v1/competitions?offset=${offset}` : '/v1/competitions',
       opts,
     );
+  }
+
+  sessions(offset = 0, opts?: RequestOptions) {
+    return this.client.getJson<{ offset: number; page_size: number; has_more: boolean; sessions: CompetitionSession[] }>(
+      offset > 0 ? `/v1/competitions/sessions?offset=${offset}` : '/v1/competitions/sessions',
+      opts,
+    );
+  }
+
+  createSession(title: string, opts?: RequestOptions) {
+    return this.client.postJson<{ id: string; title: string }>('/v1/competitions/sessions', { title }, opts);
   }
 
   event(id: string, opts?: RequestOptions) {

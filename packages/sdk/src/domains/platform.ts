@@ -115,20 +115,42 @@ export class AdminApi {
     return this.client.postJson<Record<string, unknown>>('/v1/admin/ingest/stop', { pid }, opts);
   }
 
-  ingestRuns(params: { sourceId?: string; limit?: number; offset?: number } = {}, opts?: RequestOptions) {
+  ingestRuns(params: { sourceId?: string; limit?: number; all?: boolean } = {}, opts?: RequestOptions) {
     const qs = new URLSearchParams();
     if (params.sourceId) qs.set('source_id', params.sourceId);
-    if (params.limit != null) qs.set('limit', String(params.limit));
-    if (params.offset != null) qs.set('offset', String(params.offset));
-    return this.client.getJson<{ runs?: Record<string, unknown>[]; total?: number | null; truncated?: boolean }>(
+    if (params.all) qs.set('all', 'true');
+    else if (params.limit != null) qs.set('limit', String(params.limit));
+    return this.client.getJson<{
+      rows?: Record<string, unknown>[];
+      runs?: Record<string, unknown>[];
+      truncated_at?: number | null;
+      total?: number | null;
+      truncated?: boolean;
+    }>(
       `/v1/admin/ingest/runs?${qs}`,
       opts,
     );
   }
 
-  ingestRunEvents(runId: string, params: { limit?: number; offset?: number } = {}, opts?: RequestOptions) {
-    const qs = new URLSearchParams({ limit: String(params.limit ?? 250), offset: String(params.offset ?? 0) });
-    return this.client.getJson<{ events?: Record<string, unknown>[]; total?: number | null; truncated?: boolean }>(
+  ingestRunEvents(
+    runId: string,
+    params: { limit?: number; level?: string; after?: string; before?: string; latest?: boolean } = {},
+    opts?: RequestOptions,
+  ) {
+    const qs = new URLSearchParams({ limit: String(params.limit ?? 250) });
+    if (params.level) qs.set('level', params.level);
+    if (params.latest) qs.set('latest', 'true');
+    else if (params.before) qs.set('before', params.before);
+    else if (params.after) qs.set('after', params.after);
+    return this.client.getJson<{
+      rows?: Record<string, unknown>[];
+      events?: Record<string, unknown>[];
+      before?: string | null;
+      after?: string | null;
+      truncated_at?: number | null;
+      total?: number | null;
+      truncated?: boolean;
+    }>(
       `/v1/admin/ingest/runs/${encodeURIComponent(runId)}/events?${qs}`,
       opts,
     );

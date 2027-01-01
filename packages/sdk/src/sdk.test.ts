@@ -232,6 +232,36 @@ describe('@laplace/sdk core guarantees', () => {
     assert.deepEqual(strands.map((s) => s.state), ['thin', 'confirmed', 'contested', 'refuted']);
   });
 
+  it('propagates directional consensus and evidence truncation flags into CharacterSheet coverage', () => {
+    const partial = mapConsensusToStrands({
+      id_hex: 'a'.repeat(32),
+      label: 'dog',
+      exists: true,
+      consensus_out: [
+        { direction: 'out', type: 'hypernym', entity_id_hex: 'b'.repeat(32), entity_label: 'canine', eff_mu: 0.9, witnesses: 3 },
+      ],
+      scan: { consensus_out_truncated: true, consensus_in_truncated: false, evidence_truncated: true },
+    });
+    assert.equal(partial.truncatedOut, true);
+    assert.equal(partial.truncatedIn, false);
+    assert.equal(partial.evidenceTruncated, true);
+    assert.equal(partial.coverage.truncated, true);
+    assert.equal(partial.coverage.total, null);
+    assert.match(partial.coverage.scope ?? '', /outbound truncated/);
+
+    const full = mapConsensusToStrands({
+      id_hex: 'a'.repeat(32),
+      label: 'dog',
+      exists: true,
+      consensus_out: [
+        { direction: 'out', type: 'hypernym', entity_id_hex: 'b'.repeat(32), entity_label: 'canine', eff_mu: 0.9, witnesses: 3 },
+      ],
+      scan: { full: true, consensus_out_truncated: false, consensus_in_truncated: false, evidence_truncated: false },
+    });
+    assert.equal(full.coverage.truncated, false);
+    assert.equal(full.coverage.total, 1);
+  });
+
   it('preserves trail entries and drafts across navigation', () => {
     useTrailStore.getState().clear();
     useTrailStore.getState().push({ key: 'ent:1', label: 'cumulonimbus', href: '/entity/1', modality: 'lexical' });

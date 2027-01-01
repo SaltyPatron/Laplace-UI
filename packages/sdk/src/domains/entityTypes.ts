@@ -100,9 +100,23 @@ export interface RawEntityDetail {
     witnesses?: number;
   }[];
   scan?: {
+    full?: boolean;
+    consensus_limit?: number | null;
+    evidence_limit?: number | null;
+    hops?: number;
+    fanout?: number;
+    max_nodes?: number | null;
     consensus_out_truncated?: boolean;
     consensus_in_truncated?: boolean;
     evidence_truncated?: boolean;
+    graph_truncated?: boolean;
+    members_truncated?: boolean | null;
+    peers_truncated?: boolean | null;
+    members_limit?: number | null;
+    peers_limit?: number | null;
+    members_loaded?: number | null;
+    peers_loaded?: number | null;
+    peer_scope?: string | null;
   };
   statement?: {
     parts: { id: string; label: string; role: string; gloss?: string }[];

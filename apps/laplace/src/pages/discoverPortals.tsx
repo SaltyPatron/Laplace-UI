@@ -1,0 +1,58 @@
+import { BookOpen, Code2, Crown, Gamepad2, Image, Sigma } from 'lucide-react';
+
+export const MODALITY_PORTALS = [
+  {
+    title: 'Laplace Chess',
+    badge: 'Product',
+    description: 'World FIDE GM/IM leaderboards, 26,191 recorded players, SAN board replay, Play vs Laplace & Syzygy.',
+    href: '/chess',
+    external: true,
+    accentVar: 'var(--lp-mod-chess)',
+    icon: <Crown size={18} />,
+  },
+  {
+    title: 'Lexicon & Languages',
+    badge: 'CILI · WordNet',
+    description: 'Cross-lingual synsets, attested definitions, taxonomy trees, and Universal Dependencies grammar.',
+    href: '/?q=dog',
+    external: false,
+    accentVar: 'var(--lp-mod-lexical)',
+    icon: <BookOpen size={18} />,
+  },
+  {
+    title: 'Visual & Media Codec',
+    badge: 'lp-image-v2',
+    description: 'Lossless 8×8 patch & 64×64 region Merkle DAGs with O(patch) thumbnails — zero raw BLOBs.',
+    href: '/?q=Laplace',
+    external: false,
+    accentVar: 'var(--lp-mod-media)',
+    icon: <Image size={18} />,
+  },
+  {
+    title: 'Mathematics & Scalars',
+    badge: 'OEIS · Mathlib4',
+    description: 'Shared numeric entities (255), theorems, integer sequences, and formal proofs on one hash space.',
+    href: '/?q=255',
+    external: false,
+    accentVar: 'var(--lp-mod-math)',
+    icon: <Sigma size={18} />,
+  },
+  {
+    title: 'Arena & Tournaments',
+    badge: 'Product',
+    description: 'Graphle, Highway Race, Provenance Detective, Craft (COMBINE), Blind Matchup & hosted brackets.',
+    href: '/arena',
+    external: true,
+    accentVar: 'var(--lp-mod-claim)',
+    icon: <Gamepad2 size={18} />,
+  },
+  {
+    title: 'Developers & Proofs',
+    badge: 'Product',
+    description: 'Interactive Merkle storage proofs, 302 native SQL/MCP/HTTP operations, OpenAPI & API keys.',
+    href: '/developers',
+    external: true,
+    accentVar: 'var(--lp-mod-code)',
+    icon: <Code2 size={18} />,
+  },
+];

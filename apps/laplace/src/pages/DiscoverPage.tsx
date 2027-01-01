@@ -1,67 +1,11 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowUpRight, BookOpen, Code2, Compass, Crown, Gamepad2, Image, Search, Sigma, Sparkles } from 'lucide-react';
+import { ArrowUpRight, BookOpen, Compass, Image, Search, Sparkles } from 'lucide-react';
 import { defaultClient, searchApi, useResource } from '@laplace/sdk';
 import { Badge, BentoCell, BentoGrid, Button, Input, SheetCard, StateFrame } from '@laplace/ui';
 import { EntityChip } from '@laplace/substrate-controls';
+import { MODALITY_PORTALS } from './discoverPortals.js';
 import styles from './Pages.module.css';
-
-const MODALITY_PORTALS = [
-  {
-    title: 'Laplace Chess',
-    badge: 'Product',
-    description: 'World FIDE GM/IM leaderboards, 26,191 recorded players, SAN board replay, Play vs Laplace & Syzygy.',
-    href: '/chess',
-    external: true,
-    accentVar: 'var(--lp-mod-chess)',
-    icon: <Crown size={18} />,
-  },
-  {
-    title: 'Lexicon & Languages',
-    badge: 'CILI · WordNet',
-    description: 'Cross-lingual synsets, attested definitions, taxonomy trees, and Universal Dependencies grammar.',
-    href: '/?q=dog',
-    external: false,
-    accentVar: 'var(--lp-mod-lexical)',
-    icon: <BookOpen size={18} />,
-  },
-  {
-    title: 'Visual & Media Codec',
-    badge: 'lp-image-v2',
-    description: 'Lossless 8×8 patch & 64×64 region Merkle DAGs with O(patch) thumbnails — zero raw BLOBs.',
-    href: '/?q=Laplace',
-    external: false,
-    accentVar: 'var(--lp-mod-media)',
-    icon: <Image size={18} />,
-  },
-  {
-    title: 'Mathematics & Scalars',
-    badge: 'OEIS · Mathlib4',
-    description: 'Shared numeric entities (255), theorems, integer sequences, and formal proofs on one hash space.',
-    href: '/?q=255',
-    external: false,
-    accentVar: 'var(--lp-mod-math)',
-    icon: <Sigma size={18} />,
-  },
-  {
-    title: 'Arena & Tournaments',
-    badge: 'Product',
-    description: 'Graphle, Highway Race, Provenance Detective, Craft (COMBINE), Blind Matchup & hosted brackets.',
-    href: '/arena',
-    external: true,
-    accentVar: 'var(--lp-mod-claim)',
-    icon: <Gamepad2 size={18} />,
-  },
-  {
-    title: 'Developers & Proofs',
-    badge: 'Product',
-    description: 'Interactive Merkle storage proofs, 302 native SQL/MCP/HTTP operations, OpenAPI & API keys.',
-    href: '/developers',
-    external: true,
-    accentVar: 'var(--lp-mod-code)',
-    icon: <Code2 size={18} />,
-  },
-];
 
 function isHumanReadableHighlight(subject: string, relation: string, object: string): boolean {
   if (!subject || !relation || !object) return false;
@@ -130,13 +74,16 @@ export function DiscoverPage() {
 
   const hits = browse.data?.hits ?? [];
   const allBands = leaders.data?.bands ?? [];
-  const visibleBands = showAllBands ? allBands : allBands.slice(0, 6);
-  const cleanHighlights = visibleBands.flatMap((band) =>
-    band.rows
-      .filter((e) => isHumanReadableHighlight(e.subject, e.relation, e.object))
-      .slice(0, showAllBands ? 6 : 3)
-      .map((edge) => ({ band: band.name, edge })),
+  const totalReturnedEdges = allBands.reduce(
+    (acc, band) => acc + band.rows.filter((e) => isHumanReadableHighlight(e.subject, e.relation, e.object)).length,
+    0,
   );
+  const visibleBands = showAllBands ? allBands : allBands.slice(0, 6);
+  const cleanHighlights = visibleBands.flatMap((band) => {
+    const readable = band.rows.filter((e) => isHumanReadableHighlight(e.subject, e.relation, e.object));
+    const shown = showAllBands ? readable : readable.slice(0, 3);
+    return shown.map((edge) => ({ band: band.name, edge }));
+  });
   const mediaItems = mediaGallery.data?.items ?? [];
   const visibleMedia = expandedMedia ? mediaItems : mediaItems.slice(0, 12);
 
@@ -330,19 +277,23 @@ export function DiscoverPage() {
               subtitle="Verified consensus claims across active relation bands"
               icon={<Compass size={16} />}
               actions={
-                allBands.length > 0 ? (
-                  <Button size="sm" variant="ghost" onClick={() => setShowAllBands((v) => !v)}>
-                    {showAllBands ? 'Compact highlights' : `Show all bands (${allBands.length})`}
+                allBands.length > 0 && totalReturnedEdges > cleanHighlights.length ? (
+                  <Button size="sm" variant="ghost" onClick={() => setShowAllBands(true)}>
+                    Show all returned ({totalReturnedEdges} across {allBands.length} bands)
+                  </Button>
+                ) : showAllBands && allBands.length > 0 ? (
+                  <Button size="sm" variant="ghost" onClick={() => setShowAllBands(false)}>
+                    Compact highlights
                   </Button>
                 ) : undefined
               }
               coverage={
                 allBands.length > 0
                   ? {
-                      loaded: visibleBands.length,
-                      total: allBands.length,
-                      truncated: !showAllBands && allBands.length > 6,
-                      scope: 'relation bands',
+                      loaded: cleanHighlights.length,
+                      total: totalReturnedEdges,
+                      truncated: !showAllBands && cleanHighlights.length < totalReturnedEdges,
+                      scope: `${visibleBands.length}/${allBands.length} top-ranked relation bands`,
                     }
                   : null
               }
